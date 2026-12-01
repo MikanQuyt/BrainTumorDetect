@@ -1,0 +1,3 @@
+# Preserve the existing CUDA torch/torchvision pair. Install in braintumor_tuan3.
+-r requirements-huy-week3.txt
+segment-anything==1.0

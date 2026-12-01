@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "gpu": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+  "torch": "2.6.0+cu126",
+  "total_vram_gib": 3.99951171875,
+  "peak_allocated_gib": 3.2252416610717773,
+  "peak_reserved_gib": 4.0625,
+  "steps": 8,
+  "batch_size": 1,
+  "gradient_checkpointing": true,
+  "seconds_per_train_step_including_first_step": 2.091173112501565,
+  "train_only_epoch_estimate_minutes": 53.46432590962334,
+  "includes_model_loading_seconds": 19.121431500010658,
+  "scope": "Hardware feasibility only; excludes validation/evaluation and first-step timings are not a runtime guarantee",
+  "probe_loss_not_an_experiment_result": 0.11917275004088879
+}

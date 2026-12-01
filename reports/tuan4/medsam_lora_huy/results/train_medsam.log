@@ -1,0 +1,250 @@
+DS2 masks: train=1534 val=329 test=329
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\Admin\Downloads\BrainTumorDetect_Huy_week4\BrainTumorDetect\engine\train_medsam_lora_huy.py", line 533, in <module>
+    main()
+  File "C:\Users\Admin\Downloads\BrainTumorDetect_Huy_week4\BrainTumorDetect\engine\train_medsam_lora_huy.py", line 524, in main
+    prompts, prompt_hash = read_prompts(args, partitions, manifest)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Downloads\BrainTumorDetect_Huy_week4\BrainTumorDetect\engine\train_medsam_lora_huy.py", line 133, in read_prompts
+    raise ValueError('Prompt cache does not match the verified dataset or contains padded boxes')
+ValueError: Prompt cache does not match the verified dataset or contains padded boxes
+DS2 masks: train=1534 val=329 test=329
+E1 train 100/1534 loss=0.07678
+E1 train 200/1534 loss=0.07145
+E1 train 300/1534 loss=0.06981
+E1 train 400/1534 loss=0.06786
+E1 train 500/1534 loss=0.06590
+E1 train 600/1534 loss=0.06500
+E1 train 700/1534 loss=0.06397
+E1 train 800/1534 loss=0.06239
+E1 train 900/1534 loss=0.06154
+E1 train 1000/1534 loss=0.06053
+E1 train 1100/1534 loss=0.05981
+E1 train 1200/1534 loss=0.05944
+E1 train 1300/1534 loss=0.05878
+E1 train 1400/1534 loss=0.05852
+E1 train 1500/1534 loss=0.05785
+E1/15 train=0.05777 val=0.04536 autoDice0=0.7826 autoDice8=0.7772 best=1 patience=0/5 seconds=3285
+E2 train 100/1534 loss=0.05082
+E2 train 200/1534 loss=0.05091
+E2 train 300/1534 loss=0.05168
+E2 train 400/1534 loss=0.05039
+E2 train 500/1534 loss=0.04984
+E2 train 600/1534 loss=0.04977
+E2 train 700/1534 loss=0.04900
+E2 train 800/1534 loss=0.04928
+E2 train 900/1534 loss=0.04923
+E2 train 1000/1534 loss=0.04903
+E2 train 1100/1534 loss=0.04898
+E2 train 1200/1534 loss=0.04903
+E2 train 1300/1534 loss=0.04908
+E2 train 1400/1534 loss=0.04918
+E2 train 1500/1534 loss=0.04902
+E2/15 train=0.04906 val=0.04351 autoDice0=0.7835 autoDice8=0.7721 best=2 patience=0/5 seconds=3408
+E3 train 100/1534 loss=0.05139
+E3 train 200/1534 loss=0.05057
+E3 train 300/1534 loss=0.05110
+E3 train 400/1534 loss=0.05094
+E3 train 500/1534 loss=0.04989
+E3 train 600/1534 loss=0.04949
+E3 train 700/1534 loss=0.04879
+E3 train 800/1534 loss=0.04856
+E3 train 900/1534 loss=0.04830
+E3 train 1000/1534 loss=0.04806
+E3 train 1100/1534 loss=0.04780
+E3 train 1200/1534 loss=0.04769
+E3 train 1300/1534 loss=0.04761
+E3 train 1400/1534 loss=0.04749
+E3 train 1500/1534 loss=0.04735
+E3/15 train=0.04723 val=0.04283 autoDice0=0.7834 autoDice8=0.7690 best=3 patience=0/5 seconds=3586
+E4 train 100/1534 loss=0.04779
+E4 train 200/1534 loss=0.04469
+E4 train 300/1534 loss=0.04539
+E4 train 400/1534 loss=0.04607
+E4 train 500/1534 loss=0.04646
+E4 train 600/1534 loss=0.04655
+E4 train 700/1534 loss=0.04637
+E4 train 800/1534 loss=0.04602
+E4 train 900/1534 loss=0.04568
+E4 train 1000/1534 loss=0.04592
+E4 train 1100/1534 loss=0.04574
+E4 train 1200/1534 loss=0.04567
+E4 train 1300/1534 loss=0.04587
+E4 train 1400/1534 loss=0.04576
+E4 train 1500/1534 loss=0.04589
+E4/15 train=0.04589 val=0.04293 autoDice0=0.7824 autoDice8=0.7675 best=3 patience=1/5 seconds=3321
+E5 train 100/1534 loss=0.04725
+E5 train 200/1534 loss=0.04680
+E5 train 300/1534 loss=0.04497
+E5 train 400/1534 loss=0.04403
+E5 train 500/1534 loss=0.04434
+E5 train 600/1534 loss=0.04469
+E5 train 700/1534 loss=0.04499
+E5 train 800/1534 loss=0.04473
+E5 train 900/1534 loss=0.04451
+E5 train 1000/1534 loss=0.04465
+E5 train 1100/1534 loss=0.04469
+E5 train 1200/1534 loss=0.04537
+E5 train 1300/1534 loss=0.04490
+E5 train 1400/1534 loss=0.04479
+E5 train 1500/1534 loss=0.04492
+E5/15 train=0.04499 val=0.04239 autoDice0=0.7812 autoDice8=0.7675 best=5 patience=0/5 seconds=3221
+E6 train 100/1534 loss=0.04499
+E6 train 200/1534 loss=0.04578
+E6 train 300/1534 loss=0.04587
+E6 train 400/1534 loss=0.04579
+E6 train 500/1534 loss=0.04528
+E6 train 600/1534 loss=0.04534
+E6 train 700/1534 loss=0.04603
+E6 train 800/1534 loss=0.04577
+E6 train 900/1534 loss=0.04522
+E6 train 1000/1534 loss=0.04516
+E6 train 1100/1534 loss=0.04530
+E6 train 1200/1534 loss=0.04544
+E6 train 1300/1534 loss=0.04525
+E6 train 1400/1534 loss=0.04504
+E6 train 1500/1534 loss=0.04488
+E6/15 train=0.04500 val=0.04133 autoDice0=0.7852 autoDice8=0.7730 best=6 patience=0/5 seconds=3222
+E7 train 100/1534 loss=0.04131
+E7 train 200/1534 loss=0.04288
+E7 train 300/1534 loss=0.04268
+E7 train 400/1534 loss=0.04359
+E7 train 500/1534 loss=0.04327
+E7 train 600/1534 loss=0.04356
+E7 train 700/1534 loss=0.04386
+E7 train 800/1534 loss=0.04432
+E7 train 900/1534 loss=0.04383
+E7 train 1000/1534 loss=0.04381
+E7 train 1100/1534 loss=0.04396
+E7 train 1200/1534 loss=0.04373
+E7 train 1300/1534 loss=0.04369
+E7 train 1400/1534 loss=0.04365
+E7 train 1500/1534 loss=0.04369
+E7/15 train=0.04369 val=0.04116 autoDice0=0.7864 autoDice8=0.7761 best=7 patience=0/5 seconds=3223
+E8 train 100/1534 loss=0.04384
+E8 train 200/1534 loss=0.04252
+E8 train 300/1534 loss=0.04331
+E8 train 400/1534 loss=0.04284
+E8 train 500/1534 loss=0.04200
+E8 train 600/1534 loss=0.04216
+E8 train 700/1534 loss=0.04230
+E8 train 800/1534 loss=0.04273
+E8 train 900/1534 loss=0.04295
+E8 train 1000/1534 loss=0.04300
+E8 train 1100/1534 loss=0.04312
+E8 train 1200/1534 loss=0.04352
+E8 train 1300/1534 loss=0.04348
+E8 train 1400/1534 loss=0.04341
+E8 train 1500/1534 loss=0.04336
+E8/15 train=0.04336 val=0.04121 autoDice0=0.7840 autoDice8=0.7757 best=7 patience=1/5 seconds=3226
+E9 train 100/1534 loss=0.04120
+E9 train 200/1534 loss=0.04335
+E9 train 300/1534 loss=0.04215
+E9 train 400/1534 loss=0.04199
+E9 train 500/1534 loss=0.04202
+E9 train 600/1534 loss=0.04246
+E9 train 700/1534 loss=0.04286
+E9 train 800/1534 loss=0.04316
+E9 train 900/1534 loss=0.04341
+E9 train 1000/1534 loss=0.04358
+E9 train 1100/1534 loss=0.04315
+E9 train 1200/1534 loss=0.04325
+E9 train 1300/1534 loss=0.04296
+E9 train 1400/1534 loss=0.04271
+E9 train 1500/1534 loss=0.04272
+E9/15 train=0.04291 val=0.04066 autoDice0=0.7849 autoDice8=0.7746 best=9 patience=0/5 seconds=3254
+E10 train 100/1534 loss=0.04306
+E10 train 200/1534 loss=0.04142
+E10 train 300/1534 loss=0.04049
+E10 train 400/1534 loss=0.04097
+E10 train 500/1534 loss=0.04121
+E10 train 600/1534 loss=0.04136
+E10 train 700/1534 loss=0.04113
+E10 train 800/1534 loss=0.04097
+E10 train 900/1534 loss=0.04120
+E10 train 1000/1534 loss=0.04113
+E10 train 1100/1534 loss=0.04088
+E10 train 1200/1534 loss=0.04126
+E10 train 1300/1534 loss=0.04149
+E10 train 1400/1534 loss=0.04183
+E10 train 1500/1534 loss=0.04202
+E10/15 train=0.04217 val=0.04139 autoDice0=0.7827 autoDice8=0.7729 best=9 patience=1/5 seconds=3475
+E11 train 100/1534 loss=0.04119
+E11 train 200/1534 loss=0.04135
+E11 train 300/1534 loss=0.04198
+E11 train 400/1534 loss=0.04267
+E11 train 500/1534 loss=0.04253
+E11 train 600/1534 loss=0.04233
+E11 train 700/1534 loss=0.04221
+E11 train 800/1534 loss=0.04232
+E11 train 900/1534 loss=0.04219
+E11 train 1000/1534 loss=0.04193
+E11 train 1100/1534 loss=0.04189
+E11 train 1200/1534 loss=0.04180
+E11 train 1300/1534 loss=0.04187
+E11 train 1400/1534 loss=0.04208
+E11 train 1500/1534 loss=0.04202
+E11/15 train=0.04211 val=0.04112 autoDice0=0.7830 autoDice8=0.7721 best=9 patience=2/5 seconds=3470
+E12 train 100/1534 loss=0.04222
+E12 train 200/1534 loss=0.04211
+E12 train 300/1534 loss=0.04172
+E12 train 400/1534 loss=0.04186
+E12 train 500/1534 loss=0.04191
+E12 train 600/1534 loss=0.04194
+E12 train 700/1534 loss=0.04182
+E12 train 800/1534 loss=0.04198
+E12 train 900/1534 loss=0.04181
+E12 train 1000/1534 loss=0.04214
+E12 train 1100/1534 loss=0.04224
+E12 train 1200/1534 loss=0.04194
+E12 train 1300/1534 loss=0.04184
+E12 train 1400/1534 loss=0.04177
+E12 train 1500/1534 loss=0.04183
+E12/15 train=0.04185 val=0.04116 autoDice0=0.7824 autoDice8=0.7721 best=9 patience=3/5 seconds=3421
+E13 train 100/1534 loss=0.04216
+E13 train 200/1534 loss=0.03918
+E13 train 300/1534 loss=0.04040
+E13 train 400/1534 loss=0.04189
+E13 train 500/1534 loss=0.04197
+E13 train 600/1534 loss=0.04167
+E13 train 700/1534 loss=0.04167
+E13 train 800/1534 loss=0.04186
+E13 train 900/1534 loss=0.04177
+E13 train 1000/1534 loss=0.04156
+E13 train 1100/1534 loss=0.04134
+E13 train 1200/1534 loss=0.04123
+E13 train 1300/1534 loss=0.04112
+E13 train 1400/1534 loss=0.04108
+E13 train 1500/1534 loss=0.04125
+E13/15 train=0.04128 val=0.04132 autoDice0=0.7839 autoDice8=0.7747 best=9 patience=4/5 seconds=3513
+E14 train 100/1534 loss=0.04630
+E14 train 200/1534 loss=0.04331
+E14 train 300/1534 loss=0.04200
+E14 train 400/1534 loss=0.04240
+E14 train 500/1534 loss=0.04217
+E14 train 600/1534 loss=0.04252
+E14 train 700/1534 loss=0.04198
+E14 train 800/1534 loss=0.04174
+E14 train 900/1534 loss=0.04153
+E14 train 1000/1534 loss=0.04127
+DS2 masks: train=1534 val=329 test=329
+RESUME epoch=14; best=9; patience=4/5
+E14 train 100/1534 loss=0.04630
+E14 train 200/1534 loss=0.04331
+E14 train 300/1534 loss=0.04200
+E14 train 400/1534 loss=0.04239
+E14 train 500/1534 loss=0.04217
+E14 train 600/1534 loss=0.04252
+E14 train 700/1534 loss=0.04198
+E14 train 800/1534 loss=0.04174
+E14 train 900/1534 loss=0.04153
+E14 train 1000/1534 loss=0.04127
+E14 train 1100/1534 loss=0.04161
+E14 train 1200/1534 loss=0.04156
+E14 train 1300/1534 loss=0.04144
+E14 train 1400/1534 loss=0.04141
+E14 train 1500/1534 loss=0.04169
+E14/15 train=0.04171 val=0.04109 autoDice0=0.7835 autoDice8=0.7733 best=9 patience=5/5 seconds=3226
+Training complete. Next stage: evaluate.

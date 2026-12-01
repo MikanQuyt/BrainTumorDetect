@@ -1,0 +1,29 @@
+{
+  "dataset": "indk214",
+  "split_counts": {
+    "train": 1534,
+    "val": 329,
+    "test": 329
+  },
+  "records_sha256": "a4335261976b4fc3220b0b7f33e7666fdc62a8accb1cd7ddd9ebe8ed36bd631b",
+  "split_sha256": "84591d5907e0f5d093e21a136c7d4e9364ca29d6f0c7aa63129a4844e553993a",
+  "segmentation_files_sha256": "95b7a5591fc941871310daed0fad8e4b0efa27725558e97fae284dba43a2e073",
+  "classes": {
+    "train": {
+      "1": 388,
+      "2": 495,
+      "3": 651
+    },
+    "val": {
+      "1": 83,
+      "2": 106,
+      "3": 140
+    },
+    "test": {
+      "1": 83,
+      "2": 107,
+      "3": 139
+    }
+  },
+  "scope": "2192 mask pairs; classification-only images are not segmentation targets"
+}
