@@ -1,0 +1,18 @@
+DS2 masks: train=1534 val=329 test=329
+Eval pretrained/val: 100/329
+Eval pretrained/val: 200/329
+Eval pretrained/val: 300/329
+Eval lora/val: 100/329
+Eval lora/val: 200/329
+Eval lora/val: 300/329
+Eval lora/test: 100/329
+Eval lora/test: 200/329
+Eval lora/test: 300/329
+Eval pretrained/test: 100/329
+Eval pretrained/test: 200/329
+Eval pretrained/test: 300/329
+Evaluation complete. Validation-selected padding=0%
+pretrained padding=0%: Dice=0.7241, IoU=0.6119
+pretrained padding=8%: Dice=0.7431, IoU=0.6376
+lora padding=0%: Dice=0.7725, IoU=0.6733
+lora padding=8%: Dice=0.7610, IoU=0.6555
