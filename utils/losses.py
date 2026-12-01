@@ -28,6 +28,8 @@ __all__ = [
     "generalized_box_iou_tensor",
     "GIoULoss",
     "BoxRegressionLoss",
+    "DiceLoss",
+    "BinaryDiceBCELoss",
 ]
 
 
@@ -282,3 +284,54 @@ class BoxRegressionLoss(nn.Module):
             "mean_iou": iou.detach().mean(),
             "n_boxes": torch.tensor(int(pred.shape[0]), device=pred_boxes.device),
         }
+
+
+# ============================================================ Phân vùng nhị phân (MedSAM-LoRA — Tuần 4)
+class DiceLoss(nn.Module):
+    """Soft Dice Loss cho bài toán phân vùng nhị phân từ logits hình (B, 1, H, W) hoặc (B, H, W)."""
+
+    def __init__(self, smooth: float = 1.0):
+        super().__init__()
+        self.smooth = float(smooth)
+
+    def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        probs = torch.sigmoid(logits.float())
+        tgt = targets.float()
+        if probs.ndim == 4 and probs.shape[1] == 1:
+            probs = probs[:, 0]
+        if tgt.ndim == 4 and tgt.shape[1] == 1:
+            tgt = tgt[:, 0]
+        probs_flat = probs.reshape(probs.shape[0], -1)
+        tgt_flat = tgt.reshape(tgt.shape[0], -1)
+        inter = (probs_flat * tgt_flat).sum(dim=-1)
+        denom = probs_flat.sum(dim=-1) + tgt_flat.sum(dim=-1)
+        dice = (2.0 * inter + self.smooth) / (denom + self.smooth)
+        return (1.0 - dice).mean()
+
+
+class BinaryDiceBCELoss(nn.Module):
+    """Hàm mất mát chuẩn MedSAM: λ_dice * DiceLoss + λ_bce * BCEWithLogitsLoss."""
+
+    def __init__(self, dice_weight: float = 1.0, bce_weight: float = 1.0, smooth: float = 1.0):
+        super().__init__()
+        self.dice_weight = float(dice_weight)
+        self.bce_weight = float(bce_weight)
+        self.dice = DiceLoss(smooth=smooth)
+        self.bce = nn.BCEWithLogitsLoss()
+
+    def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> dict[str, torch.Tensor]:
+        logits_f = logits.float()
+        tgt_f = targets.float()
+        if logits_f.ndim == 4 and logits_f.shape[1] == 1:
+            logits_f = logits_f[:, 0]
+        if tgt_f.ndim == 4 and tgt_f.shape[1] == 1:
+            tgt_f = tgt_f[:, 0]
+        dice_loss = self.dice(logits_f, tgt_f)
+        bce_loss = self.bce(logits_f, tgt_f)
+        total = self.dice_weight * dice_loss + self.bce_weight * bce_loss
+        return {
+            "loss": total,
+            "dice_loss": dice_loss.detach(),
+            "bce_loss": bce_loss.detach(),
+        }
+

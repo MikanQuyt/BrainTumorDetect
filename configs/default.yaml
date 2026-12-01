@@ -47,3 +47,17 @@ auto_prompt:
   heatmap_threshold: 0.50
   alpha_layercam: 0.65
   beta_multiplicative: 0.35
+
+medsam_lora:
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  decoder_mode: full               # full | lora | frozen
+  grad_checkpoint: true
+  dice_weight: 1.0
+  bce_weight: 1.0
+  box_jitter: 0.08                 # Nhiễu hộp ±8% khi train để thích ứng với box tự sinh
+  lr_lora: 1.0e-4
+  lr_decoder: 1.0e-4
+  weight_decay: 0.01
+  threshold: 0.5

@@ -29,19 +29,21 @@ BrainTumorDetect/
 │   ├── ds2_annotations.json
 │   ├── ds3_annotations.json
 │   └── brats2020_annotations.json
-├── models/                         # [Tuần 2 & Tuần 3] Kiến trúc Mô hình Cốt lõi
+├── models/                         # [Tuần 2, 3 & 4] Kiến trúc Mô hình Cốt lõi
 │   ├── vit_baseline.py             # [Tuần 2] ViT Baseline (Linear Probing & Full Fine-tuning)
 │   ├── sam_wrappers.py             # [Tuần 2 & 3] SamBoxSegmenter & MedSamBoxSegmenter (hỗ trợ Box & Hybrid Prompt)
 │   ├── vit_lora.py                 # [Tuần 3] Kiến trúc ViTLoRA (PEFT LoRA 12 tầng Q, V) & nhánh ViTDetBoxHead (SFP)
-│   └── auto_prompt.py              # [Tuần 3] AutoPromptGenerator (Cơ chế 1: Rollout + LayerCAM; Cơ chế 2: ViTDetBoxHead)
+│   ├── auto_prompt.py              # [Tuần 3] AutoPromptGenerator (Cơ chế 1: Rollout + LayerCAM; Cơ chế 2: ViTDetBoxHead)
+│   └── medsam_lora.py              # [Tuần 4] Kiến trúc MedSAMLoRA (LoRA trên ImageEncoderViT Q/V + tinh chỉnh MaskDecoder)
 ├── utils/                          # Hàm mất mát, Chỉ số đánh giá & Kiểm tra trọng số
-│   ├── losses.py                   # Weighted CE & Focal Loss (Label Smoothing ε=0.05), GIoU Loss & BoxRegressionLoss
+│   ├── losses.py                   # Weighted CE & Focal Loss, GIoU + L1 Box Loss, DiceLoss & BinaryDiceBCELoss
 │   ├── metrics.py                  # Dice, IoU, HD95, Box IoU, Pointing Game Hit Rate & Tối ưu ngưỡng τ ∈ [0.30, 0.40]
 │   └── checkpoints.py              # Xác thực MD5 checkpoint SAM & MedSAM
 ├── engine/                         # Pipeline Huấn luyện & Đánh giá Hợp nhất
 │   ├── train_vit.py                # Huấn luyện ViT Baseline (Tuần 2)
 │   ├── eval_sam.py                 # Đánh giá Zero-shot SAM / MedSAM với Oracle Box (Tuần 2)
-│   └── train_vit_lora.py           # Huấn luyện & đánh giá ViT-LoRA + ViTDetBoxHead + AutoPromptGenerator (Tuần 3)
+│   ├── train_vit_lora.py           # Huấn luyện & đánh giá ViT-LoRA + ViTDetBoxHead + AutoPromptGenerator (Tuần 3)
+│   └── train_medsam_lora.py        # Huấn luyện & đối sánh Dice/HD95 MedSAM-LoRA vs MedSAM Zero-shot trên BraTS2020 (Tuần 4)
 ├── eval/                           # Kịch bản Đánh giá & Kiểm định Thống kê Zero-shot SAM vs MedSAM (Tuần 2)
 │   ├── zeroshot_oracle_eval.py
 │   ├── make_ds2_val_split.py
@@ -59,8 +61,9 @@ BrainTumorDetect/
 ├── reports/                        # Báo cáo, Bảng số liệu (.csv, .json, .md) chia theo từng Tuần
 │   ├── tuan1/                      # build_ds1_ds2, build_ds3, build_ds4, eda_ds1_ds2, eda_ds3, eda_ds4
 │   ├── tuan2/                      # vit_baseline, brisc2025, week2 (Zero-shot SAM vs MedSAM)
-│   └── tuan3/                      # vit_lora_auto_prompt (week3_hnnq_metrics.json)
-└── tests/                          # Bộ Unit Tests tự động (52+ tests kiểm định toàn bộ pipeline Tuần 1, 2, 3)
+│   ├── tuan3/                      # vit_lora_auto_prompt (week3_hnnq_metrics.json) & BAO_CAO_TUAN3.md
+│   └── tuan4/                      # BAO_CAO_TUAN4.md (Đối sánh MedSAM-LoRA vs MedSAM Zero-shot)
+└── tests/                          # Bộ Unit Tests tự động (59 tests kiểm định toàn bộ pipeline Tuần 1, 2, 3, 4)
 ```
 
 ---
@@ -101,4 +104,7 @@ BrainTumorDetect/
 
 # 5. Sinh bộ ảnh kết quả trực quan Tuần 3 vào image/tuan3/
 .\venv\Scripts\python.exe experiments/generate_week3_hnnq_visuals.py
+
+# 6. [Tuần 4] Huấn luyện MedSAM-LoRA trên BraTS2020 & đo cải thiện Dice / HD95 so với MedSAM Zero-shot
+.\venv\Scripts\python.exe -m engine.train_medsam_lora --ann dataset/brats2020_annotations.json --medsam-ckpt checkpoints/medsam_vit_b.pth --epochs 10 --batch-size 2 --grad-accum 8 --amp --eval-split test --out runs/medsam_lora_brats
 ```

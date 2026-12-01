@@ -7,6 +7,7 @@ from models.auto_prompt import (
     fuse_rollout_and_layercam,
     heatmap_to_box_and_points,
 )
+from models.medsam_lora import LoRALinear, LoRAQkvLinear, MedSAMLoRA, build_medsam_lora
 from models.sam_wrappers import MedSamBoxSegmenter, SamBoxSegmenter, load_segmenter
 from models.vit_baseline import MODEL_NAME, MODES, ViTBaseline, build_vit_baseline
 from models.vit_lora import ViTDetBoxHead, ViTLoRA, build_vit_lora, pad_normalized_boxes
@@ -29,4 +30,8 @@ __all__ = [
     "SamBoxSegmenter",
     "MedSamBoxSegmenter",
     "load_segmenter",
+    "LoRAQkvLinear",
+    "LoRALinear",
+    "MedSAMLoRA",
+    "build_medsam_lora",
 ]
