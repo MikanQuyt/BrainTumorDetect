@@ -14,7 +14,7 @@ import csv
 import time
 from pathlib import Path
 
-# Vá lỗi tương thích torchao trên môi trường Google Colab (nơi torchao < 0.16.0 được cài sẵn gây lỗi peft)
+# Bỏ qua kiểm tra torchao không tương thích với peft trên môi trường Colab
 try:
     import peft.import_utils
     _orig_is_torchao_available = getattr(peft.import_utils, "is_torchao_available", None)

@@ -292,7 +292,7 @@ def extract_brain_parenchyma_mask(
     masks_out = []
     for i in range(b):
         g = gray_batch[i].copy()
-        # Xóa khung viền sát mép ảnh (khắc phục các ảnh Kaggle có khung viền trắng như Y10.png)
+        # Loại bỏ viền sát mép ảnh khỏi bản đồ nhiệt
         g[:border, :] = 0
         g[h - border :, :] = 0
         g[:, :border] = 0

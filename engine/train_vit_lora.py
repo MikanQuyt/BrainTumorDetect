@@ -12,7 +12,7 @@ Ví dụ sử dụng:
 """
 from __future__ import annotations
 
-# Vá lỗi tương thích torchao trên môi trường Google Colab (nơi torchao < 0.16.0 được cài sẵn gây lỗi peft)
+# Bỏ qua kiểm tra torchao không tương thích với peft trên môi trường Colab
 try:
     import peft.import_utils
     _orig_is_torchao_available = getattr(peft.import_utils, "is_torchao_available", None)
@@ -456,7 +456,7 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
             flush=True,
         )
 
-        # Lưu checkpoint latest sau mỗi epoch (đáp ứng yêu cầu của trưởng nhóm)
+        # Lưu checkpoint latest sau mỗi epoch
         latest_ckpt = {
             "epoch": epoch,
             "best_epoch": best_epoch,

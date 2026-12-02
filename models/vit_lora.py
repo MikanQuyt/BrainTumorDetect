@@ -281,7 +281,7 @@ class ViTLoRA(nn.Module):
             lora_dropout=self.lora_dropout,
             bias="none",
         )
-        # Vá lỗi không tương thích phiên bản torchao trên môi trường Google Colab (torchao < 0.16.0)
+        # Bỏ qua kiểm tra torchao không tương thích với peft trên môi trường Colab
         try:
             import peft.import_utils
             _orig_is_torchao_available = getattr(peft.import_utils, "is_torchao_available", None)
