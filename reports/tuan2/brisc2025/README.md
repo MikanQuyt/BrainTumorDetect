@@ -40,8 +40,8 @@ reports/brisc2025/                    # Kết quả đầu ra & báo cáo
 
 Từ thư mục gốc của repo:
 
-```powershell
-.\venv\Scripts\python.exe experiments/brisc2025/exp1_vit_classification.py
-.\venv\Scripts\python.exe experiments/brisc2025/exp2_medsam_oracle_box.py
-.\venv\Scripts\python.exe experiments/brisc2025/exp3_sam_everything.py
+```bash
+python experiments/brisc2025/exp1_vit_classification.py
+python experiments/brisc2025/exp2_medsam_oracle_box.py
+python experiments/brisc2025/exp3_sam_everything.py
 ```

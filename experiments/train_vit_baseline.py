@@ -316,7 +316,8 @@ def main():
     if args.data is None:
         name = "navoneel" if args.dataset == "ds1" else "indk214"
         local_dir = Path("dataset") / name
-        args.data = local_dir if local_dir.exists() else (Path.home() / "Downloads" / name)
+        colab_dir = Path("/content/drive/MyDrive/BrainTumorDetect/dataset") / name
+        args.data = local_dir if local_dir.exists() else colab_dir
     if args.output is None:
         args.output = Path("reports/tuan2/vit_baseline") / args.dataset
     if args.epochs_full is None:
