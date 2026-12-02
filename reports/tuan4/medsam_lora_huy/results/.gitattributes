@@ -1,0 +1,4 @@
+# Keep reviewable text portable; retain the prompt-cache bytes required by checkpoint SHA256.
+* text eol=lf
+raw_vit_prompts.json -text -diff
+*.png -text

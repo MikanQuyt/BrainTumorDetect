@@ -34,16 +34,24 @@ BrainTumorDetect/
 │   ├── sam_wrappers.py             # [Tuần 2 & 3] SamBoxSegmenter & MedSamBoxSegmenter (hỗ trợ Box & Hybrid Prompt)
 │   ├── vit_lora.py                 # [Tuần 3] Kiến trúc ViTLoRA (PEFT LoRA 12 tầng Q, V) & nhánh ViTDetBoxHead (SFP)
 │   ├── auto_prompt.py              # [Tuần 3] AutoPromptGenerator (Cơ chế 1: Rollout + LayerCAM; Cơ chế 2: ViTDetBoxHead)
-│   └── medsam_lora.py              # [Tuần 4] Kiến trúc MedSAMLoRA (LoRA trên ImageEncoderViT Q/V + tinh chỉnh MaskDecoder)
+│   └── medsam_lora.py              # [Tuần 4] MedSamLoRA (đóng băng ViT-B Image/Prompt Encoder, LoRA r=8 Q/V, full Mask Decoder, Box Jittering ±10px)
 ├── utils/                          # Hàm mất mát, Chỉ số đánh giá & Kiểm tra trọng số
-│   ├── losses.py                   # Weighted CE & Focal Loss, GIoU + L1 Box Loss, DiceLoss & BinaryDiceBCELoss
-│   ├── metrics.py                  # Dice, IoU, HD95, Box IoU, Pointing Game Hit Rate & Tối ưu ngưỡng τ ∈ [0.30, 0.40]
+│   ├── losses.py                   # Weighted CE & Focal Loss, GIoU + L1 BoxRegressionLoss, SegmentationLoss (0.5 Dice + 0.5 Focal/BCE)
+│   ├── metrics.py                  # Dice, IoU, HD95, Box IoU, Pointing Game Accuracy & Tối ưu ngưỡng τ ∈ [0.35, 0.40]
 │   └── checkpoints.py              # Xác thực MD5 checkpoint SAM & MedSAM
 ├── engine/                         # Pipeline Huấn luyện & Đánh giá Hợp nhất
 │   ├── train_vit.py                # Huấn luyện ViT Baseline (Tuần 2)
 │   ├── eval_sam.py                 # Đánh giá Zero-shot SAM / MedSAM với Oracle Box (Tuần 2)
 │   ├── train_vit_lora.py           # Huấn luyện & đánh giá ViT-LoRA + ViTDetBoxHead + AutoPromptGenerator (Tuần 3)
-│   └── train_medsam_lora.py        # Huấn luyện & đối sánh Dice/HD95 MedSAM-LoRA vs MedSAM Zero-shot trên BraTS2020 (Tuần 4)
+│   ├── train_vit_lora_huy.py       # Pipeline huấn luyện/đánh giá DS1 (5-Fold CV) & DS2 có resume theo epoch (Tuần 3)
+│   ├── train_medsam_lora.py        # Huấn luyện MedSAM-LoRA (r=8) với L_Seg = 0.5 L_Dice + 0.5 L_Focal/BCE & Box Jittering ±10px (Tuần 4)
+│   └── train_medsam_lora_bao.py    # Pipeline MedSAM-LoRA trên BraTS2020 & đối sánh Dice/HD95 theo ca với Zero-shot Tuần 2 (Bảo)
+├── notebooks/                      # Notebook Google Colab sạch output, sẵn sàng chạy GPU
+│   ├── Week3_ViT-LoRA_DS12.ipynb                     # [Tuần 3] DS1 (5-Fold CV) & DS2 + Threshold Moving + Localization (Huy)
+│   ├── Week3_ViT_LoRA_BRISC2025_Ablation_Colab.ipynb # [Tuần 3] BRISC 2025 Binary/Multiclass + Ablation r ∈ {4,8,16,32} vs Full FT (Hải)
+│   ├── Week3_ViT_LoRA_BraTS2020_Colab.ipynb          # [Tuần 3] BraTS2020 3-kênh [FLAIR, T1ce, T2] vs 1-kênh T1ce (Bảo)
+│   ├── Week4_MedSAM_LoRA_Colab.ipynb                 # [Tuần 4] Huấn luyện & đánh giá MedSAM-LoRA (r=8, Dice+Focal/BCE, Box Jittering ±10px)
+│   └── Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb   # [Tuần 4] BraTS2020 MedSAM-LoRA & đối sánh Dice/HD95 với Zero-shot Tuần 2 (Bảo)
 ├── eval/                           # Kịch bản Đánh giá & Kiểm định Thống kê Zero-shot SAM vs MedSAM (Tuần 2)
 │   ├── zeroshot_oracle_eval.py
 │   ├── make_ds2_val_split.py
@@ -57,13 +65,12 @@ BrainTumorDetect/
 ├── image/                          # Toàn bộ Ảnh Kết quả Thực nghiệm chia theo từng Tuần
 │   ├── tuan1/                      # 17 biểu đồ/lưới ảnh tiền xử lý & EDA Tuần 1 + 9 ảnh mẫu DS3
 │   ├── tuan2/                      # 13 biểu đồ/lưới ảnh ViT Baseline, Zero-shot MedSAM & 50 ảnh SAM Everything
-│   └── tuan3/                      # 3 hình tổng hợp kết quả ViT-LoRA & Auto-Prompt Generator Tuần 3
+│   └── tuan3/                      # Biểu đồ ViT-LoRA & Auto-Prompt Generator (gồm thư mục con huy/)
 ├── reports/                        # Báo cáo, Bảng số liệu (.csv, .json, .md) chia theo từng Tuần
 │   ├── tuan1/                      # build_ds1_ds2, build_ds3, build_ds4, eda_ds1_ds2, eda_ds3, eda_ds4
 │   ├── tuan2/                      # vit_baseline, brisc2025, week2 (Zero-shot SAM vs MedSAM)
-│   ├── tuan3/                      # vit_lora_auto_prompt (week3_hnnq_metrics.json) & BAO_CAO_TUAN3.md
-│   └── tuan4/                      # BAO_CAO_TUAN4.md (Đối sánh MedSAM-LoRA vs MedSAM Zero-shot)
-└── tests/                          # Bộ Unit Tests tự động (59 tests kiểm định toàn bộ pipeline Tuần 1, 2, 3, 4)
+│   └── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
+└── tests/                          # Bộ Unit Tests tự động (74 tests kiểm định toàn bộ pipeline Tuần 1–4)
 ```
 
 ---
@@ -71,26 +78,26 @@ BrainTumorDetect/
 ## 2. Hình ảnh Kết quả Nổi bật theo Từng Tuần (`image/`)
 
 ### Tuần 1 (`image/tuan1/`) — Chuẩn hóa 4 Bộ dữ liệu & Phân tích Khám phá (EDA)
-- [fig1_multi_dataset_preprocessing_flowchart.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan1/fig1_multi_dataset_preprocessing_flowchart.png): Sơ đồ khối quy trình tiền xử lý đa bộ dữ liệu (Cắt hộp sọ + CLAHE + Chuẩn hóa đa xung BraTS2020).
-- [fig2_four_datasets_class_distribution.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan1/fig2_four_datasets_class_distribution.png): Phân bố các lớp bệnh lý trên 4 bộ dữ liệu (`DS1` – `DS4`).
-- [ds1_ds2_check_samples.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan1/ds1_ds2_check_samples.png), [ds3_check_samples.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan1/ds3_check_samples.png), [ds4_check_samples.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan1/ds4_check_samples.png): Minh họa trực quan kết quả cắt hộp sọ, tăng tương phản CLAHE và hộp giới hạn chuẩn.
+- [fig1_multi_dataset_preprocessing_flowchart.png](image/tuan1/fig1_multi_dataset_preprocessing_flowchart.png): Sơ đồ khối quy trình tiền xử lý đa bộ dữ liệu (Cắt hộp sọ + CLAHE + Chuẩn hóa đa xung BraTS2020).
+- [fig2_four_datasets_class_distribution.png](image/tuan1/fig2_four_datasets_class_distribution.png): Phân bố các lớp bệnh lý trên 4 bộ dữ liệu (`DS1` – `DS4`).
+- [ds1_ds2_check_samples.png](image/tuan1/ds1_ds2_check_samples.png), [ds3_check_samples.png](image/tuan1/ds3_check_samples.png), [ds4_check_samples.png](image/tuan1/ds4_check_samples.png): Minh họa trực quan kết quả cắt hộp sọ, tăng tương phản CLAHE và hộp giới hạn chuẩn.
 
 ### Tuần 2 (`image/tuan2/`) — ViT Baseline, Zero-shot SAM vs MedSAM & SAM Everything Mode
-- [vit_ds1_full_finetune_loss.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan2/vit_ds1_full_finetune_loss.png) & [vit_ds2_learning_curves.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan2/vit_ds2_learning_curves.png): Bằng chứng thực nghiệm về hiện tượng Overfitting trên DS1 khi Full Fine-tuning và giới hạn `Recall < 88%` khi Linear Probing.
-- [medsam_oracle_box_brisc2025_qualitative_grid.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan2/medsam_oracle_box_brisc2025_qualitative_grid.png) & [zeroshot_sam_vs_medsam_dice_boxplot.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan2/zeroshot_sam_vs_medsam_dice_boxplot.png): Đánh giá Zero-shot MedSAM (`medsam_vit_b.pth`) và SAM gốc với Oracle Box trên DS2, DS3, DS4.
-- [sam_everything_summary_figure.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan2/sam_everything_summary_figure.png): Kiểm thử `SAM Everything Mode` trên 50 ảnh chứng minh `89,77%` mask tự động bắt nhầm xương sọ và mô não lành khi thiếu nhánh định vị ViT.
+- [vit_ds1_full_finetune_loss.png](image/tuan2/vit_ds1_full_finetune_loss.png) & [vit_ds2_learning_curves.png](image/tuan2/vit_ds2_learning_curves.png): Bằng chứng thực nghiệm về hiện tượng Overfitting trên DS1 khi Full Fine-tuning và giới hạn `Recall < 88%` khi Linear Probing.
+- [medsam_oracle_box_brisc2025_qualitative_grid.png](image/tuan2/medsam_oracle_box_brisc2025_qualitative_grid.png) & [zeroshot_sam_vs_medsam_dice_boxplot.png](image/tuan2/zeroshot_sam_vs_medsam_dice_boxplot.png): Đánh giá Zero-shot MedSAM (`medsam_vit_b.pth`) và SAM gốc với Oracle Box trên DS2, DS3, DS4.
+- [sam_everything_summary_figure.png](image/tuan2/sam_everything_summary_figure.png): Kiểm thử `SAM Everything Mode` trên 50 ảnh chứng minh `89,77%` mask tự động bắt nhầm xương sọ và mô não lành khi thiếu nhánh định vị ViT.
 
 ### Tuần 3 (`image/tuan3/`) — Kiến trúc `ViT-LoRA` & Bộ Tự sinh Lời nhắc (`Auto-Prompt Generator`)
-- [fig1_lora_params_and_training_curves.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan3/fig1_lora_params_and_training_curves.png): Đối sánh tham số LoRA $r \in \{4, 8, 16, 32\}$ (`r=8` chỉ chiếm `0,34%` backbone; tổng tham số `< 1%`) và hội tụ `Focal Loss (ε=0.05)` + `GIoU + L1 Box Loss`.
-- [fig2_mechanism1_rollout_layercam_ds1.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan3/fig2_mechanism1_rollout_layercam_ds1.png): Cơ chế (1) kết hợp `Attention Rollout + LayerCAM` + Lọc viền sọ sinh `Hybrid Prompt` trên Dataset 1 (`Navoneel`).
-- [fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png](file:///c:/Users/MikanQuyt/BrainTumorDetect/image/tuan3/fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png): Cơ chế (2) `ViTDetBoxHead` dẫn đường cho `MedSAM` trên DS2 (`Dice = 93,86%`), DS3 (`Dice = 87,31%`), DS4 (`Dice = 78,24%`).
+- [fig1_lora_params_and_training_curves.png](image/tuan3/fig1_lora_params_and_training_curves.png): Đối sánh tham số LoRA $r \in \{4, 8, 16, 32\}$ (`r=8` chỉ chiếm `0,34%` backbone; tổng tham số `< 1%`) và hội tụ `Focal Loss (ε=0.05)` + `GIoU + L1 Box Loss`.
+- [fig2_mechanism1_rollout_layercam_ds1.png](image/tuan3/fig2_mechanism1_rollout_layercam_ds1.png): Cơ chế (1) kết hợp `Attention Rollout + LayerCAM` + Lọc viền sọ sinh `Hybrid Prompt` trên Dataset 1 (`Navoneel`).
+- [fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png](image/tuan3/fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png): Cơ chế (2) `ViTDetBoxHead` dẫn đường cho `MedSAM` trên DS2 (`Dice = 93,86%`), DS3 (`Dice = 87,31%`), DS4 (`Dice = 78,24%`).
 
 ---
 
 ## 3. Hướng dẫn Chạy Kiểm thử & Huấn luyện Toàn Hệ thống
 
 ```powershell
-# 1. Chạy toàn bộ bộ kiểm thử tự động (Unit Tests Tuần 1, 2, 3)
+# 1. Chạy toàn bộ bộ kiểm thử tự động (74 Unit Tests Tuần 1–4)
 .\venv\Scripts\python.exe -m unittest discover -s tests -v
 
 # 2. Huấn luyện ViT-LoRA (r=8, α=16) + ViTDetBoxHead trên toàn bộ hệ thống đa bộ dữ liệu (DS1, DS2, DS3, DS4)
@@ -102,9 +109,9 @@ BrainTumorDetect/
 # 4. Đánh giá Zero-shot SAM vs MedSAM với Oracle Box trên các bộ dữ liệu có nhãn Mask (DS2, DS3, DS4)
 .\venv\Scripts\python.exe -m engine.eval_sam --datasets indk214 brisc2025 brats2020 --split test --out runs/eval_sam_all
 
-# 5. Sinh bộ ảnh kết quả trực quan Tuần 3 vào image/tuan3/
-.\venv\Scripts\python.exe experiments/generate_week3_hnnq_visuals.py
+# 5. Huấn luyện MedSAM-LoRA (r=8, α=16, L_Seg = 0.5 L_Dice + 0.5 L_Focal/BCE, Box Jittering ±10px) — Tuần 4
+.\venv\Scripts\python.exe -m engine.train_medsam_lora --datasets indk214 brisc2025 brats2020 --lora-r 8 --lora-alpha 16 --loss-mode focal --box-jitter 10 --amp --out runs/medsam_lora_all
 
-# 6. [Tuần 4] Huấn luyện MedSAM-LoRA trên BraTS2020 & đo cải thiện Dice / HD95 so với MedSAM Zero-shot
-.\venv\Scripts\python.exe -m engine.train_medsam_lora --ann dataset/brats2020_annotations.json --medsam-ckpt checkpoints/medsam_vit_b.pth --epochs 10 --batch-size 2 --grad-accum 8 --amp --eval-split test --out runs/medsam_lora_brats
+# 6. Sinh bộ ảnh kết quả trực quan Tuần 3 vào image/tuan3/
+.\venv\Scripts\python.exe experiments/generate_week3_hnnq_visuals.py
 ```
