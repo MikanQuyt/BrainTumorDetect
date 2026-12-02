@@ -161,7 +161,7 @@
       "upper_bound_iou_case_mean": 0.7451306614991121,
       "protocol": {
         "tag": "ds2",
-        "ann": "C:\\TTNT\\DoAn\\ds2_work\\dataset\\ds2_annotations.json",
+        "ann": "dataset/ds2_annotations.json",
         "split": "val",
         "fold": null,
         "n_images": 2192,
