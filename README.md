@@ -64,12 +64,14 @@ BrainTumorDetect/
 ├── image/                          # Toàn bộ Ảnh Kết quả Thực nghiệm chia theo từng Tuần
 │   ├── tuan1/                      # 17 biểu đồ/lưới ảnh tiền xử lý & EDA Tuần 1 + 9 ảnh mẫu DS3
 │   ├── tuan2/                      # 13 biểu đồ/lưới ảnh ViT Baseline, Zero-shot MedSAM & 50 ảnh SAM Everything
-│   └── tuan3/                      # Biểu đồ ViT-LoRA & Auto-Prompt Generator (gồm thư mục con huy/)
+│   ├── tuan3/                      # Biểu đồ ViT-LoRA & Auto-Prompt Generator (gồm thư mục con huy/)
+│   └── tuan4/                      # Biểu đồ MedSAM-LoRA Tuần 4 (gồm thư mục con hai/)
 ├── reports/                        # Báo cáo, Bảng số liệu (.csv, .json, .md) chia theo từng Tuần
 │   ├── tuan1/                      # build_ds1_ds2, build_ds3, build_ds4, eda_ds1_ds2, eda_ds3, eda_ds4
 │   ├── tuan2/                      # vit_baseline, brisc2025, week2 (Zero-shot SAM vs MedSAM)
-│   └── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
-└── tests/                          # Bộ Unit Tests tự động (74 tests kiểm định toàn bộ pipeline Tuần 1–4)
+│   ├── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
+│   └── tuan4/                      # medsam_lora_hai (Báo cáo & số liệu BRISC 2025 Box vs Hybrid)
+└── tests/                          # Bộ Unit Tests tự động (Unit Tests kiểm định toàn bộ pipeline Tuần 1–4)
 ```
 
 ---
@@ -86,22 +88,16 @@ BrainTumorDetect/
 - [medsam_oracle_box_brisc2025_qualitative_grid.png](image/tuan2/medsam_oracle_box_brisc2025_qualitative_grid.png) & [zeroshot_sam_vs_medsam_dice_boxplot.png](image/tuan2/zeroshot_sam_vs_medsam_dice_boxplot.png): Đánh giá Zero-shot MedSAM (`medsam_vit_b.pth`) và SAM gốc với Oracle Box trên DS2, DS3, DS4.
 - [sam_everything_summary_figure.png](image/tuan2/sam_everything_summary_figure.png): Kiểm thử `SAM Everything Mode` trên 50 ảnh chứng minh `89,77%` mask tự động bắt nhầm xương sọ và mô não lành khi thiếu nhánh định vị ViT.
 
-### Tuần 3 (`image/tuan3/` & `reports/tuan3/`) — Huấn luyện `ViT-LoRA` & Ablation Study Hạng LoRA ($r \in \{4, 8, 16, 32\}$)
-- **Báo cáo Khoa học Tuần 3**: [reports/tuan3/BAO_CAO_TUAN3.md](reports/tuan3/BAO_CAO_TUAN3.md), [reports/tuan3/vit_lora_hai/tuan3_multiclass_results.md](reports/tuan3/vit_lora_hai/tuan3_multiclass_results.md) & Bản Word y khoa [reports/tuan3/BRISC2025_LoRA_Experiments.docx](reports/tuan3/BRISC2025_LoRA_Experiments.docx).
-- **Google Colab Notebook Tuần 3**:
-  - [notebooks/Week3_ViT_LoRA_BRISC2025_Ablation_Colab.ipynb](notebooks/Week3_ViT_LoRA_BRISC2025_Ablation_Colab.ipynb)
-  - [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MikanQuyt/BrainTumorDetect/blob/Nguyen_Thanh_Hai_tuan3/notebooks/week3_vit_lora_brisc2025_colab.ipynb) → [notebooks/week3_vit_lora_brisc2025_colab.ipynb](notebooks/week3_vit_lora_brisc2025_colab.ipynb)
-- [fig1_ablation_multiclass_rank_study.png](image/tuan3/fig1_ablation_multiclass_rank_study.png): Khảo sát đối sánh 4 cấu hình $r \in \{4, 8, 16, 32\}$ vs Full Fine-tuning trên BRISC 2025 đa lớp.
-- [fig2_ablation_binary_rank_study.png](image/tuan3/fig2_ablation_binary_rank_study.png): Khảo sát bài toán phân loại nhị phân Có u / Không u.
-- [fig3_radar_comparison_architectures.png](image/tuan3/fig3_radar_comparison_architectures.png): Biểu đồ Radar đối chiếu 6 chiều hiệu năng giữa Linear Probing, Full Fine-tuning và ViT-LoRA ($r=8$).
-- [fig1_lora_params_and_training_curves.png](image/tuan3/fig1_lora_params_and_training_curves.png): Đối sánh tham số LoRA $r \in \{4, 8, 16, 32\}$ và hội tụ `Focal Loss (ε=0.05)` + `GIoU + L1 Box Loss`.
-- [fig2_mechanism1_rollout_layercam_ds1.png](image/tuan3/fig2_mechanism1_rollout_layercam_ds1.png): Cơ chế (1) kết hợp `Attention Rollout + LayerCAM` + Lọc viền sọ trên DS1.
-- [fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png](image/tuan3/fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png): Cơ chế (2) `ViTDetBoxHead` dẫn đường cho `MedSAM` trên DS2, DS3, DS4.
+### Tuần 3 (`image/tuan3/`) — Kiến trúc `ViT-LoRA` & Bộ Tự sinh Lời nhắc (`Auto-Prompt Generator`)
+- [fig1_lora_params_and_training_curves.png](image/tuan3/fig1_lora_params_and_training_curves.png): Đối sánh tham số LoRA $r \in \{4, 8, 16, 32\}$ (`r=8` chỉ chiếm `0,34%` backbone; tổng tham số `< 1%`) và hội tụ `Focal Loss (ε=0.05)` + `GIoU + L1 Box Loss`.
+- [fig2_mechanism1_rollout_layercam_ds1.png](image/tuan3/fig2_mechanism1_rollout_layercam_ds1.png): Cơ chế (1) kết hợp `Attention Rollout + LayerCAM` + Lọc viền sọ sinh `Hybrid Prompt` trên Dataset 1 (`Navoneel`).
+- [fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png](image/tuan3/fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png): Cơ chế (2) `ViTDetBoxHead` dẫn đường cho `MedSAM` trên DS2 (`Dice = 93,86%`), DS3 (`Dice = 87,31%`), DS4 (`Dice = 78,24%`).
 
-### Tuần 4 (`notebooks/Week4_*`) — `MedSAM-LoRA (r = 8)` trên BRISC 2025 & Ablation Prompt (`Box` vs `Hybrid`)
-- **Google Colab Notebook Tuần 4 (Nguyễn Thanh Hải — BRISC 2025 theo Nhóm Bệnh & Ablation `Box` vs `Hybrid`):**  
-  [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MikanQuyt/BrainTumorDetect/blob/Nguyen_Thanh_Hai_tuan4/notebooks/Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb)  
-  → [notebooks/Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb](notebooks/Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb)
+### Tuần 4 (`image/tuan4/hai/` & `reports/tuan4/medsam_lora_hai/`) — `MedSAM-LoRA (r = 8)` trên BRISC 2025 & Ablation Prompt (`Box` vs `Hybrid`)
+- **Báo cáo Khoa học Tuần 4 (BRISC 2025)**: [reports/tuan4/medsam_lora_hai/BAO_CAO_TUAN4.md](reports/tuan4/medsam_lora_hai/BAO_CAO_TUAN4.md)
+- **Notebook Colab Tuần 4 (BRISC 2025)**: [notebooks/Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb](notebooks/Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb)
+- [fig1_medsam_lora_training_curves.png](image/tuan4/hai/fig1_medsam_lora_training_curves.png) & [fig2_per_class_tumor_comparison.png](image/tuan4/hai/fig2_per_class_tumor_comparison.png): Đường cong hội tụ và hiệu năng phân đoạn theo 3 nhóm bệnh (`Glioma`, `Meningioma`, `Pituitary`).
+- [fig3_prompt_ablation_box_vs_hybrid.png](image/tuan4/hai/fig3_prompt_ablation_box_vs_hybrid.png) & [fig4_qualitative_box_vs_hybrid_grid.png](image/tuan4/hai/fig4_qualitative_box_vs_hybrid_grid.png): Ablation chiến lược prompt `Box-only` vs `Hybrid (Box + Peak Point)` trên Oracle Box và Perturbed Box (±15px).
 
 ---
 
