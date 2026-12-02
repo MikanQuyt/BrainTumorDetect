@@ -66,3 +66,25 @@ medsam_lora:
   batch_size: 4
   grad_accum: 4
   epochs: 15
+
+pipeline:
+  use_skull_crop: true
+  use_clahe: true
+  detection_threshold: 0.35        # Ngưỡng ngắt sớm (P(Tumor) < 0.35 -> No Tumor, bỏ qua MedSAM)
+  auto_prompt_mode: auto           # auto | weakly_supervised | box_head | hybrid_box
+  prompt_mode: hybrid              # hybrid (Box + Peak Point) | box
+  box_padding: 0.0                 # 0% theo kết luận khảo sát Tuần 4 (tùy chọn 0.08)
+  mask_threshold: 0.50
+  use_fp16: true                   # Tối ưu suy luận FP16 trên CUDA
+  enable_embedding_cache: true     # Cache Image Embedding (1, 256, 64, 64) theo SHA-256 ảnh
+  cache_max_size: 64
+  cache_on_cpu: false
+  merge_lora_weights: false
+  postprocess:
+    enabled: true
+    opening_kernel: 5
+    closing_kernel: 5
+    fill_holes: true
+    min_area_px: 32
+    keep_largest_only: true
+    min_component_ratio: 0.15

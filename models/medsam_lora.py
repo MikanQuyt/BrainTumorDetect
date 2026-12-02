@@ -40,6 +40,7 @@ class LoRAQKV(nn.Module):
         if qkv.out_features != 3 * self.dim:
             raise ValueError("qkv phải có out_features = 3 * in_features")
         self.r, self.scaling = r, float(alpha) / r
+        self.merged = False
         self.drop = nn.Dropout(dropout) if dropout > 0 else nn.Identity()
         self.lora_A_q = nn.Linear(self.dim, r, bias=False)
         self.lora_B_q = nn.Linear(r, self.dim, bias=False)
@@ -52,10 +53,36 @@ class LoRAQKV(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         out = self.qkv(x)
+        if self.merged:
+            return out
         xd = self.drop(x)
         dq = self.lora_B_q(self.lora_A_q(xd)) * self.scaling
         dv = self.lora_B_v(self.lora_A_v(xd)) * self.scaling
         return out + torch.cat([dq, torch.zeros_like(dq), dv], dim=-1)
+
+    @torch.no_grad()
+    def merge_lora(self) -> None:
+        """Hợp nhất trực tiếp ΔW = (α/r)·B·A vào trọng số qkv gốc để tối ưu tốc độ suy luận."""
+        if self.merged:
+            return
+        d = self.dim
+        dq = (self.lora_B_q.weight @ self.lora_A_q.weight) * self.scaling
+        dv = (self.lora_B_v.weight @ self.lora_A_v.weight) * self.scaling
+        self.qkv.weight[:d].add_(dq.to(self.qkv.weight.dtype))
+        self.qkv.weight[2 * d :].add_(dv.to(self.qkv.weight.dtype))
+        self.merged = True
+
+    @torch.no_grad()
+    def unmerge_lora(self) -> None:
+        """Tách lại trọng số LoRA khỏi qkv gốc nếu cần quay lại chế độ huấn luyện."""
+        if not self.merged:
+            return
+        d = self.dim
+        dq = (self.lora_B_q.weight @ self.lora_A_q.weight) * self.scaling
+        dv = (self.lora_B_v.weight @ self.lora_A_v.weight) * self.scaling
+        self.qkv.weight[:d].sub_(dq.to(self.qkv.weight.dtype))
+        self.qkv.weight[2 * d :].sub_(dv.to(self.qkv.weight.dtype))
+        self.merged = False
 
 
 def inject_lora_into_image_encoder(image_encoder: nn.Module, r: int = 8, alpha: float = 16.0, dropout: float = 0.0) -> int:
@@ -245,22 +272,33 @@ class MedSamLoRA(nn.Module):
                 m.drop.train(mode)           # Giữ LoRA dropout theo mode train/eval
         return self
 
-    # ------------------------------------------------------------------ suy luận
-    def forward(
+    # ------------------------------------------------------------------ suy luận & tối ưu
+    def merge_lora_for_inference(self) -> None:
+        """Hợp nhất toàn bộ lớp LoRAQKV vào trọng số qkv gốc (zero inference overhead)."""
+        for m in self.sam.image_encoder.modules():
+            if isinstance(m, LoRAQKV):
+                m.merge_lora()
+
+    def unmerge_lora(self) -> None:
+        for m in self.sam.image_encoder.modules():
+            if isinstance(m, LoRAQKV):
+                m.unmerge_lora()
+
+    def encode_image(self, images_1024: torch.Tensor) -> torch.Tensor:
+        """Trích xuất Image Embedding `(B, 256, 64, 64)` từ Image Encoder (phục vụ caching)."""
+        return self.sam.image_encoder(images_1024)
+
+    def decode_with_embedding(
         self,
-        images_1024: torch.Tensor,
+        image_embeddings: torch.Tensor,
         boxes_1024: torch.Tensor,
         points: tuple[torch.Tensor, torch.Tensor] | None = None,
+        out_size: tuple[int, int] = (1024, 1024),
         upsample: bool = True,
     ) -> torch.Tensor:
-        """images_1024: (B, 3, 1024, 1024) [0,1]; boxes_1024: (B, 4) pixel hệ 1024. Trả logit (B, 1, H, W).
-
-        Chú ý: `MaskDecoder` của `segment-anything==1.0` dùng `repeat_interleave(image_embeddings, B)` khi B > 1,
-        nên giải mã từng mẫu trong batch rồi ghép lại (`torch.cat`) để hỗ trợ an toàn mọi batch_size >= 1.
-        """
-        embed = self.sam.image_encoder(images_1024)
+        """Giải mã Mask Decoder trực tiếp từ `image_embeddings` đã cache mà không chạy lại Image Encoder."""
         image_pe = self.sam.prompt_encoder.get_dense_pe()
-        bs = images_1024.shape[0]
+        bs = image_embeddings.shape[0]
 
         pt_coords = pt_labels = None
         if points is not None:
@@ -278,7 +316,7 @@ class MedSamLoRA(nn.Module):
             with torch.no_grad():
                 sparse_i, dense_i = self.sam.prompt_encoder(points=pts_i, boxes=box_i, masks=None)
             low_i, _ = self.sam.mask_decoder(
-                image_embeddings=embed[i : i + 1],
+                image_embeddings=image_embeddings[i : i + 1],
                 image_pe=image_pe,
                 sparse_prompt_embeddings=sparse_i,
                 dense_prompt_embeddings=dense_i,
@@ -289,7 +327,28 @@ class MedSamLoRA(nn.Module):
         low_res = torch.cat(low_res_list, dim=0)
         if not upsample:
             return low_res
-        return F.interpolate(low_res, size=images_1024.shape[-2:], mode="bilinear", align_corners=False)
+        return F.interpolate(low_res, size=out_size, mode="bilinear", align_corners=False)
+
+    def forward(
+        self,
+        images_1024: torch.Tensor,
+        boxes_1024: torch.Tensor,
+        points: tuple[torch.Tensor, torch.Tensor] | None = None,
+        upsample: bool = True,
+    ) -> torch.Tensor:
+        """images_1024: (B, 3, 1024, 1024) [0,1]; boxes_1024: (B, 4) pixel hệ 1024. Trả logit (B, 1, H, W).
+
+        Chú ý: `MaskDecoder` của `segment-anything==1.0` dùng `repeat_interleave(image_embeddings, B)` khi B > 1,
+        nên giải mã từng mẫu trong batch rồi ghép lại (`torch.cat`) để hỗ trợ an toàn mọi batch_size >= 1.
+        """
+        embed = self.encode_image(images_1024)
+        return self.decode_with_embedding(
+            embed,
+            boxes_1024,
+            points=points,
+            out_size=tuple(images_1024.shape[-2:]),
+            upsample=upsample,
+        )
 
     @torch.no_grad()
     def predict_masks(
