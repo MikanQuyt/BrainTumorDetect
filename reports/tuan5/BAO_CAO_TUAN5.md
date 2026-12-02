@@ -1,6 +1,6 @@
 # BÁO CÁO KỸ THUẬT TUẦN 5 — Hợp nhất Pipeline Hai Nhánh & Tối ưu Suy luận (`FP16` + `Image Embedding Caching`)
 
-**Thành viên phụ trách:** Hoàng Ngọc Nhân Quyết
+**Thành viên phụ trách:** Huỳnh Nguyễn Nhân Quyết
 
 ---
 
