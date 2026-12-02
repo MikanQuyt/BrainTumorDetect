@@ -45,12 +45,15 @@ BrainTumorDetect/
 │   ├── train_vit_lora.py           # Huấn luyện & đánh giá ViT-LoRA + ViTDetBoxHead + AutoPromptGenerator (Tuần 3)
 │   ├── train_vit_lora_huy.py       # Pipeline huấn luyện/đánh giá DS1 (5-Fold CV) & DS2 có resume theo epoch (Tuần 3)
 │   ├── train_medsam_lora.py        # Huấn luyện MedSAM-LoRA (r=8) với L_Seg = 0.5 L_Dice + 0.5 L_Focal/BCE & Box Jittering ±10px (Tuần 4)
+│   ├── train_medsam_lora_huy.py    # Pipeline MedSAM-LoRA trên DS2 (indk214) & khảo sát Box Padding 0% vs 8% (Huy)
 │   └── train_medsam_lora_bao.py    # Pipeline MedSAM-LoRA trên BraTS2020 & đối sánh Dice/HD95 theo ca với Zero-shot Tuần 2 (Bảo)
 ├── notebooks/                      # Notebook Google Colab sạch output, sẵn sàng chạy GPU
 │   ├── Week3_ViT-LoRA_DS12.ipynb                     # [Tuần 3] DS1 (5-Fold CV) & DS2 + Threshold Moving + Localization (Huy)
 │   ├── Week3_ViT_LoRA_BRISC2025_Ablation_Colab.ipynb # [Tuần 3] BRISC 2025 Binary/Multiclass + Ablation r ∈ {4,8,16,32} vs Full FT (Hải)
 │   ├── Week3_ViT_LoRA_BraTS2020_Colab.ipynb          # [Tuần 3] BraTS2020 3-kênh [FLAIR, T1ce, T2] vs 1-kênh T1ce (Bảo)
 │   ├── Week4_MedSAM_LoRA_Colab.ipynb                 # [Tuần 4] Huấn luyện & đánh giá MedSAM-LoRA (r=8, Dice+Focal/BCE, Box Jittering ±10px)
+│   ├── Week4_MedSAM_LoRA_DS2_Huy.ipynb               # [Tuần 4] DS2 (indk214) MedSAM-LoRA & khảo sát Box Padding 0% vs 8% (Huy)
+│   ├── Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb   # [Tuần 4] BRISC 2025 theo nhóm bệnh (Glioma/Meningioma/Pituitary) & Ablation Box vs Hybrid (Hải)
 │   └── Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb   # [Tuần 4] BraTS2020 MedSAM-LoRA & đối sánh Dice/HD95 với Zero-shot Tuần 2 (Bảo)
 ├── eval/                           # Kịch bản Đánh giá & Kiểm định Thống kê Zero-shot SAM vs MedSAM (Tuần 2)
 │   ├── zeroshot_oracle_eval.py
@@ -65,12 +68,14 @@ BrainTumorDetect/
 ├── image/                          # Toàn bộ Ảnh Kết quả Thực nghiệm chia theo từng Tuần
 │   ├── tuan1/                      # 17 biểu đồ/lưới ảnh tiền xử lý & EDA Tuần 1 + 9 ảnh mẫu DS3
 │   ├── tuan2/                      # 13 biểu đồ/lưới ảnh ViT Baseline, Zero-shot MedSAM & 50 ảnh SAM Everything
-│   └── tuan3/                      # Biểu đồ ViT-LoRA & Auto-Prompt Generator (gồm thư mục con huy/)
+│   ├── tuan3/                      # Biểu đồ ViT-LoRA & Auto-Prompt Generator (gồm thư mục con huy/)
+│   └── tuan4/                      # Biểu đồ MedSAM-LoRA Tuần 4 (gồm thư mục con hai/)
 ├── reports/                        # Báo cáo, Bảng số liệu (.csv, .json, .md) chia theo từng Tuần
 │   ├── tuan1/                      # build_ds1_ds2, build_ds3, build_ds4, eda_ds1_ds2, eda_ds3, eda_ds4
 │   ├── tuan2/                      # vit_baseline, brisc2025, week2 (Zero-shot SAM vs MedSAM)
-│   └── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
-└── tests/                          # Bộ Unit Tests tự động (74 tests kiểm định toàn bộ pipeline Tuần 1–4)
+│   ├── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
+│   └── tuan4/                      # medsam_lora_huy, medsam_lora_hai, medsam_lora_bao
+└── tests/                          # Bộ Unit Tests tự động (Unit Tests kiểm định toàn bộ pipeline Tuần 1–4)
 ```
 
 ---
@@ -92,12 +97,17 @@ BrainTumorDetect/
 - [fig2_mechanism1_rollout_layercam_ds1.png](image/tuan3/fig2_mechanism1_rollout_layercam_ds1.png): Cơ chế (1) kết hợp `Attention Rollout + LayerCAM` + Lọc viền sọ sinh `Hybrid Prompt` trên Dataset 1 (`Navoneel`).
 - [fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png](image/tuan3/fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png): Cơ chế (2) `ViTDetBoxHead` dẫn đường cho `MedSAM` trên DS2 (`Dice = 93,86%`), DS3 (`Dice = 87,31%`), DS4 (`Dice = 78,24%`).
 
+### Tuần 4 (`reports/tuan4/` & `image/tuan4/`) — Tinh chỉnh `MedSAM-LoRA (r = 8)` trên DS2, DS3 & DS4
+- **DS2 (`indk214`) — Thái Văn Huy:** Báo cáo [reports/tuan4/medsam_lora_huy/BAO_CAO_TUAN4.md](reports/tuan4/medsam_lora_huy/BAO_CAO_TUAN4.md), biểu đồ [learning_and_padding.png](reports/tuan4/medsam_lora_huy/results/learning_and_padding.png) & notebook [Week4_MedSAM_LoRA_DS2_Huy.ipynb](notebooks/Week4_MedSAM_LoRA_DS2_Huy.ipynb) (khảo sát Box Padding `0%` vs `8%`).
+- **DS3 (`BRISC 2025`) — Nguyễn Thanh Hải:** Báo cáo [reports/tuan4/medsam_lora_hai/BAO_CAO_TUAN4.md](reports/tuan4/medsam_lora_hai/BAO_CAO_TUAN4.md), notebook [Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb](notebooks/Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb) và các biểu đồ [fig1_medsam_lora_training_curves.png](image/tuan4/hai/fig1_medsam_lora_training_curves.png), [fig2_per_class_tumor_comparison.png](image/tuan4/hai/fig2_per_class_tumor_comparison.png), [fig3_prompt_ablation_box_vs_hybrid.png](image/tuan4/hai/fig3_prompt_ablation_box_vs_hybrid.png), [fig4_qualitative_box_vs_hybrid_grid.png](image/tuan4/hai/fig4_qualitative_box_vs_hybrid_grid.png).
+- **DS4 (`BraTS2020`) — Lâm Gia Bảo:** Báo cáo [reports/tuan4/medsam_lora_bao/BAO_CAO_TUAN4.md](reports/tuan4/medsam_lora_bao/BAO_CAO_TUAN4.md) & notebook [Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb](notebooks/Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb) (đối sánh Dice & HD95 theo ca bệnh với Zero-shot Tuần 2).
+
 ---
 
 ## 3. Hướng dẫn Chạy Kiểm thử & Huấn luyện Toàn Hệ thống
 
 ```powershell
-# 1. Chạy toàn bộ bộ kiểm thử tự động (74 Unit Tests Tuần 1–4)
+# 1. Chạy toàn bộ bộ kiểm thử tự động (Unit Tests Tuần 1–4)
 .\venv\Scripts\python.exe -m unittest discover -s tests -v
 
 # 2. Huấn luyện ViT-LoRA (r=8, α=16) + ViTDetBoxHead trên toàn bộ hệ thống đa bộ dữ liệu (DS1, DS2, DS3, DS4)
@@ -110,7 +120,8 @@ BrainTumorDetect/
 .\venv\Scripts\python.exe -m engine.eval_sam --datasets indk214 brisc2025 brats2020 --split test --out runs/eval_sam_all
 
 # 5. Huấn luyện MedSAM-LoRA (r=8, α=16, L_Seg = 0.5 L_Dice + 0.5 L_Focal/BCE, Box Jittering ±10px) — Tuần 4
-.\venv\Scripts\python.exe -m engine.train_medsam_lora --datasets indk214 brisc2025 brats2020 --lora-r 8 --lora-alpha 16 --loss-mode focal --box-jitter 10 --amp --out runs/medsam_lora_all
+.\venv\Scripts\python.exe -m engine.train_medsam_lora --datasets brisc2025 --lora-r 8 --lora-alpha 16 --loss-mode focal --box-jitter 10 --prompt-mode box --amp --out runs/medsam_lora_ds3_box
+.\venv\Scripts\python.exe -m engine.train_medsam_lora --datasets brisc2025 --lora-r 8 --lora-alpha 16 --loss-mode focal --box-jitter 10 --prompt-mode hybrid --amp --out runs/medsam_lora_ds3_hybrid
 
 # 6. Sinh bộ ảnh kết quả trực quan Tuần 3 vào image/tuan3/
 .\venv\Scripts\python.exe experiments/generate_week3_hnnq_visuals.py
