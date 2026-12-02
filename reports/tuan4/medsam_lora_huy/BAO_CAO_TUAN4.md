@@ -132,15 +132,12 @@ Suite 84/84 tests CPU được ghi nhận ở bước chuẩn bị ngày 27/11/2
 thước đo chất lượng MRI. Chi tiết phạm vi: [verification.json](results/verification.json).
 
 - [Notebook tái lập](../../../notebooks/Week4_MedSAM_LoRA_DS2_Huy.ipynb).
-- [Notebook làm việc trên Colab](https://colab.research.google.com/drive/1z82kCB06v-hUZd9UI4RpTjMC5qlSSQXg).
 - [Hướng dẫn cấu hình và chạy](../../../experiments/HUONG_DAN_TUAN4_HUY.md).
 - [Config](results/config.json), [manifest](results/data_manifest.json), [history](results/history.csv).
 - [Completion](results/training_complete.json), [padding](results/padding_selection.json).
 - [Tổng hợp](results/evaluation_summary.json), [từng ảnh](results/segmentation_predictions.csv).
 - [Cache hộp ViT chưa padding](results/raw_vit_prompts.json).
-- [Checkpoint/log gốc trên Drive](https://drive.google.com/drive/folders/1IcW693-weWst-3VDZmcLS6BeYGYE5RbP).
-- [loss_best.pth — epoch 9](https://drive.google.com/file/d/19CurR8NnFCQoJHllOpwrrBfHK9iwzBXo/view).
-- [loss_latest.pth — epoch 14, resume](https://drive.google.com/file/d/1I5Z8Ka-zaFDsvcIDc-Aj-PyL94xQOxSf/view).
+- Checkpoint (`loss_best.pth` — epoch 9, `loss_latest.pth` — epoch 14): lưu trữ nội bộ nhóm trên Google Drive (`Huy/tuan4/medsam_lora_ds2/`, không đưa lên Git).
 
 Checkpoint là phần LoRA + decoder; khi nạp phải có MedSAM pretrained và snapshot
 code/config tương ứng. Không đưa `.pth`, raw MRI hoặc môi trường Python vào Git.

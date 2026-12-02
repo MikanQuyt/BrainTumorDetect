@@ -22,7 +22,7 @@ trong bước chuẩn bị ngày 27/11/2026.
 
 [Notebook](../../../notebooks/Week4_MedSAM_LoRA_DS2_Huy.ipynb) ·
 [Hướng dẫn chạy](../../../experiments/HUONG_DAN_TUAN4_HUY.md) ·
-[Checkpoint trên Drive](https://drive.google.com/drive/folders/1IcW693-weWst-3VDZmcLS6BeYGYE5RbP).
+Checkpoint lưu nội bộ nhóm trên Google Drive (`Huy/tuan4/medsam_lora_ds2/`).
 
 Tập mask chỉ có ảnh có u; không suy ra specificity trên ảnh không u. Chia theo
 nhóm ảnh trùng chính xác, chưa chứng minh độc lập theo bệnh nhân. Kết quả oracle
