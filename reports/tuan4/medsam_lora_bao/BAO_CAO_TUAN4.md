@@ -50,8 +50,8 @@ python -m engine.train_medsam_lora_bao \
     --ann dataset/brats2020_annotations.json \
     --medsam-ckpt checkpoints/medsam_vit_b.pth \
     --lora-r 8 --lora-alpha 16 --loss-mode focal --box-jitter 10 \
-    --epochs 10 --batch-size 2 --grad-accum 8 --amp \
-    --eval-split test --out runs/medsam_lora_brats
+    --epochs 3 --batch-size 4 --grad-accum 4 --eval-batch-size 4 --amp \
+    --eval-split test --out /content/drive/MyDrive/BrainTumorDetect/week4_medsam_lora_brats
 ```
 - **Notebook Colab tái lập:** [Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb](../../../notebooks/Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb).
-- **Đầu ra dự kiến sau khi chạy:** `comparison_week2_vs_week4.csv/json`, `per_case_comparison.csv`, `per_image_comparison.csv`, `history.csv`, `training_curves.png`, `week4_dice_hd95_comparison.png`, và checkpoint `best_medsam_lora.pt` (~17 MB lưu nội bộ trên Google Drive nhóm).
+- **Đầu ra dự kiến sau khi chạy:** `BAO_CAO_TUAN4.md` (tự điền số liệu), `comparison_week2_vs_week4.csv/json`, `per_case_comparison.csv`, `per_image_comparison.csv`, `history.csv`, `training_curves.png`, `week4_dice_hd95_comparison.png`, `week4_qualitative_brats_grid.png`, và checkpoint `best_medsam_lora.pt` (~17 MB lưu nội bộ trên Google Drive nhóm).
