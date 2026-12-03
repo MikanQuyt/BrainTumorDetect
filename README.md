@@ -65,18 +65,19 @@ BrainTumorDetect/
 │   └── analyze_week2.py
 ├── experiments/                    # Kịch bản Thực nghiệm Chi tiết theo Tuần
 │   ├── train_vit_baseline.py       # Thực nghiệm ViT Baseline trên DS1 (5-Fold CV) & DS2
+│   ├── unsupervised_and_ml_baselines.py # Phân tích Không giám sát (PCA, t-SNE, K-Means) & ML Cổ điển (PCA + SVM / RF vs ViT)
 │   ├── vit_data.py                 # Chia tập chống rò rỉ mức pixel (pixel_digest + StratifiedGroupKFold)
 │   ├── brisc2025/                  # Thực nghiệm trên BRISC 2025 & Kiểm thử SAM Everything Mode 50 ảnh
 │   ├── run_lora_rank_ablation.py   # [Tuần 3] Ablation Study 1: Khảo sát hạng LoRA r ∈ {4, 8, 16, 32}
 │   └── generate_week3_hnnq_visuals.py # [Tuần 3] Sinh bộ ảnh kết quả trực quan Tuần 3
 ├── image/                          # Toàn bộ Ảnh Kết quả Thực nghiệm chia theo từng Tuần
-│   ├── tuan1/                      # 17 biểu đồ/lưới ảnh tiền xử lý & EDA Tuần 1 + 9 ảnh mẫu DS3
-│   ├── tuan2/                      # 13 biểu đồ/lưới ảnh ViT Baseline, Zero-shot MedSAM & 50 ảnh SAM Everything
+│   ├── tuan1/                      # 18 biểu đồ/lưới ảnh tiền xử lý, EDA & học không giám sát (PCA/t-SNE/K-Means) + 9 ảnh mẫu DS3
+│   ├── tuan2/                      # 14 biểu đồ/lưới ảnh ML cổ điển (PCA+SVM/RF), ViT Baseline, Zero-shot MedSAM & 50 ảnh SAM Everything
 │   ├── tuan3/                      # Biểu đồ ViT-LoRA & Auto-Prompt Generator (gồm thư mục con huy/)
 │   └── tuan4/                      # Biểu đồ MedSAM-LoRA Tuần 4 (gồm thư mục con hai/)
 ├── reports/                        # Báo cáo, Bảng số liệu (.csv, .json, .md) chia theo từng Tuần
 │   ├── tuan1/                      # build_ds1_ds2, build_ds3, build_ds4, eda_ds1_ds2, eda_ds3, eda_ds4
-│   ├── tuan2/                      # vit_baseline, brisc2025, week2 (Zero-shot SAM vs MedSAM)
+│   ├── tuan2/                      # vit_baseline, brisc2025, week2 (Zero-shot SAM vs MedSAM), unsupervised_ml_baselines
 │   ├── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
 │   ├── tuan4/                      # medsam_lora_huy, medsam_lora_hai, medsam_lora_bao
 │   └── tuan5/                      # BAO_CAO_TUAN5.md (Pipeline hợp nhất 2 nhánh & tối ưu FP16 + Embedding Cache)
@@ -91,8 +92,10 @@ BrainTumorDetect/
 - [fig1_multi_dataset_preprocessing_flowchart.png](image/tuan1/fig1_multi_dataset_preprocessing_flowchart.png): Sơ đồ khối quy trình tiền xử lý đa bộ dữ liệu (Cắt hộp sọ + CLAHE + Chuẩn hóa đa xung BraTS2020).
 - [fig2_four_datasets_class_distribution.png](image/tuan1/fig2_four_datasets_class_distribution.png): Phân bố các lớp bệnh lý trên 4 bộ dữ liệu (`DS1` – `DS4`).
 - [ds1_ds2_check_samples.png](image/tuan1/ds1_ds2_check_samples.png), [ds3_check_samples.png](image/tuan1/ds3_check_samples.png), [ds4_check_samples.png](image/tuan1/ds4_check_samples.png): Minh họa trực quan kết quả cắt hộp sọ, tăng tương phản CLAHE và hộp giới hạn chuẩn.
+- [fig4_unsupervised_pca_tsne_kmeans.png](image/tuan1/fig4_unsupervised_pca_tsne_kmeans.png): Phân tích học không giám sát giảm chiều tuyến tính (`PCA`), đa tạp phi tuyến (`t-SNE`) và phân cụm `K-Means` trên `BRISC 2025` cùng độ lệch miền liên bộ dữ liệu (`DS1` – `DS4`).
 
-### Tuần 2 (`image/tuan2/`) — ViT Baseline, Zero-shot SAM vs MedSAM & SAM Everything Mode
+### Tuần 2 (`image/tuan2/`) — Học máy Cổ điển (`PCA + SVM / RF`), ViT Baseline, Zero-shot SAM vs MedSAM & SAM Everything Mode
+- [fig_classical_ml_vs_vit_comparison.png](image/tuan2/fig_classical_ml_vs_vit_comparison.png) & báo cáo [BAO_CAO_PCA_TSNE_KMEANS_SVM_RF.md](reports/tuan2/unsupervised_ml_baselines/BAO_CAO_PCA_TSNE_KMEANS_SVM_RF.md): Đối sánh các mô hình học máy cổ điển kết hợp giảm chiều (`PCA + Random Forest`, `PCA + SVM RBF`) với `ViT Baseline` (Tuần 2) và `ViT-LoRA (r = 8)` (Tuần 3) trên `BRISC 2025` và `DS1 (5-Fold CV)`.
 - [vit_ds1_full_finetune_loss.png](image/tuan2/vit_ds1_full_finetune_loss.png) & [vit_ds2_learning_curves.png](image/tuan2/vit_ds2_learning_curves.png): Bằng chứng thực nghiệm về hiện tượng Overfitting trên DS1 khi Full Fine-tuning và giới hạn `Recall < 88%` khi Linear Probing.
 - [medsam_oracle_box_brisc2025_qualitative_grid.png](image/tuan2/medsam_oracle_box_brisc2025_qualitative_grid.png) & [zeroshot_sam_vs_medsam_dice_boxplot.png](image/tuan2/zeroshot_sam_vs_medsam_dice_boxplot.png): Đánh giá Zero-shot MedSAM (`medsam_vit_b.pth`) và SAM gốc với Oracle Box trên DS2, DS3, DS4.
 - [sam_everything_summary_figure.png](image/tuan2/sam_everything_summary_figure.png): Kiểm thử `SAM Everything Mode` trên 50 ảnh chứng minh `89,77%` mask tự động bắt nhầm xương sọ và mô não lành khi thiếu nhánh định vị ViT.
@@ -139,4 +142,11 @@ python -m engine.infer_pipeline \
     --medsam-lora-ckpt /content/drive/MyDrive/BrainTumorDetect/checkpoints/best_medsam_lora.pt \
     --ann dataset/ds3_annotations.json --split test --limit 60 --benchmark \
     --out /content/drive/MyDrive/BrainTumorDetect/week5_end2end_pipeline
+
+# 7. Chạy Phân tích Không giám sát (PCA + t-SNE + K-Means) & Đối sánh Học máy Cổ điển (PCA + SVM / RF vs ViT)
+python -m experiments.unsupervised_and_ml_baselines \
+    --feature-mode radiomic \
+    --out-dir reports/tuan2/unsupervised_ml_baselines \
+    --fig-unsup image/tuan1/fig4_unsupervised_pca_tsne_kmeans.png \
+    --fig-ml image/tuan2/fig_classical_ml_vs_vit_comparison.png
 ```
