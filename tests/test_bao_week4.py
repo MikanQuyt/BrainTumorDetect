@@ -12,16 +12,18 @@ import torch
 from torch import nn
 
 from engine.train_medsam_lora_bao import (
+    batch_dice_iou_torch,
     compare_week2_vs_week4,
     extract_case_id,
     fast_exact_hd95,
     forward_sam_boxes,
     load_per_sample_csv,
     preprocess_minmax_batch,
+    render_week4_bao_report,
     save_per_sample_csv,
 )
 from models.medsam_lora import MedSamLoRA
-from utils.metrics import hd95
+from utils.metrics import dice_score, hd95, iou_score
 
 
 class _MiniPatchEmbed(nn.Module):
@@ -128,6 +130,23 @@ class TestBaoWeek4Pipeline(unittest.TestCase):
             "volume_88",
         )
 
+    def test_batch_dice_iou_torch_matches_numpy_metrics_exactly(self):
+        torch.manual_seed(11)
+        logits = torch.randn(4, 64, 64)
+        targets = (torch.rand(4, 64, 64) > 0.6).long()
+        # Mẫu 3 đều rỗng cả pred & target
+        logits[3] = -10.0
+        targets[3] = 0
+
+        d_t, i_t, pe, ge = batch_dice_iou_torch(logits, targets, threshold=0.5)
+        preds_np = (torch.sigmoid(logits) > 0.5).numpy()
+        tgts_np = (targets > 0).numpy()
+        for k in range(4):
+            self.assertAlmostEqual(float(d_t[k]), dice_score(preds_np[k], tgts_np[k]), places=6)
+            self.assertAlmostEqual(float(i_t[k]), iou_score(preds_np[k], tgts_np[k]), places=6)
+        self.assertTrue(bool(pe[3]) and bool(ge[3]))
+        self.assertEqual(float(d_t[3]), 1.0)
+
     def test_fast_exact_hd95_matches_full_hd95_bit_for_bit(self):
         rng = np.random.RandomState(7)
         gt = np.zeros((256, 256), dtype=bool)
@@ -169,7 +188,7 @@ class TestBaoWeek4Pipeline(unittest.TestCase):
         lora_grads = [p.grad for p in lora_model.lora_parameters()]
         self.assertTrue(any(g is not None and g.abs().sum().item() > 0 for g in lora_grads))
 
-    def test_compare_week2_vs_week4_patient_level_aggregation_and_cache_roundtrip(self):
+    def test_compare_week2_vs_week4_patient_level_aggregation_and_auto_report(self):
         zs_rows = []
         lora_rows = []
         sid = 0
@@ -230,6 +249,19 @@ class TestBaoWeek4Pipeline(unittest.TestCase):
                 "week4_dice_hd95_comparison.png",
             ):
                 self.assertTrue((out_dir / fname).exists(), f"Thiếu file {fname}")
+
+            md_path = out_dir / "BAO_CAO_TUAN4.md"
+            render_week4_bao_report(
+                comp,
+                history=[{"epoch": 1, "val_dice": 0.9059, "val_iou": 0.8381}],
+                args_dict={"lora_r": 8, "lora_alpha": 16, "box_jitter": 10.0},
+                out_path=md_path,
+            )
+            md_txt = md_path.read_text(encoding="utf-8")
+            self.assertIn("90.59%", md_txt)
+            self.assertIn("+7.00%", md_txt)
+            self.assertIn("-9.00 px", md_txt)
+            self.assertNotIn("___", md_txt)
 
             with open(out_dir / "per_case_comparison.csv", encoding="utf-8") as f:
                 case_table = list(csv.DictReader(f))
