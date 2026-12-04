@@ -50,12 +50,12 @@
 | Chỉ số trên Tập Test (`6.175` lát cắt) | 3 kênh `[FLAIR, T1ce, T2]` | 1 kênh `T1ce` đơn lẻ | Chênh lệch ($\Delta = \text{3-ch} - \text{1-ch}$) |
 |---|---:|---:|---:|
 | **Test Loss** | *(tự động điền sau khi chạy Colab)* | *(tự động điền sau khi chạy Colab)* | — |
-| **Test Accuracy (%)** | *(tự động điền)* | *(tự động điền)* | — |
-| **Sensitivity / Recall (%)** | *(tự động điền)* | *(tự động điền)* | — |
-| **Specificity (%)** | *(tự động điền)* | *(tự động điền)* | — |
-| **F1-Score (%)** | *(tự động điền)* | *(tự động điền)* | — |
-| **ROC-AUC** | *(tự động điền)* | *(tự động điền)* | — |
-| **Mean Box IoU (%)** | *(tự động điền)* | *(tự động điền)* | — |
+| **Test Accuracy (Nhị phân, %)** | *(tự động điền)* | *(tự động điền)* | — |
+| **Tumor Recall / Sensitivity (Có u, %)** | *(tự động điền)* | *(tự động điền)* | — |
+| **Specificity (Không u, %)** | *(tự động điền)* | *(tự động điền)* | — |
+| **Tumor F1-Score (Nhị phân lớp Có u, %)** | *(tự động điền)* | *(tự động điền)* | — |
+| **Binary ROC-AUC (Có u / Không u)** | *(tự động điền)* | *(tự động điền)* | — |
+| **Mean Box IoU (Định vị Hộp, %)** | *(tự động điền)* | *(tự động điền)* | — |
 | **Box IoU@0.50 (%)** | *(tự động điền)* | *(tự động điền)* | — |
 | **Box IoU@0.75 (%)** | *(tự động điền)* | *(tự động điền)* | — |
 

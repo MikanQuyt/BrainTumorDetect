@@ -1,11 +1,11 @@
-dataset,model,family,trainable_params,n_eval,accuracy,precision,recall,f1,tumor_recall,auc
-BRISC 2025 (4-Class),PCA (64) + Random Forest,Classical ML,500 trees,900,0.8444,0.8523,0.8435,0.8451,0.9736,0.9686
-BRISC 2025 (4-Class),"PCA (128) + SVM (RBF, C=10.0)",Classical ML,RBF SVs (d=128),900,0.9011,0.9020,0.9014,0.9009,0.9764,0.9852
-BRISC 2025 (4-Class),ViT Linear Probing (Tuần 2),ViT Baseline,772 (~0.01%),400,0.8275,0.8274,0.8275,0.8263,0.9633,
-BRISC 2025 (4-Class),ViT Full Fine-tuning (Tuần 2),ViT Baseline,5.50M (100%),200,0.7200,0.7409,0.7200,0.6839,0.8667,
-BRISC 2025 (4-Class),"ViT-LoRA (r=8, α=16 — Tuần 3)",PEFT Proposed,"0.80M (0.92%, LoRA r=8)",900,0.9811,0.9812,0.9808,0.9810,0.9958,0.9994
-DS1 Navoneel (5-Fold CV),PCA + Random Forest (5-Fold CV),Classical ML,Ensemble Trees,253,0.7866,0.7821,0.9032,0.8383,0.9032,0.8688
-DS1 Navoneel (5-Fold CV),"PCA + SVM (RBF, 5-Fold CV)",Classical ML,RBF Support Vectors,253,0.8221,0.8571,0.8516,0.8544,0.8516,0.8841
-DS1 Navoneel (5-Fold CV),ViT Linear Probing (Tuần 2),ViT Baseline,386 (~0.01%),253,0.7747,0.8182,0.8129,0.8155,0.8129,0.8330
-DS1 Navoneel (5-Fold CV),ViT Full Fine-tuning (Tuần 2),ViT Baseline,5.50M (100%),253,0.8854,0.9200,0.8903,0.9049,0.8903,0.9369
-DS1 Navoneel (5-Fold CV),ViT-LoRA (r=8 + Threshold Moving — Tuần 3),PEFT Proposed,"0.30M (0.34%, LoRA r=8)",253,0.8972,0.8862,0.9548,0.9193,0.9548,0.9592
+dataset,eval_task,model,family,trainable_params,n_eval,accuracy,macro_precision,macro_recall,macro_f1,macro_auc_ovr,tumor_precision,tumor_recall_sensitivity,tumor_f1,tumor_binary_auc
+BRISC 2025 (4-Class),multiclass_4class,PCA (64) + Random Forest,Classical ML,500 trees,900,0.8444,0.8523,0.8435,0.8451,0.9686,0.9804,0.9736,0.9770,0.9919
+BRISC 2025 (4-Class),multiclass_4class,"PCA (128) + SVM (RBF, C=10.0)",Classical ML,RBF SVs (d=128),900,0.9011,0.9020,0.9014,0.9009,0.9852,0.9901,0.9764,0.9832,0.9951
+BRISC 2025 (4-Class),multiclass_4class,ViT Linear Probing (Tuần 2),ViT Baseline,772 (~0.01%),400,0.8275,0.8274,0.8275,0.8263,,0.9797,0.9633,0.9714,
+BRISC 2025 (4-Class),multiclass_4class,ViT Full Fine-tuning (Tuần 2),ViT Baseline,5.50M (100%),200,0.7200,0.7409,0.7200,0.6839,,0.9701,0.8667,0.9155,
+BRISC 2025 (4-Class),multiclass_4class,"ViT-LoRA (r=8, α=16 — Tuần 3)",PEFT Proposed,"0.80M (0.92%, LoRA r=8)",900,0.9811,0.9812,0.9808,0.9810,0.9994,0.9958,0.9958,0.9958,0.9997
+DS1 Navoneel (5-Fold CV),binary_5fold_cv,PCA + Random Forest (5-Fold CV),Classical ML,Ensemble Trees,253,0.7866,0.7897,0.7526,0.7622,,0.7821,0.9032,0.8383,0.8688
+DS1 Navoneel (5-Fold CV),binary_5fold_cv,"PCA + SVM (RBF, 5-Fold CV)",Classical ML,RBF Support Vectors,253,0.8221,0.8124,0.8136,0.8130,,0.8571,0.8516,0.8544,0.8841
+DS1 Navoneel (5-Fold CV),binary_5fold_cv,ViT Linear Probing (Tuần 2),ViT Baseline,386 (~0.01%),253,0.7747,0.7626,0.7636,0.7631,,0.8182,0.8129,0.8155,0.8330
+DS1 Navoneel (5-Fold CV),binary_5fold_cv,ViT Full Fine-tuning (Tuần 2),ViT Baseline,5.50M (100%),253,0.8854,0.8775,0.8839,0.8803,,0.9200,0.8903,0.9049,0.9369
+DS1 Navoneel (5-Fold CV),binary_5fold_cv,ViT-LoRA (r=8 + Threshold Moving — Tuần 3),PEFT Proposed,"0.30M (0.34%, LoRA r=8)",253,0.8972,0.9024,0.8805,0.8890,,0.8862,0.9548,0.9193,0.9592

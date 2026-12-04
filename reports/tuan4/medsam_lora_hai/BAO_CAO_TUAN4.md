@@ -17,17 +17,17 @@
 ## 2. Kết quả Ablation Chiến lược Prompt trên BRISC 2025 Test (`n = 719`)
 
 ### 2.1. Đối sánh trên Oracle Box (`0px` Jitter)
-| Mô hình | Chiến lược Prompt | Box Jitter Eval | Số mẫu | Dice Mean (%) | Dice SD (%) | Dice Median (%) | IoU Mean (%) | HD95 Mean (px) | HD95 Median (px) |
+| Mô hình | Chiến lược Prompt | Box Jitter Eval | Số mẫu | Mask Dice Mean (%) | Mask Dice SD (%) | Mask Dice Median (%) | Mask IoU Mean (%) | HD95 Mean (px) | HD95 Median (px) |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
 | Zero-shot MedSAM (Baseline) | Box-only | 0px (Oracle Box) | 719 | 88.54 | 9.91 | 91.33 | 80.60 | 21.51 | 15.56 |
 | **MedSAM-LoRA (r=8)** | **Box-only** | **0px (Oracle Box)** | **719** | **93.94** | **4.76** | **95.35** | **88.92** | **12.50** | **8.53** |
 | **MedSAM-LoRA (r=8)** | **Hybrid (Box + Peak Point)** | **0px (Oracle Box)** | **719** | **93.91** | **4.79** | **95.20** | **88.86** | **12.60** | **8.54** |
 
-- **Cải thiện `MedSAM-LoRA (Box)` so với Zero-shot Tuần 2:** `ΔDice = +5.41%`, `ΔIoU = +8.32%`, `ΔHD95 = -9.01 px`.
+- **Cải thiện `MedSAM-LoRA (Box)` so với Zero-shot Tuần 2:** `ΔMask Dice = +5.41%`, `ΔMask IoU = +8.32%`, `ΔHD95 = -9.01 px`.
 - **So sánh `Hybrid (Box + Peak Point)` vs `Box-only` (Oracle Box):** `ΔDice = -0.03%` (Wilcoxon $p = 3.9781\times 10^{-5}$), `ΔHD95 = +0.10 px` ($p = 4.6182\times 10^{-3}$).
 
 ### 2.2. Kiểm định Độ bền vững khi Bounding Box bị Nhiễu (`Perturbed Box ±15px`)
-| Mô hình | Chiến lược Prompt | Box Jitter Eval | Số mẫu | Dice Mean (%) | Dice SD (%) | Dice Median (%) | IoU Mean (%) | HD95 Mean (px) | HD95 Median (px) |
+| Mô hình | Chiến lược Prompt | Box Jitter Eval | Số mẫu | Mask Dice Mean (%) | Mask Dice SD (%) | Mask Dice Median (%) | Mask IoU Mean (%) | HD95 Mean (px) | HD95 Median (px) |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
 | MedSAM-LoRA (r=8) | Box-only | ±15px | 719 | 93.03 | 5.35 | 94.38 | 87.39 | 14.19 | 10.00 |
 | MedSAM-LoRA (r=8) | Hybrid (Box + Peak Point) | ±15px | 719 | 93.01 | 5.44 | 94.41 | 87.35 | 14.15 | 10.00 |
@@ -37,7 +37,7 @@
 ---
 
 ## 3. Đánh giá Chi tiết theo Từng Nhóm Bệnh (`Glioma`, `Meningioma`, `Pituitary`)
-| Nhóm bệnh | Số mẫu | Zero-shot Dice (%) | LoRA Box Dice (%) | LoRA Hybrid Dice (%) | ΔDice (Hybrid − Box) | LoRA Box IoU (%) | LoRA Hybrid IoU (%) | Zero-shot HD95 (px) | LoRA Box HD95 (px) | LoRA Hybrid HD95 (px) | ΔHD95 (Hybrid − Box) |
+| Nhóm bệnh | Số mẫu | Zero-shot Mask Dice (%) | LoRA (Box) Mask Dice (%) | LoRA (Hybrid) Mask Dice (%) | ΔDice (Hybrid − Box) | LoRA (Box) Mask IoU (%) | LoRA (Hybrid) Mask IoU (%) | Zero-shot HD95 (px) | LoRA (Box) HD95 (px) | LoRA (Hybrid) HD95 (px) | ΔHD95 (Hybrid − Box) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **Glioma** | 210 | 84.16 | **91.33** | 91.31 | -0.02 | 84.63 | 84.61 | 28.07 | **18.92** | 19.51 | +0.59 |
 | **Meningioma** | 245 | 92.65 | 95.93 | **95.95** | +0.02 | 92.30 | **92.33** | 18.55 | 10.56 | **9.72** | **-0.84** |

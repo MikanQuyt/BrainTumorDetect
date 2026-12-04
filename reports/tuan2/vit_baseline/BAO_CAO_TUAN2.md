@@ -59,7 +59,7 @@ Linear Probing phát hiện 126/155 ảnh có u và bỏ sót **29 ảnh**, tư�
 
 ### Bằng chứng Overfitting trên DS1 khi Full Fine-tuning
 
-![Train và validation loss theo từng fold DS1](figures/ds1_full_finetune_loss.png)
+![Train và validation loss theo từng fold DS1](../../../image/tuan2/vit_ds1_full_finetune_loss.png)
 
 | Fold | Epoch được chọn | Train loss từ epoch chọn đến 20 | Val loss từ epoch chọn đến 20 | Val accuracy ở epoch 20 | Test ROC-AUC (%) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -89,7 +89,7 @@ Cả **5/5 fold** đạt **100% train accuracy** ở epoch 20. Ở **4/5 fold**,
 
 Full Fine-tuning phân loại đúng 966/1.029 ảnh. Epoch được chọn là 21 cho Linear Probing và 8 cho Full Fine-tuning.
 
-![Train và validation loss và accuracy của hai chế độ trên DS2](figures/ds2_learning_curves.png)
+![Train và validation loss và accuracy của hai chế độ trên DS2](../../../image/tuan2/vit_ds2_learning_curves.png)
 
 ## 5. Cơ sở thực nghiệm biện luận cho việc áp dụng LoRA ở Tuần 3
 
@@ -105,4 +105,4 @@ Từ hai chuỗi thực nghiệm trên DS1 (tập nhỏ 253 ảnh) và DS2 (tậ
    - Để giải quyết đồng thời hai nút thắt trên, ở Tuần 3 nhóm áp dụng **LoRA** bằng cách đóng băng trọng số gốc $W_0 \in \mathbb{R}^{d \times k}$ của ViT và chỉ chèn thêm cặp ma trận phân rã hạng thấp $\Delta W = B A$ (với hạng $r \in \{4, 8, 16\} \ll \min(d, k)$) vào các phép chiếu truy vấn và giá trị ($W_q, W_v$) trong tầng Multi-Head Self-Attention.
    - Cơ chế này vừa cho phép **dịch chuyển trực tiếp trường chú ý của ViT sang miền ảnh MRI** để vượt ngưỡng độ nhạy `Recall > 88%`, vừa **giới hạn số lượng tham số huấn luyện dưới 1%** tổng số tham số mô hình nhằm đóng vai trò chính quy hóa cấu trúc (structural regularizer), triệt tiêu hiện tượng Overfitting trên tập mẫu nhỏ như DS1.
 
-Các thư mục kết quả lưu cấu hình, ảnh thuộc từng tập, đường học theo epoch, dự đoán test và ma trận nhầm lẫn: [DS1](ds1/summary.json) · [DS2](ds2/summary.json) · [Hướng dẫn chạy lại](../../experiments/HUONG_DAN_TUAN2.md)
+Các thư mục kết quả lưu cấu hình, ảnh thuộc từng tập, đường học theo epoch, dự đoán test và ma trận nhầm lẫn: [DS1](ds1/summary.json) · [DS2](ds2/summary.json) · [Mã nguồn chạy lại](../../../experiments/train_vit_baseline.py)

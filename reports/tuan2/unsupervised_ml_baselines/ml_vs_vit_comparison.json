@@ -72,7 +72,8 @@
       },
       "val_macro_f1": 0.8690727347684626,
       "train_sec": 2.7420078000286594,
-      "test_infer_sec": 0.21870769991073757
+      "test_infer_sec": 0.21870769991073757,
+      "tumor_precision": 0.9803921568627451
     },
     "pca_svm": {
       "n": 900,
@@ -145,7 +146,8 @@
       },
       "val_macro_f1": 0.9386715957518935,
       "train_sec": 1.9050826999591663,
-      "test_infer_sec": 0.26462230004835874
+      "test_infer_sec": 0.26462230004835874,
+      "tumor_precision": 0.9901269393511989
     }
   },
   "ds1_navoneel_5fold_ml_details": {
@@ -211,7 +213,10 @@
           "n_estimators": 200,
           "max_depth": 10
         }
-      ]
+      ],
+      "pooled_macro_precision": 0.7897101011626151,
+      "pooled_macro_recall": 0.7526333113890717,
+      "pooled_macro_f1": 0.76218493246066
     },
     "pca_svm": {
       "n_oof": 253,
@@ -270,12 +275,16 @@
           "pca_components": 32,
           "C": 10.0
         }
-      ]
+      ],
+      "pooled_macro_precision": 0.8124098124098124,
+      "pooled_macro_recall": 0.8135615536537195,
+      "pooled_macro_f1": 0.8129712680498742
     }
   },
   "ds3_comparison_table": [
     {
       "dataset": "BRISC 2025 (4-Class)",
+      "eval_task": "multiclass_4class",
       "model": "PCA (64) + Random Forest",
       "short_name": "PCA + Random Forest",
       "family": "Classical ML",
@@ -285,11 +294,15 @@
       "macro_precision": 0.8523063525903145,
       "macro_recall": 0.8434992542973996,
       "macro_f1": 0.8451349173539736,
+      "macro_auc": 0.9685518995773579,
+      "tumor_precision": 0.9803921568627451,
       "tumor_recall": 0.9735744089012517,
-      "macro_auc": 0.9685518995773579
+      "tumor_f1": 0.9769713886950454,
+      "tumor_auc": 0.9919124935645733
     },
     {
       "dataset": "BRISC 2025 (4-Class)",
+      "eval_task": "multiclass_4class",
       "model": "PCA (128) + SVM (RBF, C=10.0)",
       "short_name": "PCA + SVM (RBF)",
       "family": "Classical ML",
@@ -299,11 +312,15 @@
       "macro_precision": 0.9019799548689105,
       "macro_recall": 0.9013897786638514,
       "macro_f1": 0.9008818166911806,
+      "macro_auc": 0.9852245044128524,
+      "tumor_precision": 0.9901269393511989,
       "tumor_recall": 0.9763560500695411,
-      "macro_auc": 0.9852245044128524
+      "tumor_f1": 0.9831932773109243,
+      "tumor_auc": 0.9951052336348059
     },
     {
       "dataset": "BRISC 2025 (4-Class)",
+      "eval_task": "multiclass_4class",
       "model": "ViT Linear Probing (Tuần 2)",
       "short_name": "ViT Linear Probe",
       "family": "ViT Baseline",
@@ -313,11 +330,15 @@
       "macro_recall": 0.8275,
       "macro_f1": 0.8262699659165857,
       "macro_auc": null,
+      "tumor_precision": 0.9796610169491525,
       "tumor_recall": 0.9633333333333334,
+      "tumor_f1": 0.9714285714285715,
+      "tumor_auc": null,
       "trainable_params": "772 (~0.01%)"
     },
     {
       "dataset": "BRISC 2025 (4-Class)",
+      "eval_task": "multiclass_4class",
       "model": "ViT Full Fine-tuning (Tuần 2)",
       "short_name": "ViT Full Fine-tune",
       "family": "ViT Baseline",
@@ -327,11 +348,15 @@
       "macro_recall": 0.72,
       "macro_f1": 0.6838608653010276,
       "macro_auc": null,
+      "tumor_precision": 0.9701492537313433,
       "tumor_recall": 0.8666666666666667,
+      "tumor_f1": 0.915492957746479,
+      "tumor_auc": null,
       "trainable_params": "5.50M (100%)"
     },
     {
       "dataset": "BRISC 2025 (4-Class)",
+      "eval_task": "multiclass_4class",
       "model": "ViT-LoRA (r=8, α=16 — Tuần 3)",
       "short_name": "ViT-LoRA (r=8)",
       "family": "PEFT Proposed",
@@ -341,74 +366,97 @@
       "macro_recall": 0.9807937376356871,
       "macro_f1": 0.9809602450784461,
       "macro_auc": 0.9994028560716439,
+      "tumor_precision": 0.9958275382475661,
       "tumor_recall": 0.9958275382475661,
+      "tumor_f1": 0.9958275382475661,
+      "tumor_auc": 0.9997387408847463,
       "trainable_params": "0.80M (0.92%, LoRA r=8)"
     }
   ],
   "ds1_comparison_table": [
     {
       "dataset": "DS1 Navoneel (5-Fold CV)",
+      "eval_task": "binary_5fold_cv",
       "model": "PCA + Random Forest (5-Fold CV)",
       "short_name": "PCA + Random Forest",
       "family": "Classical ML",
       "trainable_params": "Ensemble Trees",
       "n_oof": 253,
       "accuracy": 0.7865612648221344,
-      "precision": 0.7821229050279329,
+      "macro_precision": 0.7897101011626151,
+      "macro_recall": 0.7526333113890717,
+      "macro_f1": 0.76218493246066,
+      "tumor_precision": 0.7821229050279329,
       "tumor_recall": 0.9032258064516129,
-      "f1": 0.8383233532934131,
-      "auc": 0.8687623436471362
+      "tumor_f1": 0.8383233532934131,
+      "tumor_auc": 0.8687623436471362
     },
     {
       "dataset": "DS1 Navoneel (5-Fold CV)",
+      "eval_task": "binary_5fold_cv",
       "model": "PCA + SVM (RBF, 5-Fold CV)",
       "short_name": "PCA + SVM (RBF)",
       "family": "Classical ML",
       "trainable_params": "RBF Support Vectors",
       "n_oof": 253,
       "accuracy": 0.8221343873517787,
-      "precision": 0.8571428571428571,
+      "macro_precision": 0.8124098124098124,
+      "macro_recall": 0.8135615536537195,
+      "macro_f1": 0.8129712680498742,
+      "tumor_precision": 0.8571428571428571,
       "tumor_recall": 0.8516129032258064,
-      "f1": 0.8543689320388349,
-      "auc": 0.8840684660961159
+      "tumor_f1": 0.8543689320388349,
+      "tumor_auc": 0.8840684660961159
     },
     {
       "dataset": "DS1 Navoneel (5-Fold CV)",
+      "eval_task": "binary_5fold_cv",
       "model": "ViT Linear Probing (Tuần 2)",
       "short_name": "ViT Linear Probe",
       "family": "ViT Baseline",
       "n_oof": 253,
       "accuracy": 0.7747035573122529,
-      "precision": 0.8181818181818182,
+      "macro_precision": 0.7626262626262627,
+      "macro_recall": 0.7635944700460829,
+      "macro_f1": 0.7630969395298408,
+      "tumor_precision": 0.8181818181818182,
       "tumor_recall": 0.8129032258064516,
-      "f1": 0.8155339805825242,
-      "auc": 0.8330480579328505,
+      "tumor_f1": 0.8155339805825242,
+      "tumor_auc": 0.8330480579328505,
       "trainable_params": "386 (~0.01%)"
     },
     {
       "dataset": "DS1 Navoneel (5-Fold CV)",
+      "eval_task": "binary_5fold_cv",
       "model": "ViT Full Fine-tuning (Tuần 2)",
       "short_name": "ViT Full Fine-tune",
       "family": "ViT Baseline",
       "n_oof": 253,
       "accuracy": 0.8853754940711462,
-      "precision": 0.92,
+      "macro_precision": 0.8774757281553398,
+      "macro_recall": 0.8839368005266623,
+      "macro_f1": 0.8803197129108555,
+      "tumor_precision": 0.92,
       "tumor_recall": 0.8903225806451613,
-      "f1": 0.9049180327868852,
-      "auc": 0.9368663594470047,
+      "tumor_f1": 0.9049180327868852,
+      "tumor_auc": 0.9368663594470047,
       "trainable_params": "5.50M (100%)"
     },
     {
       "dataset": "DS1 Navoneel (5-Fold CV)",
+      "eval_task": "binary_5fold_cv",
       "model": "ViT-LoRA (r=8 + Threshold Moving — Tuần 3)",
       "short_name": "ViT-LoRA (r=8)",
       "family": "PEFT Proposed",
       "n_oof": 253,
       "accuracy": 0.8972332015810277,
-      "precision": 0.8862275449101796,
+      "macro_precision": 0.9024160980364851,
+      "macro_recall": 0.8804805793285055,
+      "macro_f1": 0.8889751552795031,
+      "tumor_precision": 0.8862275449101796,
       "tumor_recall": 0.9548387096774194,
-      "f1": 0.9192546583850931,
-      "auc": 0.9592495062541145,
+      "tumor_f1": 0.9192546583850931,
+      "tumor_auc": 0.9592495062541145,
       "trainable_params": "0.30M (0.34%, LoRA r=8)"
     }
   ]

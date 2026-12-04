@@ -1,7 +1,7 @@
 # BrainTumorDetect — Hệ thống Phát hiện & Phân vùng Khối u Não trên Ảnh MRI kết hợp ViT-LoRA và MedSAM
 
 Dự án xây dựng kiến trúc hai nhánh nối tiếp (**Two-Stage Cascaded Pipeline**) cho bài toán chẩn đoán và phân vùng khối u não đa bộ dữ liệu MRI:
-1. **Nhánh 1 (`ViT-LoRA` + `Auto-Prompt Generator`):** Tinh chỉnh hiệu quả tham số (**PEFT LoRA**, `< 1%` tham số khả huấn) trên 12 tầng Self-Attention của `google/vit-base-patch16-224-in21k` để phân loại u não đạt độ nhạy cao (`Recall > 88%`) và tự động sinh lời nhắc lai (**Hybrid Prompt**: Hộp giới hạn + Điểm cực đại Dương/Âm) qua 2 cơ chế:
+1. **Nhánh 1 (`ViT-LoRA` + `Auto-Prompt Generator`):** Tinh chỉnh hiệu quả tham số (**PEFT LoRA**, `< 1%` tham số khả huấn) trên 12 tầng Self-Attention của `google/vit-base-patch16-224-in21k` để đạt độ nhạy sàng lọc khối u cao (**`Tumor Recall / Sensitivity > 95%`** trên toàn bộ tập dữ liệu và **`Macro Recall 4 lớp > 98%`** trên DS2/DS3), đồng thời tự động sinh lời nhắc lai (**Hybrid Prompt**: Hộp giới hạn + Điểm cực đại Dương/Âm) qua 2 cơ chế:
    - **Cơ chế (1) — Giám sát yếu (`Attention Rollout + LayerCAM` + Lọc viền hộp sọ):** Dành cho Dataset 1 (`Navoneel`) không có nhãn Bounding Box/Mask.
    - **Cơ chế (2) — Giám sát có nhãn hộp (`ViTDetBoxHead` SFP + `GIoU + L1 Loss`):** Dành cho Dataset 2 (`indk214`), Dataset 3 (`BRISC 2025`) và Dataset 4 (`BraTS2020`).
 2. **Nhánh 2 (`MedSAM` / `MedSAM-LoRA`):** Nhận lời nhắc tự sinh từ Nhánh 1 để phân vùng chính xác ranh giới khối u trên hệ tọa độ `1024×1024`.
@@ -38,7 +38,7 @@ BrainTumorDetect/
 │   └── cascaded_pipeline.py        # [Tuần 5] Pipeline hợp nhất 2 nhánh (Cắt sọ -> ViT-LoRA Early Exit/Hybrid Prompt -> MedSAM-LoRA -> FP16 + Embedding Cache)
 ├── utils/                          # Hàm mất mát, Chỉ số đánh giá, Hậu xử lý & Kiểm tra trọng số
 │   ├── losses.py                   # Weighted CE & Focal Loss, GIoU + L1 BoxRegressionLoss, SegmentationLoss (0.5 Dice + 0.5 Focal/BCE)
-│   ├── metrics.py                  # Dice, IoU, HD95, Box IoU, Pointing Game Accuracy & Tối ưu ngưỡng τ ∈ [0.35, 0.40]
+│   ├── metrics.py                  # Tumor/Macro Recall, Mask Dice, Mask IoU, HD95, Box IoU, Pointing Game & Tối ưu ngưỡng τ ∈ [0.35, 0.40]
 │   ├── postprocess.py              # [Tuần 5] Hậu xử lý hình thái học (Opening, Closing, Fill Holes, Connected Component) & ánh xạ ngược tọa độ
 │   └── checkpoints.py              # Xác thực MD5 checkpoint SAM & MedSAM
 ├── engine/                         # Pipeline Huấn luyện, Đánh giá & Suy luận Hợp nhất
@@ -96,14 +96,14 @@ BrainTumorDetect/
 
 ### Tuần 2 (`image/tuan2/`) — Học máy Cổ điển (`PCA + SVM / RF`), ViT Baseline, Zero-shot SAM vs MedSAM & SAM Everything Mode
 - [fig_classical_ml_vs_vit_comparison.png](image/tuan2/fig_classical_ml_vs_vit_comparison.png) & báo cáo [BAO_CAO_PCA_TSNE_KMEANS_SVM_RF.md](reports/tuan2/unsupervised_ml_baselines/BAO_CAO_PCA_TSNE_KMEANS_SVM_RF.md): Đối sánh các mô hình học máy cổ điển kết hợp giảm chiều (`PCA + Random Forest`, `PCA + SVM RBF`) với `ViT Baseline` (Tuần 2) và `ViT-LoRA (r = 8)` (Tuần 3) trên `BRISC 2025` và `DS1 (5-Fold CV)`.
-- [vit_ds1_full_finetune_loss.png](image/tuan2/vit_ds1_full_finetune_loss.png) & [vit_ds2_learning_curves.png](image/tuan2/vit_ds2_learning_curves.png): Bằng chứng thực nghiệm về hiện tượng Overfitting trên DS1 khi Full Fine-tuning và giới hạn `Recall < 88%` khi Linear Probing.
-- [medsam_oracle_box_brisc2025_qualitative_grid.png](image/tuan2/medsam_oracle_box_brisc2025_qualitative_grid.png) & [zeroshot_sam_vs_medsam_dice_boxplot.png](image/tuan2/zeroshot_sam_vs_medsam_dice_boxplot.png): Đánh giá Zero-shot MedSAM (`medsam_vit_b.pth`) và SAM gốc với Oracle Box trên DS2, DS3, DS4.
+- [vit_ds1_full_finetune_loss.png](image/tuan2/vit_ds1_full_finetune_loss.png) & [vit_ds2_learning_curves.png](image/tuan2/vit_ds2_learning_curves.png): Bằng chứng thực nghiệm về hiện tượng Overfitting trên DS1 khi Full Fine-tuning và giới hạn độ nhạy khi Linear Probing (`Tumor Recall = 81,29%` trên DS1; `Macro Recall 4 lớp = 80,21%` trên DS2 và `82,75%` trên DS3, đều `< 88%`).
+- [medsam_oracle_box_brisc2025_qualitative_grid.png](image/tuan2/medsam_oracle_box_brisc2025_qualitative_grid.png) & [zeroshot_sam_vs_medsam_dice_boxplot.png](image/tuan2/zeroshot_sam_vs_medsam_dice_boxplot.png): Đánh giá Zero-shot MedSAM (`medsam_vit_b.pth`) và SAM gốc với hộp chuẩn (`Oracle Box`) theo `Mask Dice`, `Mask IoU` và `HD95` trên DS2, DS3, DS4.
 - [sam_everything_summary_figure.png](image/tuan2/sam_everything_summary_figure.png): Kiểm thử `SAM Everything Mode` trên 50 ảnh chứng minh `89,77%` mask tự động bắt nhầm xương sọ và mô não lành khi thiếu nhánh định vị ViT.
 
 ### Tuần 3 (`image/tuan3/`) — Kiến trúc `ViT-LoRA` & Bộ Tự sinh Lời nhắc (`Auto-Prompt Generator`)
 - [fig1_lora_params_and_training_curves.png](image/tuan3/fig1_lora_params_and_training_curves.png): Đối sánh tham số LoRA $r \in \{4, 8, 16, 32\}$ (`r=8` chỉ chiếm `0,34%` backbone; tổng tham số `< 1%`) và hội tụ `Focal Loss (ε=0.05)` + `GIoU + L1 Box Loss`.
 - [fig2_mechanism1_rollout_layercam_ds1.png](image/tuan3/fig2_mechanism1_rollout_layercam_ds1.png): Cơ chế (1) kết hợp `Attention Rollout + LayerCAM` + Lọc viền sọ sinh `Hybrid Prompt` trên Dataset 1 (`Navoneel`).
-- [fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png](image/tuan3/fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png): Cơ chế (2) `ViTDetBoxHead` dẫn đường cho `MedSAM` trên DS2 (`Dice = 93,86%`), DS3 (`Dice = 87,31%`), DS4 (`Dice = 78,24%`).
+- [fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png](image/tuan3/fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png): Minh họa trực quan Cơ chế (2) `ViTDetBoxHead` dẫn đường cho Zero-shot `MedSAM` trên các lát cắt đại diện của DS2 (`Mask Dice = 93,86%`), DS3 (`Mask Dice = 87,31%`), DS4 (`Mask Dice = 78,24%`).
 
 ### Tuần 4 (`reports/tuan4/` & `image/tuan4/`) — Tinh chỉnh `MedSAM-LoRA (r = 8)` trên DS2, DS3 & DS4
 - **DS2 (`indk214`) — Thái Văn Huy:** Báo cáo [reports/tuan4/medsam_lora_huy/BAO_CAO_TUAN4.md](reports/tuan4/medsam_lora_huy/BAO_CAO_TUAN4.md), biểu đồ [learning_and_padding.png](reports/tuan4/medsam_lora_huy/results/learning_and_padding.png) & notebook [Week4_MedSAM_LoRA_DS2_Huy.ipynb](notebooks/Week4_MedSAM_LoRA_DS2_Huy.ipynb) (khảo sát Box Padding `0%` vs `8%`).
@@ -116,7 +116,20 @@ BrainTumorDetect/
 
 ---
 
-## 3. Hướng dẫn Chạy Kiểm thử, Huấn luyện & Suy luận (Google Colab / Linux)
+## 3. Quy ước Thuật ngữ Chỉ số Đánh giá (Phân biệt Tránh Nhầm lẫn)
+
+| Nhóm Nhiệm vụ | Tên Chỉ số Chuẩn trong Repo | Định nghĩa Chính xác & Phạm vi Áp dụng |
+| :--- | :--- | :--- |
+| **Sàng lọc Nhị phân (Nhánh 1)** | **`Tumor Recall` (`Sensitivity` / Độ nhạy có u)** | Tỷ lệ phát hiện đúng ca có khối u $\frac{TP}{TP + FN}$ khi gộp mọi loại u thành lớp dương (`P(Tumor) = 1 - P(No Tumor)`). Dùng cho mục tiêu an toàn lâm sàng **`> 95%`** và cổng `Early Exit`. |
+| **Phân loại Đa lớp (Nhánh 1)** | **`Macro Recall`, `Macro F1`, `Macro ROC-AUC (OvR)`** | Trung bình cộng đều trên **4 lớp bệnh lý** (`No Tumor`, `Glioma`, `Meningioma`, `Pituitary`). Phản ánh năng lực phân biệt đúng tên từng loại u (khắt khe hơn `Tumor Recall`). |
+| **Phân loại Nhị phân (`DS1`)** | **`Tumor F1`, `Tumor Precision`, `Binary ROC-AUC`** | Chỉ số tính trên lớp dương (`Tumor`) trong bài toán 2 lớp `Có u / Không u` (`5-Fold CV` trên Dataset 1 `Navoneel`). |
+| **Định vị Khung (Nhánh 1)** | **`Box IoU` (`Mean Box IoU`, `Box IoU@0.50`)** | Độ chồng lấp hình chữ nhật giữa **Hộp dự đoán** `[x1, y1, x2, y2]` của `ViTDetBoxHead`/Heatmap và **Hộp chuẩn GT** — *không phải* `Mask IoU` phân vùng. |
+| **Phân vùng Khối u (Nhánh 2)** | **`Mask Dice`, `Mask IoU`, `HD95 (px)`** | Độ chồng lấp diện tích mặt nạ pixel khối u (`Mask Dice`, `Mask IoU`) và sai số khoảng cách đường viền phân vị 95% (`HD95`). Trên `BraTS2020`, phân biệt rõ trung bình **theo ca bệnh (`Case-level`)** và **theo lát cắt (`Slice-level`)**. |
+| **Chế độ Đánh giá Nhánh 2** | **`Oracle Box` vs. `End-to-End Auto-Box`** | `Oracle Box` dùng hộp chuẩn từ bác sĩ để đo năng lực thuần của `MedSAM-LoRA`; `End-to-End Auto-Box` dùng hộp tự sinh từ `ViT-LoRA` để đo hiệu năng toàn hệ thống thực tế. |
+
+---
+
+## 4. Hướng dẫn Chạy Kiểm thử, Huấn luyện & Suy luận (Google Colab / Linux)
 
 ```bash
 # 1. Chạy toàn bộ bộ kiểm thử tự động (Unit Tests Tuần 1–5)

@@ -2,7 +2,7 @@
 
 **Thái Văn Huy · 23130068**
 
-Số liệu được tính trên hai bộ dữ liệu Kaggle sau khi giải nén. Các bảng dưới đây tổng hợp kết quả từ [dataset_statistics.json](dataset_statistics.json) và báo cáo biểu đồ tại [`../reports/eda_ds1_ds2/`](../reports/eda_ds1_ds2/).  
+Số liệu được tính trên hai bộ dữ liệu Kaggle sau khi giải nén. Các bảng dưới đây tổng hợp kết quả từ [dataset_statistics.json](dataset_statistics.json) và báo cáo biểu đồ tại [`image/tuan1/`](../../../image/tuan1/).  
 [Kaggle navoneel](https://www.kaggle.com/datasets/navoneel/brain-mri-images-for-brain-tumor-detection/data) · [Kaggle indk214](https://www.kaggle.com/datasets/indk214/brain-tumor-dataset-segmentation-and-classification)
 
 ## Số lượng và phân bố nhãn
@@ -74,7 +74,7 @@ Diện tích cắt bỏ được tính bằng `1 - diện tích khung crop / di�
 
 ## Ground truth và annotation (`ds2_annotations.json`)
 
-Mask gốc thường có nền mức xám 3 và vùng u mức 255. Năm mask còn có mức xám trung gian. Ngưỡng `>= 128` (hoặc `> 127`) tách vùng u và đưa mask xuất về hai mức 0 và 255. Cả 2.192 mask đều có pixel u. Tọa độ hộp chuẩn `gt_box = [x_min, y_min, x_max, y_max]` được xuất ra tệp [ds2_annotations.json](ds2_annotations.json) (và [`../dataset/ds2_annotations.json`](../dataset/ds2_annotations.json)).
+Mask gốc thường có nền mức xám 3 và vùng u mức 255. Năm mask còn có mức xám trung gian. Ngưỡng `>= 128` (hoặc `> 127`) tách vùng u và đưa mask xuất về hai mức 0 và 255. Cả 2.192 mask đều có pixel u. Tọa độ hộp chuẩn `gt_box = [x_min, y_min, x_max, y_max]` được xuất ra tệp [`dataset/ds2_annotations.json`](../../../dataset/ds2_annotations.json).
 
 | Nhãn | Pixel u trung vị | Tỷ lệ u trung vị trên ảnh gốc | Kích thước box u trung vị |
 | --- | ---: | ---: | ---: |
@@ -82,7 +82,7 @@ Mask gốc thường có nền mức xám 3 và vùng u mức 255. Năm mask cò
 | Meningioma | 4.774 px | 1,821% | 88 × 84 px |
 | Pituitary tumor | 1.988,5 px | 0,759% | 52 × 53 px |
 
-Ví dụ với `DATASET/Segmentation/Glioma/enh_1841.png` trong [ds2_annotations.json](ds2_annotations.json):
+Ví dụ với `DATASET/Segmentation/Glioma/enh_1841.png` trong [ds2_annotations.json](../../../dataset/ds2_annotations.json):
 
 | Trường | Giá trị |
 | --- | --- |

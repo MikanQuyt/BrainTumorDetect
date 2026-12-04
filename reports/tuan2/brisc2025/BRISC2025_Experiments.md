@@ -1,7 +1,7 @@
 # BÁO CÁO KHOA HỌC TOÀN DIỆN: THỰC NGHIỆM BRISC 2025 (DATASET 3) & FOUNDATION MODELS
 
 > [!NOTE]
-> **Bộ dữ liệu chuẩn hóa**: [BRISC 2025 (Dataset 3)](../dataset/brisc2025/brisc2025) & [Dataset 1 — Navoneel](../dataset/navoneel).
+> **Bộ dữ liệu chuẩn hóa**: [BRISC 2025 (Dataset 3)](../../../dataset/ds3_annotations.json) & [Dataset 1 — Navoneel](../../../dataset/ds1_annotations.json).
 > **Trọng số mô hình chuẩn**: MedSAM (`checkpoints/medsam_vit_b.pth`, MD5 `3bb6db55bd0c9ca30b61248bca72f8d6`) và SAM nguyên bản (`checkpoints/sam_vit_b_01ec64.pth`, MD5 `01ec64d29a2fca3f0661936605ae66f8`).
 
 ---
@@ -10,7 +10,7 @@
 
 Thực nghiệm giải quyết 3 bài toán nghiên cứu cốt lõi của Tuần 2 trên Dataset 3 (BRISC 2025) và Dataset 1 (Navoneel):
 1. **Phân loại đa lớp ViT Baseline**: Khảo sát năng lực của 12-layer Vision Transformer (`vit_tiny_patch16_224`, ImageNet Pretrained) qua 2 cơ chế thích ứng: **Linear Probing** (đóng băng backbone) và **Full Fine-Tuning** (mở khóa toàn bộ trọng số attention).
-2. **Phân vùng Zero-shot MedSAM (`medsam_vit_b.pth`) với Oracle Box**: Đo lường độ chính xác phân đoạn ranh giới khối u (`Dice`, `IoU`, `Precision`, `Recall`, `HD95`) khi mô hình nền tảng y tế MedSAM (ViT-B) nhận được lời nhắc hộp chuẩn (**Oracle Box** \([x_{\min}, y_{\min}, x_{\max}, y_{\max}]\) trích xuất trực tiếp từ Ground Truth Mask).
+2. **Phân vùng Zero-shot MedSAM (`medsam_vit_b.pth`) với Oracle Box**: Đo lường độ chính xác phân đoạn ranh giới khối u (`Mask Dice`, `Mask IoU`, `Pixel Precision`, `Pixel Recall`, `HD95`) khi mô hình nền tảng y tế MedSAM (ViT-B) nhận được lời nhắc hộp chuẩn (**Oracle Box** \([x_{\min}, y_{\min}, x_{\max}, y_{\max}]\) trích xuất trực tiếp từ Ground Truth Mask).
 3. **Phân tích thất bại của SAM Everything Mode (`sam_vit_b_01ec64.pth`)**: Kiểm thử thực nghiệm chế độ tự động cắt không lời nhắc (Prompt-less / Everything Mode) trên **50 ảnh MRI não thực tế** (**25 ảnh BRISC 2025 + 25 ảnh thật của Dataset 1 Navoneel**) để chứng minh hiện tượng SAM tự động bị bắt nhầm viền xương sọ (cranial bones) và cấu trúc não lành, khẳng định tính bắt buộc phải có nhánh định vị ViT đi trước.
 
 ```mermaid
@@ -84,15 +84,15 @@ Hàm mất mát phân loại Cross-Entropy đa lớp:
 
 ### 2.4. Trực Quan Hóa Quá Trình Huấn Luyện & Ma Trận Nhầm Lẫn
 
-![Biểu đồ huấn luyện Linear Probing](classification/training_curves_linear_probe.png)
-![Ma trận nhầm lẫn Linear Probing](classification/confusion_matrix_linear_probe.png)
+![Biểu đồ huấn luyện Linear Probing](../../../image/tuan2/vit_ds3_training_curves_linear_probe.png)
+![Ma trận nhầm lẫn Linear Probing](../../../image/tuan2/vit_ds3_confusion_matrix_linear_probe.png)
 
-![Biểu đồ huấn luyện Full Fine-Tuning](classification/training_curves_full_finetune.png)
-![Ma trận nhầm lẫn Full Fine-Tuning](classification/confusion_matrix_full_finetune.png)
+![Biểu đồ huấn luyện Full Fine-Tuning](../../../image/tuan2/vit_ds3_training_curves_full_finetune.png)
+![Ma trận nhầm lẫn Full Fine-Tuning](../../../image/tuan2/vit_ds3_confusion_matrix_full_finetune.png)
 
 > [!TIP]
 > **Nhận Định Khoa Học Về ViT**:
-> - **Hạn chế độ nhạy (Recall < 88%) của Linear Probing**: Dù đạt độ chính xác tổng thể **82.75%**, Macro Recall của Linear Probing chỉ đạt **82.75% (< 88%)**, trong đó Recall lớp **Meningioma chỉ đạt 66.00%** và **Glioma chỉ đạt 84.00%** do đặc trưng đóng băng từ ImageNet chưa thích nghi được với biên u trên ảnh MRI.
+> - **Hạn chế độ nhạy phân lớp (`Macro Recall < 88%`) của Linear Probing**: Dù đạt độ chính xác tổng thể **82.75%** (và `Tumor Recall` nhị phân đạt `96.33%`), **`Macro Recall` 4 lớp** của Linear Probing chỉ đạt **82.75% (< 88%)**, trong đó Recall riêng lớp **Meningioma chỉ đạt 66.00%** và **Glioma chỉ đạt 84.00%** do đặc trưng đóng băng từ ImageNet chưa thích nghi được với biên u trên ảnh MRI.
 > - **Sự suy giảm của Full Fine-Tuning trên tập mẫu giới hạn (72.00%)**: Khi mở khóa tất cả các tầng Transformer trên tập huấn luyện nhỏ (160 ảnh trên CPU), mô hình bị mất ổn định gradient và lệch mạnh về lớp Glioma/No Tumor (Recall 92%), kéo Recall của Meningioma xuống còn **24.00%**. Điều này khẳng định tính cấp thiết của kỹ thuật tinh chỉnh tham số hiệu quả **LoRA (PEFT)** ở Tuần 3.
 
 ---
@@ -110,15 +110,15 @@ Trong đó \(P\) là tập pixel phân vùng dự đoán bởi **MedSAM chuẩn 
 
 | Chỉ Số Đánh Giá (Metric) | MedSAM (`medsam_vit_b.pth`) | Đối chứng MobileSAM (`mobile_sam.pt`) | Ý Nghĩa Thực Tiễn Lâm Sàng |
 | :--- | :---: | :---: | :--- |
-| **Mean Dice Coefficient (DSC)** | **89.64%** | 87.87% | Vượt ngưỡng chuẩn lâm sàng (\(>85\%\)), tăng **+1.77%** so với MobileSAM. |
-| **Mean Intersection over Union (IoU)** | **81.99%** | 81.57% | Tỷ lệ diện tích giao nhau thực tế trên toàn bộ diện tích u não. |
-| **Mean Precision (Độ chính xác pixel)** | **95.19%** | 88.88% | Giảm mạnh dương tính giả (tăng **+6.31%** Precision so với MobileSAM). |
-| **Mean Recall (Độ nhạy pixel)** | **85.70%** | 89.52% | Bao phủ đường bờ lõi khối u chặt chẽ, không tràn ra mô lành. |
+| **Mean Mask Dice Coefficient (DSC)** | **89.64%** | 87.87% | Vượt ngưỡng chuẩn lâm sàng (\(>85\%\)), tăng **+1.77%** so với MobileSAM. |
+| **Mean Mask IoU (Segmentation IoU)** | **81.99%** | 81.57% | Tỷ lệ diện tích mặt nạ giao nhau thực tế trên hợp diện tích u não. |
+| **Mean Pixel Precision (Độ chính xác pixel)** | **95.19%** | 88.88% | Giảm mạnh pixel dương tính giả (tăng **+6.31%** Pixel Precision so với MobileSAM). |
+| **Mean Pixel Recall (Độ phủ pixel vùng u)** | **85.70%** | 89.52% | Bao phủ đường bờ lõi khối u chặt chẽ, không tràn ra mô lành. |
 | **Mean HD95 (Sai số biên phân vị 95)** | **8.29 px** | — | Sai số khoảng cách biên rất thấp trên ảnh \(512 \times 512\). |
 
 ### 3.3. Phân Tích Phân Tầng Theo Loại Khối U (Per-Tumor Breakdown)
 
-| Loại Khối U | Số Lát Cắt | MedSAM Dice (%) | MobileSAM Dice (%) | MedSAM IoU (%) | Precision (%) | Recall (%) | HD95 (px) |
+| Loại Khối U | Số Lát Cắt | MedSAM Mask Dice (%) | MobileSAM Mask Dice (%) | MedSAM Mask IoU (%) | Pixel Precision (%) | Pixel Recall (%) | HD95 (px) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Meningioma (U Màng Não)** | 18 | **92.15%** | 91.49% | **86.04%** | **96.49%** | **88.91%** | 7.69 |
 | **Pituitary (U Tuyến Yên)** | 17 | **90.53%** | 93.54% | **82.92%** | 95.30% | 86.78% | **5.40** |
@@ -130,7 +130,7 @@ Trong đó \(P\) là tập pixel phân vùng dự đoán bởi **MedSAM chuẩn 
 
 ### 3.4. Phân Tích Phân Tầng Theo Bình Diện Chụp (Per-View Breakdown)
 
-| Bình Diện Chụp (Imaging Plane) | Số Lát Cắt | Mean Dice (%) | Mean IoU (%) | Mean HD95 (px) |
+| Bình Diện Chụp (Imaging Plane) | Số Lát Cắt | Mean Mask Dice (%) | Mean Mask IoU (%) | Mean HD95 (px) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Coronal (Mặt phẳng Trán)** | 16 | **91.15%** | **84.18%** | **6.62** |
 | **Sagittal (Mặt phẳng Dọc giữa)** | 13 | **89.20%** | **81.43%** | 9.47 |
@@ -138,7 +138,7 @@ Trong đó \(P\) là tập pixel phân vùng dự đoán bởi **MedSAM chuẩn 
 
 ### 3.5. Đối Sánh Trực Quan Lưới Đa Lớp (Qualitative Evaluation Grid)
 
-![MedSAM Qualitative Evaluation Grid](segmentation/medsam_qualitative_grid.png)
+![MedSAM Qualitative Evaluation Grid](../../../image/tuan2/medsam_oracle_box_brisc2025_qualitative_grid.png)
 
 *Hình trên biểu diễn 4 cột chẩn đoán: (1) Ảnh MRI gốc kèm Oracle Bounding Box màu lam; (2) Ground Truth Mask từ bác sĩ; (3) Predicted Mask từ MedSAM (`medsam_vit_b.pth`); (4) Bản đồ chồng lấp (Lục: True Positive TP, Đỏ: Dương tính giả FP, Cam: Âm tính giả FN) kèm chỉ số Dice, IoU và HD95.*
 
@@ -159,24 +159,24 @@ Trong đó \(P\) là tập pixel phân vùng dự đoán bởi **MedSAM chuẩn 
 
 ### 4.2. Biểu Đồ Thống Kê Tổng Hợp Thực Nghiệm 3
 
-![SAM Everything Mode Summary Figure](sam_everything/sam_everything_summary_figure.png)
+![SAM Everything Mode Summary Figure](../../../image/tuan2/sam_everything_summary_figure.png)
 
 *Hình 4 ô phân tích trên 25 ảnh BRISC 2025 và 25 ảnh Dataset 1 (Navoneel): (Top-Left) Boxplot phân bố số lượng mask giữa BRISC 2025 và Dataset 1; (Top-Right) Phân bố tỷ lệ mask lớn (>5% diện tích lát cắt); (Bottom-Left) Tỷ lệ diện tích mask lớn nhất chiếm trọn vòm sọ (trung bình 50.29%); (Bottom-Right) Số lượng mask sinh ra cao đồng đều trên tất cả các nhóm bệnh học kể cả não lành (`NO TUMOR`).*
 
 ### 4.3. Các Minh Chứng Lỗi Phân Vùng Điển Hình (BRISC 2025 & Dataset 1 Navoneel)
 
 ````carousel
-![Slice 01 BRISC 2025 Glioma - Bắt nhầm vòm sọ & bán cầu não](sam_everything/sam_everything_overlay_01.png)
+![Slice 01 BRISC 2025 Glioma - Bắt nhầm vòm sọ & bán cầu não](../../../image/tuan2/sam_everything_overlays/sam_everything_overlay_01.png)
 <!-- slide -->
-![Slice 07 BRISC 2025 Meningioma - Mask phủ 76.7% toàn hộp sọ](sam_everything/sam_everything_overlay_07.png)
+![Slice 07 BRISC 2025 Meningioma - Mask phủ 76.7% toàn hộp sọ](../../../image/tuan2/sam_everything_overlays/sam_everything_overlay_07.png)
 <!-- slide -->
-![Slice 18 BRISC 2025 Pituitary - Mask phủ 84.6% đầu và xương sọ](sam_everything/sam_everything_overlay_18.png)
+![Slice 18 BRISC 2025 Pituitary - Mask phủ 84.6% đầu và xương sọ](../../../image/tuan2/sam_everything_overlays/sam_everything_overlay_18.png)
 <!-- slide -->
-![Slice 20 BRISC 2025 No Tumor - Não lành vẫn sinh mask phủ 50.3%](sam_everything/sam_everything_overlay_20.png)
+![Slice 20 BRISC 2025 No Tumor - Não lành vẫn sinh mask phủ 50.3%](../../../image/tuan2/sam_everything_overlays/sam_everything_overlay_20.png)
 <!-- slide -->
-![Slice 27 Dataset 1 Navoneel (Y109.JPG) - Bắt nhầm viền xương sọ phủ 76.6%](sam_everything/sam_everything_overlay_27.png)
+![Slice 27 Dataset 1 Navoneel (Y109.JPG) - Bắt nhầm viền xương sọ phủ 76.6%](../../../image/tuan2/sam_everything_overlays/sam_everything_overlay_27.png)
 <!-- slide -->
-![Slice 43 Dataset 1 Navoneel (4 no.jpg) - Não lành Dataset 1 bị bắt nhầm 69.8%](sam_everything/sam_everything_overlay_43.png)
+![Slice 43 Dataset 1 Navoneel (4 no.jpg) - Não lành Dataset 1 bị bắt nhầm 69.8%](../../../image/tuan2/sam_everything_overlays/sam_everything_overlay_43.png)
 ````
 
 > [!CAUTION]
@@ -201,7 +201,7 @@ Trong đó \(P\) là tập pixel phân vùng dự đoán bởi **MedSAM chuẩn 
 ## 6. DANH MỤC TOÀN BỘ TÀI NGUYÊN VÀ FILE KẾT QUẢ
 
 Toàn bộ mã nguồn và tập tin kết quả được lưu trữ chuẩn hóa trong thư mục `tuan2/`:
-- **Thư mục mã nguồn**: [`experiments/brisc2025/`](../../experiments/brisc2025/)
+- **Thư mục mã nguồn**: [`experiments/brisc2025/`](../../../experiments/brisc2025/)
 - **Thực nghiệm 1 (Classification)**:
   * File JSON metrics Linear Probing: [`vit_linear_probe_metrics.json`](classification/vit_linear_probe_metrics.json)
   * File JSON metrics Full Fine-Tuning: [`vit_full_finetune_metrics.json`](classification/vit_full_finetune_metrics.json)
@@ -212,10 +212,10 @@ Toàn bộ mã nguồn và tập tin kết quả được lưu trữ chuẩn hó
   * CSV từng lát cắt (50 slices): [`medsam_oracle_box_per_image.csv`](segmentation/medsam_oracle_box_per_image.csv)
   * CSV tóm tắt theo loại u: [`medsam_tumor_class_summary.csv`](segmentation/medsam_tumor_class_summary.csv)
   * CSV tóm tắt theo bình diện: [`medsam_view_plane_summary.csv`](segmentation/medsam_view_plane_summary.csv)
-  * Ảnh lưới định tính 4 cột: [`medsam_qualitative_grid.png`](segmentation/medsam_qualitative_grid.png)
+  * Ảnh lưới định tính 4 cột: [`medsam_qualitative_grid.png`](../../../image/tuan2/medsam_oracle_box_brisc2025_qualitative_grid.png)
 - **Thực nghiệm 3 (SAM Everything Mode — `sam_vit_b_01ec64.pth` trên 25 BRISC 2025 + 25 Dataset 1 Navoneel)**:
   * File JSON thống kê định lượng: [`sam_everything_stats.json`](sam_everything/sam_everything_stats.json)
   * CSV 50 ảnh kiểm thử: [`sam_everything_per_image.csv`](sam_everything/sam_everything_per_image.csv)
-  * Biểu đồ phân tích thống kê 4 ô: [`sam_everything_summary_figure.png`](sam_everything/sam_everything_summary_figure.png)
+  * Biểu đồ phân tích thống kê 4 ô: [`sam_everything_summary_figure.png`](../../../image/tuan2/sam_everything_summary_figure.png)
   * Thư mục 50 ảnh overlay trực quan: [`results/sam_everything/`](sam_everything/)
 - **Báo cáo tổng hợp**: [`CONSOLIDATED_EXPERIMENT_REPORT.md`](CONSOLIDATED_EXPERIMENT_REPORT.md)

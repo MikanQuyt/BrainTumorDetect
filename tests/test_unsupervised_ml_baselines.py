@@ -119,9 +119,9 @@ class TestUnsupervisedAndMLBaselines(unittest.TestCase):
                 {"short_name": "ViT-LoRA", "accuracy": 0.98, "macro_f1": 0.98, "macro_recall": 0.98, "tumor_recall": 0.996},
             ]
             ds1_rows = [
-                {"short_name": "PCA + RF", "accuracy": 0.79, "f1": 0.83, "tumor_recall": 0.87, "auc": 0.86},
-                {"short_name": "PCA + SVM", "accuracy": 0.82, "f1": 0.85, "tumor_recall": 0.89, "auc": 0.89},
-                {"short_name": "ViT-LoRA", "accuracy": 0.90, "f1": 0.92, "tumor_recall": 0.955, "auc": 0.959},
+                {"short_name": "PCA + RF", "accuracy": 0.79, "tumor_f1": 0.83, "tumor_recall": 0.87, "tumor_auc": 0.86},
+                {"short_name": "PCA + SVM", "accuracy": 0.82, "tumor_f1": 0.85, "tumor_recall": 0.89, "tumor_auc": 0.89},
+                {"short_name": "ViT-LoRA", "accuracy": 0.90, "tumor_f1": 0.92, "tumor_recall": 0.955, "tumor_auc": 0.959},
             ]
             plot_ml_vs_vit_comparison(ds3_rows, ds1_rows, p_ml)
 

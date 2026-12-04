@@ -818,7 +818,7 @@ def render_week4_bao_report(
 
 ### 2.2. Kết quả trên Tập `test` BraTS2020 — Mức Ca bệnh (`n = {n_cases}` ca, suy luận chính)
 
-| Phương pháp | Dice TB ± SD | IoU TB ± SD | HD95 ↓ (px @1024) | Win Rate (theo ca) |
+| Phương pháp (Oracle Box) | Mask Dice TB ± SD | Mask IoU TB ± SD | HD95 ↓ (px @1024) | Win Rate (theo ca) |
 |---|---:|---:|---:|---:|
 | **MedSAM Zero-shot (Tuần 2)** | {_pct(cs['dice']['zeroshot_mean'])} ± {_pct(cs['dice']['zeroshot_sd'])} | {_pct(cs['iou']['zeroshot_mean'])} ± {_pct(cs['iou']['zeroshot_sd'])} | {cs['hd95']['zeroshot_mean']:.2f} ± {cs['hd95']['zeroshot_sd']:.2f} | — |
 | **MedSAM-LoRA (Tuần 4)** | **{_pct(cs['dice']['lora_mean'])} ± {_pct(cs['dice']['lora_sd'])}** | **{_pct(cs['iou']['lora_mean'])} ± {_pct(cs['iou']['lora_sd'])}** | **{cs['hd95']['lora_mean']:.2f} ± {cs['hd95']['lora_sd']:.2f}** | **{_pct(cs['dice']['win_rate'])} (Dice) / {_pct(cs['hd95']['win_rate'])} (HD95)** |
@@ -826,7 +826,7 @@ def render_week4_bao_report(
 
 ### 2.3. Kết quả trên Tập `test` BraTS2020 — Mức Lát cắt (`n = {n_slices}` lát)
 
-| Phương pháp | Dice TB ± SD | IoU TB ± SD | HD95 ↓ (px @1024) |
+| Phương pháp (Oracle Box) | Mask Dice TB ± SD | Mask IoU TB ± SD | HD95 ↓ (px @1024) |
 |---|---:|---:|---:|
 | **MedSAM Zero-shot (Tuần 2)** | {_pct(sl['dice']['zeroshot_mean'])} ± {_pct(sl['dice']['zeroshot_sd'])} | {_pct(sl['iou']['zeroshot_mean'])} ± {_pct(sl['iou']['zeroshot_sd'])} | {sl['hd95']['zeroshot_mean']:.2f} ± {sl['hd95']['zeroshot_sd']:.2f} |
 | **MedSAM-LoRA (Tuần 4)** | **{_pct(sl['dice']['lora_mean'])} ± {_pct(sl['dice']['lora_sd'])}** | **{_pct(sl['iou']['lora_mean'])} ± {_pct(sl['iou']['lora_sd'])}** | **{sl['hd95']['lora_mean']:.2f} ± {sl['hd95']['lora_sd']:.2f}** |

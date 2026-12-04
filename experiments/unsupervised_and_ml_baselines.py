@@ -382,6 +382,7 @@ def evaluate_multiclass_predictions(
     y_bin_true = (y_true != no_tumor_idx).astype(int)
     y_bin_pred = (y_pred != no_tumor_idx).astype(int)
     tumor_prob = 1.0 - y_prob[:, no_tumor_idx]
+    tumor_precision = float(precision_score(y_bin_true, y_bin_pred, zero_division=0))
     tumor_recall = float(recall_score(y_bin_true, y_bin_pred, zero_division=0))
     tumor_f1 = float(f1_score(y_bin_true, y_bin_pred, zero_division=0))
     try:
@@ -413,6 +414,7 @@ def evaluate_multiclass_predictions(
         "macro_recall": rec,
         "macro_f1": f1,
         "macro_auc": auc,
+        "tumor_precision": tumor_precision,
         "tumor_recall": tumor_recall,
         "tumor_f1": tumor_f1,
         "tumor_auc": tumor_auc,
@@ -671,6 +673,9 @@ def run_ds1_5fold_cv_pca_ml(
             "pooled_precision": float(precision_score(y, oof_pred, zero_division=0)),
             "pooled_recall": float(recall_score(y, oof_pred, zero_division=0)),
             "pooled_f1": float(f1_score(y, oof_pred, zero_division=0)),
+            "pooled_macro_precision": float(precision_score(y, oof_pred, average="macro", zero_division=0)),
+            "pooled_macro_recall": float(recall_score(y, oof_pred, average="macro", zero_division=0)),
+            "pooled_macro_f1": float(f1_score(y, oof_pred, average="macro", zero_division=0)),
             "pooled_auc": pooled_auc,
             "fold_mean": {
                 "accuracy": float(np.mean(fold_accs)),
@@ -912,10 +917,10 @@ def plot_ml_vs_vit_comparison(
     # Panel (a): BRISC 2025 (4 lớp)
     ax0 = axes[0]
     metrics_ds3 = [
-        ("accuracy", "Accuracy"),
-        ("macro_f1", "Macro F1"),
-        ("macro_recall", "Macro Recall"),
-        ("tumor_recall", "Tumor Recall\n(Sensitivity)"),
+        ("accuracy", "Accuracy\n(4 lớp)"),
+        ("macro_f1", "Macro F1\n(TB 4 lớp)"),
+        ("macro_recall", "Macro Recall\n(TB 4 lớp)"),
+        ("tumor_recall", "Tumor Recall\n(Độ nhạy Có u)"),
     ]
     x0 = np.arange(len(metrics_ds3))
     n_m0 = len(ds3_rows)
@@ -936,22 +941,22 @@ def plot_ml_vs_vit_comparison(
                 ha="center", va="bottom", fontsize=7.6, fontweight="bold", rotation=90,
             )
 
-    ax0.axhline(95.0, color="#1a7f37", linestyle="--", linewidth=1.1, alpha=0.75)
+    ax0.axhline(95.0, color="#1a7f37", linestyle="--", linewidth=1.2, alpha=0.8, label="Ngưỡng Tumor Recall (95%)")
     ax0.set_xticks(x0)
     ax0.set_xticklabels([lbl for _, lbl in metrics_ds3], fontweight="bold")
     ax0.set_ylabel("Chỉ số Đánh giá (%)")
-    ax0.set_ylim(50.0, 124.0)
+    ax0.set_ylim(50.0, 126.0)
     ax0.grid(axis="y", linestyle="--", alpha=0.32)
-    ax0.legend(loc="upper left", ncol=2, fontsize=8.6, frameon=True)
+    ax0.legend(loc="upper left", ncol=2, fontsize=8.3, frameon=True)
     ax0.set_title("(a) Phân loại Đa lớp trên Dataset 3 — BRISC 2025 (4 Lớp)", fontweight="bold")
 
     # Panel (b): Dataset 1 Navoneel (5-Fold Stratified CV, n = 253)
     ax1 = axes[1]
     metrics_ds1 = [
-        ("accuracy", "Accuracy"),
-        ("f1", "F1-Score"),
-        ("tumor_recall", "Tumor Recall\n(Sensitivity)"),
-        ("auc", "ROC-AUC"),
+        ("accuracy", "Accuracy\n(Nhị phân)"),
+        ("tumor_f1", "Tumor F1\n(Lớp Có u)"),
+        ("tumor_recall", "Tumor Recall\n(Độ nhạy Có u)"),
+        ("tumor_auc", "Binary ROC-AUC\n(Có u / Không u)"),
     ]
     x1 = np.arange(len(metrics_ds1))
     n_m1 = len(ds1_rows)
@@ -984,18 +989,38 @@ def plot_ml_vs_vit_comparison(
                     ha="center", va="bottom", fontsize=7.6, fontweight="bold", rotation=90,
                 )
 
-    ax1.axhline(95.0, color="#1a7f37", linestyle="--", linewidth=1.1, alpha=0.75)
+    ax1.axhline(95.0, color="#1a7f37", linestyle="--", linewidth=1.2, alpha=0.8, label="Ngưỡng Tumor Recall (95%)")
     ax1.set_xticks(x1)
     ax1.set_xticklabels([lbl for _, lbl in metrics_ds1], fontweight="bold")
     ax1.set_ylabel("Chỉ số Đánh giá (%)")
-    ax1.set_ylim(50.0, 124.0)
+    ax1.set_ylim(50.0, 126.0)
     ax1.grid(axis="y", linestyle="--", alpha=0.32)
-    ax1.legend(loc="upper left", ncol=2, fontsize=8.6, frameon=True)
-    ax1.set_title("(b) Kiểm định Chéo 5-Fold CV trên Dataset 1 — Navoneel (n = 253)", fontweight="bold")
+    ax1.legend(loc="upper left", ncol=2, fontsize=8.3, frameon=True)
+    ax1.set_title("(b) Sàng lọc Nhị phân 5-Fold CV trên Dataset 1 — Navoneel (n = 253)", fontweight="bold")
 
     fig.tight_layout(rect=[0, 0, 1, 0.945])
     fig.savefig(out_png, dpi=220)
     plt.close(fig)
+
+
+def _binary_stats_from_counts(tn: int, fp: int, fn: int, tp: int) -> Dict[str, float]:
+    """Tính đồng thời bộ chỉ số lớp dương (Tumor) và trung bình đều 2 lớp (Macro) từ TN, FP, FN, TP."""
+    p1 = tp / max(tp + fp, 1)
+    r1 = tp / max(tp + fn, 1)
+    f1_1 = 2.0 * p1 * r1 / max(p1 + r1, 1e-12)
+
+    p0 = tn / max(tn + fn, 1)
+    r0 = tn / max(tn + fp, 1)
+    f1_0 = 2.0 * p0 * r0 / max(p0 + r0, 1e-12)
+
+    return {
+        "tumor_precision": float(p1),
+        "tumor_recall": float(r1),
+        "tumor_f1": float(f1_1),
+        "macro_precision": float(0.5 * (p0 + p1)),
+        "macro_recall": float(0.5 * (r0 + r1)),
+        "macro_f1": float(0.5 * (f1_0 + f1_1)),
+    }
 
 
 def load_reference_vit_metrics(repo_root: Path) -> Dict[str, Dict[str, Any]]:
@@ -1008,10 +1033,11 @@ def load_reference_vit_metrics(repo_root: Path) -> Dict[str, Dict[str, Any]]:
         d = json.loads(lp_p.read_text(encoding="utf-8-sig"))
         cm = np.array(d["confusion_matrix"], dtype=int)
         # Thứ tự lớp alphabet trong sklearn report: [glioma(0), meningioma(1), no_tumor(2), pituitary(3)]
-        tumor_rows = [0, 1, 3]
-        tumor_total = int(np.sum(cm[tumor_rows, :]))
-        tumor_missed_as_normal = int(np.sum(cm[tumor_rows, 2]))
-        tumor_rec = (tumor_total - tumor_missed_as_normal) / max(tumor_total, 1)
+        tn = int(cm[2, 2])
+        fp = int(np.sum(cm[2, :]) - tn)
+        fn = int(np.sum(cm[:, 2]) - tn)
+        tp = int(np.sum(cm) - tn - fp - fn)
+        b_lp = _binary_stats_from_counts(tn, fp, fn, tp)
         refs["ds3_vit_linear_probe"] = {
             "n_test": int(np.sum(cm)),
             "accuracy": float(d["accuracy"]),
@@ -1019,7 +1045,10 @@ def load_reference_vit_metrics(repo_root: Path) -> Dict[str, Dict[str, Any]]:
             "macro_recall": float(d["macro_recall"]),
             "macro_f1": float(d["macro_f1"]),
             "macro_auc": None,
-            "tumor_recall": float(tumor_rec),
+            "tumor_precision": b_lp["tumor_precision"],
+            "tumor_recall": b_lp["tumor_recall"],
+            "tumor_f1": b_lp["tumor_f1"],
+            "tumor_auc": None,
             "trainable_params": "772 (~0.01%)",
         }
 
@@ -1028,10 +1057,11 @@ def load_reference_vit_metrics(repo_root: Path) -> Dict[str, Dict[str, Any]]:
     if ft_p.exists():
         d = json.loads(ft_p.read_text(encoding="utf-8-sig"))
         cm = np.array(d["confusion_matrix"], dtype=int)
-        tumor_rows = [0, 1, 3]
-        tumor_total = int(np.sum(cm[tumor_rows, :]))
-        tumor_missed_as_normal = int(np.sum(cm[tumor_rows, 2]))
-        tumor_rec = (tumor_total - tumor_missed_as_normal) / max(tumor_total, 1)
+        tn = int(cm[2, 2])
+        fp = int(np.sum(cm[2, :]) - tn)
+        fn = int(np.sum(cm[:, 2]) - tn)
+        tp = int(np.sum(cm) - tn - fp - fn)
+        b_ft = _binary_stats_from_counts(tn, fp, fn, tp)
         refs["ds3_vit_full_ft"] = {
             "n_test": int(np.sum(cm)),
             "accuracy": float(d["accuracy"]),
@@ -1039,7 +1069,10 @@ def load_reference_vit_metrics(repo_root: Path) -> Dict[str, Dict[str, Any]]:
             "macro_recall": float(d["macro_recall"]),
             "macro_f1": float(d["macro_f1"]),
             "macro_auc": None,
-            "tumor_recall": float(tumor_rec),
+            "tumor_precision": b_ft["tumor_precision"],
+            "tumor_recall": b_ft["tumor_recall"],
+            "tumor_f1": b_ft["tumor_f1"],
+            "tumor_auc": None,
             "trainable_params": "5.50M (100%)",
         }
 
@@ -1047,6 +1080,7 @@ def load_reference_vit_metrics(repo_root: Path) -> Dict[str, Dict[str, Any]]:
     lora3_p = repo_root / "reports/tuan3/vit_lora_hai/tuan3_multiclass_test_metrics.json"
     if lora3_p.exists():
         d = json.loads(lora3_p.read_text(encoding="utf-8-sig"))
+        det = d["detection"]
         refs["ds3_vit_lora"] = {
             "n_test": int(d["n"]),
             "accuracy": float(d["accuracy"]),
@@ -1054,11 +1088,14 @@ def load_reference_vit_metrics(repo_root: Path) -> Dict[str, Dict[str, Any]]:
             "macro_recall": float(d["recall"]),
             "macro_f1": float(d["f1"]),
             "macro_auc": float(d["auc"]),
-            "tumor_recall": float(d["detection"]["recall"]),
+            "tumor_precision": float(det["precision"]),
+            "tumor_recall": float(det["recall"]),
+            "tumor_f1": float(det["f1"]),
+            "tumor_auc": float(det["auc"]),
             "trainable_params": "0.80M (0.92%, LoRA r=8)",
         }
 
-    # 4. DS1 Navoneel 5-Fold CV ViT Baseline (Tuần 2) + AUC tính từ OOF predictions
+    # 4. DS1 Navoneel 5-Fold CV ViT Baseline (Tuần 2) + Binary ROC-AUC tính từ OOF predictions
     ds1_sum_p = repo_root / "reports/tuan2/vit_baseline/ds1/summary.json"
     if ds1_sum_p.exists():
         d = json.loads(ds1_sum_p.read_text(encoding="utf-8-sig"))
@@ -1067,6 +1104,8 @@ def load_reference_vit_metrics(repo_root: Path) -> Dict[str, Dict[str, Any]]:
             ("full_finetune", "ds1_vit_full_ft", "5.50M (100%)"),
         ]:
             pooled = d[mode_k]["pooled_test"]
+            cm = pooled["confusion_matrix"]
+            b_stats = _binary_stats_from_counts(int(cm[0][0]), int(cm[0][1]), int(cm[1][0]), int(cm[1][1]))
             pred_csv = repo_root / f"reports/tuan2/vit_baseline/ds1/{mode_k}_predictions.csv"
             auc_val: Optional[float] = None
             if pred_csv.exists():
@@ -1080,10 +1119,13 @@ def load_reference_vit_metrics(repo_root: Path) -> Dict[str, Dict[str, Any]]:
             refs[ref_k] = {
                 "n_oof": 253,
                 "accuracy": float(pooled["accuracy"]),
-                "precision": float(pooled["precision"]),
+                "macro_precision": b_stats["macro_precision"],
+                "macro_recall": b_stats["macro_recall"],
+                "macro_f1": b_stats["macro_f1"],
+                "tumor_precision": float(pooled["precision"]),
                 "tumor_recall": float(pooled["tumor_recall"]),
-                "f1": float(pooled["f1"]),
-                "auc": auc_val,
+                "tumor_f1": float(pooled["f1"]),
+                "tumor_auc": auc_val,
                 "trainable_params": params_s,
             }
 
@@ -1093,15 +1135,18 @@ def load_reference_vit_metrics(repo_root: Path) -> Dict[str, Dict[str, Any]]:
         d = json.loads(ds1_lora_p.read_text(encoding="utf-8-sig"))
         det_sel = d["detection_selected_pooled"]
         cls_p = d["classification_pooled"]
-        tp, fp, fn = int(det_sel["tp"]), int(det_sel["fp"]), int(det_sel["fn"])
-        f1_sel = 2.0 * tp / max(2 * tp + fp + fn, 1)
+        tp, tn, fp, fn = int(det_sel["tp"]), int(det_sel["tn"]), int(det_sel["fp"]), int(det_sel["fn"])
+        b_lora = _binary_stats_from_counts(tn, fp, fn, tp)
         refs["ds1_vit_lora"] = {
             "n_oof": int(d["n_oof_images"]),
             "accuracy": float(det_sel["accuracy"]),
-            "precision": float(det_sel["precision"]),
-            "tumor_recall": float(det_sel["recall"]),
-            "f1": float(f1_sel),
-            "auc": float(cls_p["auc"]),
+            "macro_precision": b_lora["macro_precision"],
+            "macro_recall": b_lora["macro_recall"],
+            "macro_f1": b_lora["macro_f1"],
+            "tumor_precision": b_lora["tumor_precision"],
+            "tumor_recall": b_lora["tumor_recall"],
+            "tumor_f1": b_lora["tumor_f1"],
+            "tumor_auc": float(cls_p["auc"]),
             "trainable_params": "0.30M (0.34%, LoRA r=8)",
         }
 
@@ -1166,11 +1211,11 @@ def write_markdown_report(
         "",
         "---",
         "",
-        "## 3. Lý giải Lựa chọn Thước đo Đánh giá (Evaluation Metrics Rationale)",
-        "- **`Tumor Recall / Sensitivity` (Mục tiêu lâm sàng ưu tiên hàng đầu `≥ 95%`):** Trong sàng lọc u não, sai số âm tính giả (`False Negative` — bỏ sót bệnh nhân có khối u) gây hậu quả lâm sàng nghiêm trọng và làm nhánh 2 (`MedSAM-LoRA`) không bao giờ được kích hoạt.",
-        "- **`Macro F1-Score` & `Macro Recall`:** Đánh giá công bằng năng lực phân biệt cả 4 nhóm bệnh lý (`No Tumor`, `Glioma`, `Meningioma`, `Pituitary`) khi phân bố số lượng mẫu giữa các lớp không đồng đều.",
-        "- **`ROC-AUC`:** Đo lường khả năng phân tách xác suất độc lập với ngưỡng quyết định $\\tau$, phục vụ trực tiếp cho kỹ thuật **Threshold Moving** ($\\tau \\in [0.35, 0.40]$).",
-        "- **`Dice Score`, `IoU` & `HD95` (cho nhánh phân vùng):** `Dice/IoU` đo mức độ chồng lấp diện tích khối u, trong khi khoảng cách Hausdorff phân vị 95% (`HD95`, đơn vị `px`) kiểm soát sai số ranh giới ngoại vi phục vụ lập kế hoạch xạ trị/phẫu thuật.",
+        "## 3. Lý giải Lựa chọn Thước đo & Quy ước Phân biệt Tránh Nhầm lẫn",
+        "- **`Tumor Recall / Sensitivity` (Độ nhạy phát hiện có u — mục tiêu lâm sàng `> 95%`):** Tính trên bài toán nhị phân **Có u vs. Không u** ($P(\\text{Tumor}) = 1 - P(\\text{No Tumor})$). Bỏ sót ca có u (`False Negative`) làm mất cơ hội điều trị sớm và khiến Nhánh 2 (`MedSAM-LoRA`) không bao giờ được gọi.",
+        "- **`Macro Recall` & `Macro F1-Score` (Trung bình cộng đều các lớp):** Trên `BRISC 2025` (`4` lớp: `No Tumor, Glioma, Meningioma, Pituitary`), `Macro Recall` và `Macro F1` đo năng lực phân biệt **đúng tên từng loại u** (khắt khe hơn `Tumor Recall`). Trên `DS1` (`2` lớp), cần phân biệt rõ **`Tumor F1 / Tumor Precision`** (chỉ tính trên lớp dương `Có u`) với **`Macro F1 / Macro Recall`** (trung bình đều cả 2 lớp `Không u` và `Có u`).",
+        "- **`Macro ROC-AUC (OvR, 4 lớp)` vs. `Binary ROC-AUC (Có u / Không u)`:** Đo khả năng phân tách xác suất độc lập ngưỡng quyết định, làm cơ sở cho kỹ thuật **Threshold Moving** ($\\tau \\in [0.35, 0.40]$).",
+        "- **`Box IoU` (Nhánh 1) vs. `Mask Dice`, `Mask IoU` & `HD95` (Nhánh 2):** `Box IoU` đo độ khớp **khung chữ nhật** `[x1, y1, x2, y2]` tự sinh; trong khi `Mask Dice` và `Mask IoU` đo độ chồng lấp **diện tích pixel khối u**, còn `HD95` (px) kiểm soát **sai số đường viền** phục vụ phẫu thuật/xạ trị.",
         "",
         "---",
         "",
@@ -1181,7 +1226,7 @@ def write_markdown_report(
         f"  - **`PCA + Random Forest`:** `{rf3['best_pca_components']}` thành phần chính (`{rf3['pca_variance_retained'] * 100:.1f}%` phương sai), `n_estimators = {rf3['best_params']['n_estimators']}`, `max_depth = {rf3['best_params']['max_depth']}` (thời gian huấn luyện `{rf3['train_sec']:.2f}s`).",
         f"  - **`PCA + SVM (RBF)`:** `{svm3['best_pca_components']}` thành phần chính (`{svm3['pca_variance_retained'] * 100:.1f}%` phương sai), `C = {svm3['best_params']['C']}`, `gamma = 'scale'` (thời gian huấn luyện `{svm3['train_sec']:.2f}s`).",
         "",
-        "| Mô hình / Phương pháp | Nhóm Mô hình | Tham số Khả huấn | Tập Test (`n`) | Accuracy | Macro Precision | Macro Recall | Macro F1 | Tumor Recall (Độ nhạy) | Macro AUC |",
+        "| Mô hình / Phương pháp | Nhóm Mô hình | Tham số Khả huấn | Tập Test (`n`) | Accuracy (4 lớp) | Macro Precision (4 lớp) | Macro Recall (4 lớp) | Macro F1 (4 lớp) | Tumor Recall (Độ nhạy Có u) | Macro ROC-AUC (OvR) |",
         "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
@@ -1195,28 +1240,28 @@ def write_markdown_report(
     lines.extend(
         [
             "",
-            "### 4.2. Kiểm định Chéo `5-Fold Stratified CV` trên Dataset 1 — `Navoneel` (`n = 253`, Dữ liệu Nhỏ)",
-            f"- Trên dữ liệu ít mẫu (`253` ảnh), mỗi Fold tách riêng tập `Inner-Val` từ 4 Fold huấn luyện để chọn số chiều `PCA` và siêu tham số `C` / `max_depth`.",
+            "### 4.2. Sàng lọc Nhị phân `5-Fold Stratified CV` trên Dataset 1 — `Navoneel` (`n = 253`, Có u / Không u)",
+            f"- Trên dữ liệu ít mẫu (`253` ảnh: `155` Có u, `98` Không u), bảng dưới báo cáo tường minh bộ chỉ số của **lớp dương (`Tumor`)** cùng **`Macro Recall (2 lớp = Balanced Accuracy)`** để không nhầm với chỉ số đa lớp ở Bảng 4.1.",
             "",
-            "| Mô hình / Phương pháp (5-Fold CV) | Nhóm Mô hình | Tham số Khả huấn | Accuracy (Pooled) | Precision | Tumor Recall (Độ nhạy) | F1-Score | ROC-AUC |",
-            "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            "| Mô hình / Phương pháp (5-Fold CV) | Nhóm Mô hình | Tham số Khả huấn | Accuracy (Nhị phân) | Tumor Precision (Có u) | Tumor Recall (Độ nhạy Có u) | Tumor F1 (Có u) | Macro Recall (TB 2 lớp) | Binary ROC-AUC |",
+            "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
     )
 
     for r in ds1_table:
         lines.append(
             f"| **{r['model']}** | {r['family']} | `{r['trainable_params']}` | "
-            f"`{_fmt_pct(r['accuracy'])}` | `{_fmt_pct(r['precision'])}` | **`{_fmt_pct(r['tumor_recall'])}`** | "
-            f"`{_fmt_pct(r['f1'])}` | `{_fmt_pct(r['auc'])}` |"
+            f"`{_fmt_pct(r['accuracy'])}` | `{_fmt_pct(r['tumor_precision'])}` | **`{_fmt_pct(r['tumor_recall'])}`** | "
+            f"`{_fmt_pct(r['tumor_f1'])}` | `{_fmt_pct(r['macro_recall'])}` | `{_fmt_pct(r['tumor_auc'])}` |"
         )
 
     lines.extend(
         [
             "",
             "### 4.3. Thảo luận & Kết luận Thực nghiệm (Biểu đồ [fig_classical_ml_vs_vit_comparison.png](../../../image/tuan2/fig_classical_ml_vs_vit_comparison.png))",
-            f"1. **Hiệu quả đáng ghi nhận của Học máy Cổ điển kết hợp giảm chiều (`PCA + SVM RBF`):** Khi kết hợp đặc trưng bức xạ - bất đối xứng bán cầu với `PCA` và hạt nhân phi tuyến `RBF`, `PCA + SVM` đạt **`{_fmt_pct(svm3['accuracy'])}`** Accuracy và **`{_fmt_pct(svm3['tumor_recall'])}`** Tumor Recall trên tập Test `BRISC 2025 (n = 900)` chỉ sau `{svm3['train_sec']:.2f}` giây huấn luyện CPU — vượt qua `ViT Linear Probing` (`82.75%`) và `ViT Full Fine-tuning` chưa hội tụ ổn định ở Tuần 2 (`72.00%`), đồng thời vượt `ViT Linear Probing` trên `DS1` dữ liệu nhỏ (`{_fmt_pct(svm1['pooled_accuracy'])}` so với `77.47%`).",
+            f"1. **Hiệu quả đáng ghi nhận của Học máy Cổ điển kết hợp giảm chiều (`PCA + SVM RBF`):** Khi kết hợp đặc trưng bức xạ - bất đối xứng bán cầu với `PCA` và hạt nhân phi tuyến `RBF`, `PCA + SVM` đạt **`{_fmt_pct(svm3['accuracy'])}`** Accuracy (`Macro Recall = {_fmt_pct(svm3['macro_recall'])}`, `Tumor Recall = {_fmt_pct(svm3['tumor_recall'])}`) trên tập Test `BRISC 2025 (n = 900)` chỉ sau `{svm3['train_sec']:.2f}` giây huấn luyện CPU — vượt qua `ViT Linear Probing` (`82.75%`) và `ViT Full Fine-tuning` chưa hội tụ ổn định ở Tuần 2 (`72.00%`), đồng thời vượt `ViT Linear Probing` trên `DS1` dữ liệu nhỏ (`{_fmt_pct(svm1['pooled_accuracy'])}` so với `77.47%`).",
             "2. **Giới hạn cấu trúc của `PCA + SVM / Random Forest`:** Các mô hình cổ điển chỉ dự đoán nhãn toàn ảnh (`Image-level Label`) dựa trên thống kê nén toàn cục nên đánh mất tương quan không gian tầm xa giữa các patch và **không thể sinh bản đồ chú ý hay hồi quy hộp giới hạn (`Bounding Box`)** để dẫn đường tự động cho `MedSAM` ở Nhánh 2.",
-            f"3. **Ưu thế toàn diện của `ViT-LoRA (r = 8)`:** Tinh chỉnh `< 1%` tham số trên các tầng Self-Attention giúp `ViT-LoRA` đạt **`98.11%` Accuracy, `98.10%` Macro-F1, `99.58%` Tumor Recall (`AUC = 99.94%`)** trên `BRISC 2025` và **`95.48%` Tumor Recall** trên `DS1 (5-Fold CV)`, đồng thời cung cấp trực tiếp `Hybrid Prompt` (`Box IoU = 71.90%`) cho `MedSAM-LoRA`.",
+            f"3. **Ưu thế toàn diện của `ViT-LoRA (r = 8)`:** Tinh chỉnh `< 1%` tham số trên các tầng Self-Attention giúp `ViT-LoRA` đạt **`98.11%` Accuracy, `98.08%` Macro Recall, `98.10%` Macro F1, `99.58%` Tumor Recall (`Macro ROC-AUC = 99.94%`)** trên `BRISC 2025` và **`95.48%` Tumor Recall (`Binary ROC-AUC = 95.92%`)** trên `DS1 (5-Fold CV)`, đồng thời cung cấp trực tiếp `Hybrid Prompt` (`Mean Box IoU = 71.90%` trên toàn bộ `719` ảnh u tập Test) cho `MedSAM-LoRA`.",
             "",
         ]
     )
@@ -1413,6 +1458,7 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     ds3_table: List[Dict[str, Any]] = [
         {
             "dataset": "BRISC 2025 (4-Class)",
+            "eval_task": "multiclass_4class",
             "model": f"PCA ({rf3['best_pca_components']}) + Random Forest",
             "short_name": "PCA + Random Forest",
             "family": "Classical ML",
@@ -1422,11 +1468,15 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
             "macro_precision": rf3["macro_precision"],
             "macro_recall": rf3["macro_recall"],
             "macro_f1": rf3["macro_f1"],
-            "tumor_recall": rf3["tumor_recall"],
             "macro_auc": rf3["macro_auc"],
+            "tumor_precision": rf3["tumor_precision"],
+            "tumor_recall": rf3["tumor_recall"],
+            "tumor_f1": rf3["tumor_f1"],
+            "tumor_auc": rf3["tumor_auc"],
         },
         {
             "dataset": "BRISC 2025 (4-Class)",
+            "eval_task": "multiclass_4class",
             "model": f"PCA ({svm3['best_pca_components']}) + SVM (RBF, C={svm3['best_params']['C']})",
             "short_name": "PCA + SVM (RBF)",
             "family": "Classical ML",
@@ -1436,8 +1486,11 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
             "macro_precision": svm3["macro_precision"],
             "macro_recall": svm3["macro_recall"],
             "macro_f1": svm3["macro_f1"],
-            "tumor_recall": svm3["tumor_recall"],
             "macro_auc": svm3["macro_auc"],
+            "tumor_precision": svm3["tumor_precision"],
+            "tumor_recall": svm3["tumor_recall"],
+            "tumor_f1": svm3["tumor_f1"],
+            "tumor_auc": svm3["tumor_auc"],
         },
     ]
     if "ds3_vit_linear_probe" in refs:
@@ -1445,6 +1498,7 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
         ds3_table.append(
             {
                 "dataset": "BRISC 2025 (4-Class)",
+                "eval_task": "multiclass_4class",
                 "model": "ViT Linear Probing (Tuần 2)",
                 "short_name": "ViT Linear Probe",
                 "family": "ViT Baseline",
@@ -1456,6 +1510,7 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
         ds3_table.append(
             {
                 "dataset": "BRISC 2025 (4-Class)",
+                "eval_task": "multiclass_4class",
                 "model": "ViT Full Fine-tuning (Tuần 2)",
                 "short_name": "ViT Full Fine-tune",
                 "family": "ViT Baseline",
@@ -1467,6 +1522,7 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
         ds3_table.append(
             {
                 "dataset": "BRISC 2025 (4-Class)",
+                "eval_task": "multiclass_4class",
                 "model": "ViT-LoRA (r=8, α=16 — Tuần 3)",
                 "short_name": "ViT-LoRA (r=8)",
                 "family": "PEFT Proposed",
@@ -1478,35 +1534,44 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     ds1_table: List[Dict[str, Any]] = [
         {
             "dataset": "DS1 Navoneel (5-Fold CV)",
+            "eval_task": "binary_5fold_cv",
             "model": "PCA + Random Forest (5-Fold CV)",
             "short_name": "PCA + Random Forest",
             "family": "Classical ML",
             "trainable_params": "Ensemble Trees",
             "n_oof": rf1["n_oof"],
             "accuracy": rf1["pooled_accuracy"],
-            "precision": rf1["pooled_precision"],
+            "macro_precision": rf1["pooled_macro_precision"],
+            "macro_recall": rf1["pooled_macro_recall"],
+            "macro_f1": rf1["pooled_macro_f1"],
+            "tumor_precision": rf1["pooled_precision"],
             "tumor_recall": rf1["pooled_recall"],
-            "f1": rf1["pooled_f1"],
-            "auc": rf1["pooled_auc"],
+            "tumor_f1": rf1["pooled_f1"],
+            "tumor_auc": rf1["pooled_auc"],
         },
         {
             "dataset": "DS1 Navoneel (5-Fold CV)",
+            "eval_task": "binary_5fold_cv",
             "model": "PCA + SVM (RBF, 5-Fold CV)",
             "short_name": "PCA + SVM (RBF)",
             "family": "Classical ML",
             "trainable_params": "RBF Support Vectors",
             "n_oof": svm1["n_oof"],
             "accuracy": svm1["pooled_accuracy"],
-            "precision": svm1["pooled_precision"],
+            "macro_precision": svm1["pooled_macro_precision"],
+            "macro_recall": svm1["pooled_macro_recall"],
+            "macro_f1": svm1["pooled_macro_f1"],
+            "tumor_precision": svm1["pooled_precision"],
             "tumor_recall": svm1["pooled_recall"],
-            "f1": svm1["pooled_f1"],
-            "auc": svm1["pooled_auc"],
+            "tumor_f1": svm1["pooled_f1"],
+            "tumor_auc": svm1["pooled_auc"],
         },
     ]
     if "ds1_vit_linear_probe" in refs:
         ds1_table.append(
             {
                 "dataset": "DS1 Navoneel (5-Fold CV)",
+                "eval_task": "binary_5fold_cv",
                 "model": "ViT Linear Probing (Tuần 2)",
                 "short_name": "ViT Linear Probe",
                 "family": "ViT Baseline",
@@ -1517,6 +1582,7 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
         ds1_table.append(
             {
                 "dataset": "DS1 Navoneel (5-Fold CV)",
+                "eval_task": "binary_5fold_cv",
                 "model": "ViT Full Fine-tuning (Tuần 2)",
                 "short_name": "ViT Full Fine-tune",
                 "family": "ViT Baseline",
@@ -1527,6 +1593,7 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
         ds1_table.append(
             {
                 "dataset": "DS1 Navoneel (5-Fold CV)",
+                "eval_task": "binary_5fold_cv",
                 "model": "ViT-LoRA (r=8 + Threshold Moving — Tuần 3)",
                 "short_name": "ViT-LoRA (r=8)",
                 "family": "PEFT Proposed",
@@ -1537,11 +1604,13 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     fig_ml_path = repo_root / args.fig_ml
     plot_ml_vs_vit_comparison(ds3_table, ds1_table, fig_ml_path)
 
-    # Lưu CSV & JSON đối sánh
+    # Lưu CSV & JSON đối sánh (tách bạch rõ cột Macro đa lớp và cột Nhị phân lớp Có u)
     with (out_dir / "ml_vs_vit_comparison.csv").open("w", newline="", encoding="utf-8") as fh:
         fieldnames = [
-            "dataset", "model", "family", "trainable_params", "n_eval",
-            "accuracy", "precision", "recall", "f1", "tumor_recall", "auc",
+            "dataset", "eval_task", "model", "family", "trainable_params", "n_eval",
+            "accuracy",
+            "macro_precision", "macro_recall", "macro_f1", "macro_auc_ovr",
+            "tumor_precision", "tumor_recall_sensitivity", "tumor_f1", "tumor_binary_auc",
         ]
         writer = csv.DictWriter(fh, fieldnames=fieldnames)
         writer.writeheader()
@@ -1549,32 +1618,40 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
             writer.writerow(
                 {
                     "dataset": r["dataset"],
+                    "eval_task": r["eval_task"],
                     "model": r["model"],
                     "family": r["family"],
                     "trainable_params": r["trainable_params"],
                     "n_eval": r["n_test"],
                     "accuracy": f"{r['accuracy']:.4f}",
-                    "precision": f"{r['macro_precision']:.4f}",
-                    "recall": f"{r['macro_recall']:.4f}",
-                    "f1": f"{r['macro_f1']:.4f}",
-                    "tumor_recall": f"{r['tumor_recall']:.4f}",
-                    "auc": "" if r["macro_auc"] is None else f"{r['macro_auc']:.4f}",
+                    "macro_precision": f"{r['macro_precision']:.4f}",
+                    "macro_recall": f"{r['macro_recall']:.4f}",
+                    "macro_f1": f"{r['macro_f1']:.4f}",
+                    "macro_auc_ovr": "" if r["macro_auc"] is None else f"{r['macro_auc']:.4f}",
+                    "tumor_precision": f"{r['tumor_precision']:.4f}",
+                    "tumor_recall_sensitivity": f"{r['tumor_recall']:.4f}",
+                    "tumor_f1": f"{r['tumor_f1']:.4f}",
+                    "tumor_binary_auc": "" if r["tumor_auc"] is None else f"{r['tumor_auc']:.4f}",
                 }
             )
         for r in ds1_table:
             writer.writerow(
                 {
                     "dataset": r["dataset"],
+                    "eval_task": r["eval_task"],
                     "model": r["model"],
                     "family": r["family"],
                     "trainable_params": r["trainable_params"],
                     "n_eval": r["n_oof"],
                     "accuracy": f"{r['accuracy']:.4f}",
-                    "precision": f"{r['precision']:.4f}",
-                    "recall": f"{r['tumor_recall']:.4f}",
-                    "f1": f"{r['f1']:.4f}",
-                    "tumor_recall": f"{r['tumor_recall']:.4f}",
-                    "auc": "" if r["auc"] is None else f"{r['auc']:.4f}",
+                    "macro_precision": f"{r['macro_precision']:.4f}",
+                    "macro_recall": f"{r['macro_recall']:.4f}",
+                    "macro_f1": f"{r['macro_f1']:.4f}",
+                    "macro_auc_ovr": "",
+                    "tumor_precision": f"{r['tumor_precision']:.4f}",
+                    "tumor_recall_sensitivity": f"{r['tumor_recall']:.4f}",
+                    "tumor_f1": f"{r['tumor_f1']:.4f}",
+                    "tumor_binary_auc": "" if r["tumor_auc"] is None else f"{r['tumor_auc']:.4f}",
                 }
             )
 

@@ -24,7 +24,7 @@
 ### 2.2. Kết quả trên Tập `test` BraTS2020 — Mức Ca bệnh (`n = 55` ca, suy luận chính)
 *(Cập nhật từ `comparison_week2_vs_week4.csv` sau khi hoàn tất huấn luyện GPU trên Colab)*
 
-| Phương pháp | Dice TB ± SD | IoU TB ± SD | HD95 ↓ (px @1024) | Win Rate (theo ca) |
+| Phương pháp (Oracle Box) | Mask Dice TB ± SD | Mask IoU TB ± SD | HD95 ↓ (px @1024) | Win Rate (theo ca) |
 |---|---:|---:|---:|---:|
 | **MedSAM Zero-shot (Tuần 2)** | — | — | — | — |
 | **MedSAM-LoRA (Tuần 4)** | — | — | — | — |
@@ -32,7 +32,7 @@
 
 ### 2.3. Kết quả trên Tập `test` BraTS2020 — Mức Lát cắt (`n = 3.373` lát)
 
-| Phương pháp | Dice TB ± SD | IoU TB ± SD | HD95 ↓ (px @1024) |
+| Phương pháp (Oracle Box) | Mask Dice TB ± SD | Mask IoU TB ± SD | HD95 ↓ (px @1024) |
 |---|---:|---:|---:|
 | **MedSAM Zero-shot (Tuần 2)** | — | — | — |
 | **MedSAM-LoRA (Tuần 4)** | — | — | — |

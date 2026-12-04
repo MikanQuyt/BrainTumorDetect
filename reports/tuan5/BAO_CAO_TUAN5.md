@@ -12,7 +12,7 @@ Pipeline nối tiếp hai nhánh (`BrainTumorCascadedPipeline`) tích hợp tr�
    - Cắt sát khung sọ theo 4 điểm cực trị đường bao lớn nhất (`skull_crop_box`) kèm cân bằng tương phản cục bộ `CLAHE`, lưu khung `crop_box = (x0, y0, x1, y1)` để ánh xạ ngược kết quả phân vùng về đúng hệ tọa độ ảnh MRI gốc `(H_orig, W_orig)`.
 2. **Nhánh 1 — Phân loại `ViT-LoRA` & Ngắt sớm (`Early Exit`):**
    - Chạy `ViTLoRA` ở chế độ `torch.inference_mode()` + `FP16` tính xác suất có khối u `P(Tumor)` và dự đoán phân nhóm bệnh (`No Tumor`, `Glioma`, `Meningioma`, `Pituitary`).
-   - **Ngắt sớm (`Early Exit`):** Khi `P(Tumor) < τ` (mặc định `τ = 0,35` ưu tiên `Recall > 95%`), pipeline **dừng ngay lập tức** và trả về mặt nạ rỗng mà **không gọi** Auto-Prompt Generator, `MedSAM-LoRA` hay hậu xử lý.
+   - **Ngắt sớm (`Early Exit`):** Khi `P(Tumor) < τ` (mặc định `τ = 0,35` ưu tiên độ nhạy sàng lọc khối u **`Tumor Recall > 95%`**), pipeline **dừng ngay lập tức** và trả về mặt nạ rỗng mà **không gọi** Auto-Prompt Generator, `MedSAM-LoRA` hay hậu xử lý.
    - **Tự sinh `Hybrid Prompt` khi có u:** Kết hợp hộp dự đoán từ `ViTDetBoxHead` (kèm tùy chọn `box_padding`, mặc định `0%`) với điểm cực đại dương `Peak Positive Point` (`extract_peak_points`), hoặc tự động chuyển sang Cơ chế 1 (`Attention Rollout + LayerCAM` + Lọc viền hộp sọ qua `AutoPromptGenerator`) cho mô hình không có nhánh hồi quy hộp.
 3. **Nhánh 2 — Phân vùng `MedSAM-LoRA`:**
    - Nhận ảnh `1024×1024` (chuẩn hóa min-max `[0, 1]`) cùng `Hybrid Prompt` (`Box + Peak Point`) hoặc `Box-only` để xuất bản đồ xác suất và mặt nạ nhị phân.
