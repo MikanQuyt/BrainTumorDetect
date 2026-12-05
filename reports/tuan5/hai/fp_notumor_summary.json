@@ -1,0 +1,230 @@
+[
+  {
+    "dataset": "BRISC2025_Test",
+    "n_total": 181,
+    "threshold_sweep": [
+      {
+        "dataset": "BRISC2025_Test",
+        "threshold": 0.35,
+        "n_no_tumor": 181,
+        "tn_early_exit": 178,
+        "specificity_pct": 98.34,
+        "fp_stage1_count": 3,
+        "fpr_stage1_pct": 1.66,
+        "fp_nonempty_raw": 3,
+        "fp_nonempty_post": 3,
+        "fp_raw_mean_px": 3730.0,
+        "fp_post_mean_px": 3688.3,
+        "fp_post_mean_area_pct": 1.407,
+        "mean_latency_ms": 27.81
+      },
+      {
+        "dataset": "BRISC2025_Test",
+        "threshold": 0.5,
+        "n_no_tumor": 181,
+        "tn_early_exit": 178,
+        "specificity_pct": 98.34,
+        "fp_stage1_count": 3,
+        "fpr_stage1_pct": 1.66,
+        "fp_nonempty_raw": 3,
+        "fp_nonempty_post": 3,
+        "fp_raw_mean_px": 3730.0,
+        "fp_post_mean_px": 3688.3,
+        "fp_post_mean_area_pct": 1.407,
+        "mean_latency_ms": 27.81
+      },
+      {
+        "dataset": "BRISC2025_Test",
+        "threshold": 0.65,
+        "n_no_tumor": 181,
+        "tn_early_exit": 179,
+        "specificity_pct": 98.9,
+        "fp_stage1_count": 2,
+        "fpr_stage1_pct": 1.1,
+        "fp_nonempty_raw": 2,
+        "fp_nonempty_post": 2,
+        "fp_raw_mean_px": 3749.0,
+        "fp_post_mean_px": 3694.5,
+        "fp_post_mean_area_pct": 1.409,
+        "mean_latency_ms": 25.97
+      },
+      {
+        "dataset": "BRISC2025_Test",
+        "threshold": 0.8,
+        "n_no_tumor": 181,
+        "tn_early_exit": 180,
+        "specificity_pct": 99.45,
+        "fp_stage1_count": 1,
+        "fpr_stage1_pct": 0.55,
+        "fp_nonempty_raw": 1,
+        "fp_nonempty_post": 1,
+        "fp_raw_mean_px": 5241.0,
+        "fp_post_mean_px": 5225.0,
+        "fp_post_mean_area_pct": 1.993,
+        "mean_latency_ms": 24.09
+      }
+    ],
+    "no_gate_baseline": {
+      "dataset": "BRISC2025_Test",
+      "n_tested": 50,
+      "fp_nonempty_post": 50,
+      "fpr_no_gate_pct": 100.0,
+      "raw_mean_px": 1960.9,
+      "post_mean_px": 1867.7,
+      "post_mean_area_pct": 0.935,
+      "mean_latency_ms": 388.75
+    }
+  },
+  {
+    "dataset": "Indk214_DS2_Test",
+    "n_total": 282,
+    "threshold_sweep": [
+      {
+        "dataset": "Indk214_DS2_Test",
+        "threshold": 0.35,
+        "n_no_tumor": 282,
+        "tn_early_exit": 273,
+        "specificity_pct": 96.81,
+        "fp_stage1_count": 9,
+        "fpr_stage1_pct": 3.19,
+        "fp_nonempty_raw": 9,
+        "fp_nonempty_post": 9,
+        "fp_raw_mean_px": 630.4,
+        "fp_post_mean_px": 627.7,
+        "fp_post_mean_area_pct": 0.885,
+        "mean_latency_ms": 32.1
+      },
+      {
+        "dataset": "Indk214_DS2_Test",
+        "threshold": 0.5,
+        "n_no_tumor": 282,
+        "tn_early_exit": 274,
+        "specificity_pct": 97.16,
+        "fp_stage1_count": 8,
+        "fpr_stage1_pct": 2.84,
+        "fp_nonempty_raw": 8,
+        "fp_nonempty_post": 8,
+        "fp_raw_mean_px": 692.5,
+        "fp_post_mean_px": 689.4,
+        "fp_post_mean_area_pct": 0.963,
+        "mean_latency_ms": 30.68
+      },
+      {
+        "dataset": "Indk214_DS2_Test",
+        "threshold": 0.65,
+        "n_no_tumor": 282,
+        "tn_early_exit": 274,
+        "specificity_pct": 97.16,
+        "fp_stage1_count": 8,
+        "fpr_stage1_pct": 2.84,
+        "fp_nonempty_raw": 8,
+        "fp_nonempty_post": 8,
+        "fp_raw_mean_px": 692.5,
+        "fp_post_mean_px": 689.4,
+        "fp_post_mean_area_pct": 0.963,
+        "mean_latency_ms": 30.68
+      },
+      {
+        "dataset": "Indk214_DS2_Test",
+        "threshold": 0.8,
+        "n_no_tumor": 282,
+        "tn_early_exit": 275,
+        "specificity_pct": 97.52,
+        "fp_stage1_count": 7,
+        "fpr_stage1_pct": 2.48,
+        "fp_nonempty_raw": 7,
+        "fp_nonempty_post": 7,
+        "fp_raw_mean_px": 553.1,
+        "fp_post_mean_px": 549.6,
+        "fp_post_mean_area_pct": 0.995,
+        "mean_latency_ms": 29.43
+      }
+    ],
+    "no_gate_baseline": {
+      "dataset": "Indk214_DS2_Test",
+      "n_tested": 50,
+      "fp_nonempty_post": 50,
+      "fpr_no_gate_pct": 100.0,
+      "raw_mean_px": 1193.0,
+      "post_mean_px": 1116.1,
+      "post_mean_area_pct": 1.029,
+      "mean_latency_ms": 365.84
+    }
+  },
+  {
+    "dataset": "Indk214_DS2_All",
+    "n_total": 2000,
+    "threshold_sweep": [
+      {
+        "dataset": "Indk214_DS2_All",
+        "threshold": 0.35,
+        "n_no_tumor": 2000,
+        "tn_early_exit": 1923,
+        "specificity_pct": 96.15,
+        "fp_stage1_count": 77,
+        "fpr_stage1_pct": 3.85,
+        "fp_nonempty_raw": 77,
+        "fp_nonempty_post": 77,
+        "fp_raw_mean_px": 1238.3,
+        "fp_post_mean_px": 1145.1,
+        "fp_post_mean_area_pct": 1.096,
+        "mean_latency_ms": 36.16
+      },
+      {
+        "dataset": "Indk214_DS2_All",
+        "threshold": 0.5,
+        "n_no_tumor": 2000,
+        "tn_early_exit": 1945,
+        "specificity_pct": 97.25,
+        "fp_stage1_count": 55,
+        "fpr_stage1_pct": 2.75,
+        "fp_nonempty_raw": 55,
+        "fp_nonempty_post": 55,
+        "fp_raw_mean_px": 1436.9,
+        "fp_post_mean_px": 1321.5,
+        "fp_post_mean_area_pct": 1.046,
+        "mean_latency_ms": 32.17
+      },
+      {
+        "dataset": "Indk214_DS2_All",
+        "threshold": 0.65,
+        "n_no_tumor": 2000,
+        "tn_early_exit": 1952,
+        "specificity_pct": 97.6,
+        "fp_stage1_count": 48,
+        "fpr_stage1_pct": 2.4,
+        "fp_nonempty_raw": 48,
+        "fp_nonempty_post": 48,
+        "fp_raw_mean_px": 1404.1,
+        "fp_post_mean_px": 1306.0,
+        "fp_post_mean_area_pct": 1.022,
+        "mean_latency_ms": 30.9
+      },
+      {
+        "dataset": "Indk214_DS2_All",
+        "threshold": 0.8,
+        "n_no_tumor": 2000,
+        "tn_early_exit": 1970,
+        "specificity_pct": 98.5,
+        "fp_stage1_count": 30,
+        "fpr_stage1_pct": 1.5,
+        "fp_nonempty_raw": 30,
+        "fp_nonempty_post": 30,
+        "fp_raw_mean_px": 621.7,
+        "fp_post_mean_px": 593.8,
+        "fp_post_mean_area_pct": 0.859,
+        "mean_latency_ms": 27.62
+      }
+    ],
+    "no_gate_baseline": {
+      "dataset": "Indk214_DS2_All",
+      "n_tested": 50,
+      "fp_nonempty_post": 50,
+      "fpr_no_gate_pct": 100.0,
+      "raw_mean_px": 1149.3,
+      "post_mean_px": 1117.4,
+      "post_mean_area_pct": 0.933,
+      "mean_latency_ms": 367.58
+    }
+  }
+]

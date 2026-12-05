@@ -75,13 +75,14 @@ BrainTumorDetect/
 │   ├── tuan1/                      # 17 biểu đồ/lưới ảnh tiền xử lý & EDA Tuần 1 + 9 ảnh mẫu DS3
 │   ├── tuan2/                      # 13 biểu đồ/lưới ảnh ViT Baseline, Zero-shot MedSAM & 50 ảnh SAM Everything
 │   ├── tuan3/                      # Biểu đồ ViT-LoRA & Auto-Prompt Generator (gồm thư mục con huy/)
-│   └── tuan4/                      # Biểu đồ MedSAM-LoRA Tuần 4 (gồm thư mục con hai/)
+│   ├── tuan4/                      # Biểu đồ MedSAM-LoRA Tuần 4 (gồm thư mục con hai/)
+│   └── tuan5/                      # Biểu đồ Kiểm thử End-to-End & False Positive Tuần 5 (gồm thư mục con hai/)
 ├── reports/                        # Báo cáo, Bảng số liệu (.csv, .json, .md) chia theo từng Tuần
 │   ├── tuan1/                      # build_ds1_ds2, build_ds3, build_ds4, eda_ds1_ds2, eda_ds3, eda_ds4
 │   ├── tuan2/                      # vit_baseline, brisc2025, week2 (Zero-shot SAM vs MedSAM)
 │   ├── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
 │   ├── tuan4/                      # medsam_lora_huy, medsam_lora_hai, medsam_lora_bao
-│   └── tuan5/                      # BAO_CAO_TUAN5.md (Pipeline hợp nhất 2 nhánh & tối ưu FP16 + Embedding Cache)
+│   └── tuan5/                      # BAO_CAO_TUAN5.md & hai/ (BAO_CAO_TUAN5_HAI.md + CSV/JSON)
 └── tests/                          # Bộ Unit Tests tự động (Unit Tests kiểm định toàn bộ pipeline Tuần 1–5)
 ```
 
@@ -111,6 +112,9 @@ BrainTumorDetect/
 
 ### Tuần 5 (`models/cascaded_pipeline.py` & `reports/tuan5/`) — Hợp nhất Pipeline Hai Nhánh & Tối ưu Suy luận (`FP16` + `Image Embedding Caching`)
 - **Báo cáo Kỹ thuật Tuần 5:** [reports/tuan5/BAO_CAO_TUAN5.md](reports/tuan5/BAO_CAO_TUAN5.md) — luồng hợp nhất Cắt sọ + CLAHE → `ViT-LoRA` (ngắt sớm `No Tumor`, tự sinh `Hybrid Prompt` khi có u) → `MedSAM-LoRA` → Hậu xử lý hình thái học + tối ưu `FP16` và `ImageEmbeddingCache`.
+- **Kiểm thử End-to-End BRISC 2025 & False Positive Test (DS2 + BRISC 2025) — Nguyễn Thanh Hải:**
+  - **Báo cáo đầy đủ:** [reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md](reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md)
+  - **Biểu đồ & Minh họa (`image/tuan5/hai/`):** [fig1_e2e_brisc2025_overview.png](image/tuan5/hai/fig1_e2e_brisc2025_overview.png), [fig2_e2e_per_class_metrics.png](image/tuan5/hai/fig2_e2e_per_class_metrics.png), [fig3_fp_notumor_threshold_sweep.png](image/tuan5/hai/fig3_fp_notumor_threshold_sweep.png)
 - **Notebook Colab Tuần 5:**
   - [Week5_EndToEnd_Cascaded_Pipeline_Colab.ipynb](notebooks/Week5_EndToEnd_Cascaded_Pipeline_Colab.ipynb)
   - [Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb](notebooks/Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb) (Kiểm thử End-to-End BRISC 2025 Test `n=900` & False Positive Test trên ảnh `no_tumor` của DS2 Indk214 và BRISC 2025 — Hải)
