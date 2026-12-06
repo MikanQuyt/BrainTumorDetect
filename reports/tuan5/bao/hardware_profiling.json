@@ -1,0 +1,252 @@
+{
+  "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "gpu_total_vram_mb": 8187.5,
+  "torch_version": "2.11.0+cu128",
+  "cuda_version": "12.8",
+  "fp16_vs_fp32_mean_abs_dice_diff": 0.000845,
+  "fp16_vs_fp32_max_abs_dice_diff": 0.021565,
+  "vram_reduction_pure_fp16_vs_fp32_pct": 48.56,
+  "parameter_profile": {
+    "rows": [
+      {
+        "component": "Stage 1: ViT-LoRA (r=8) + ViTDetBoxHead",
+        "total_params": 86597319,
+        "trainable_params": 798663,
+        "frozen_params": 85798656,
+        "trainable_pct": 0.9223,
+        "lora_params": 294912,
+        "task_head_params": 503751,
+        "fp32_weights_mb": 330.34,
+        "fp16_weights_mb": 165.17,
+        "adapter_ckpt_mb": 3.07
+      },
+      {
+        "component": "Stage 2: MedSAM-LoRA (r=8) + MaskDecoder",
+        "total_params": 94030384,
+        "trainable_params": 4353252,
+        "frozen_params": 89677132,
+        "trainable_pct": 4.6296,
+        "lora_params": 294912,
+        "task_head_params": 4058340,
+        "fp32_weights_mb": 358.7,
+        "fp16_weights_mb": 179.35,
+        "adapter_ckpt_mb": 16.66
+      },
+      {
+        "component": "Full End-to-End Pipeline (Unmerged)",
+        "total_params": 180627703,
+        "trainable_params": 5151915,
+        "frozen_params": 175475788,
+        "trainable_pct": 2.8522,
+        "lora_params": 589824,
+        "task_head_params": 4562091,
+        "fp32_weights_mb": 689.04,
+        "fp16_weights_mb": 344.52,
+        "adapter_ckpt_mb": 19.73
+      },
+      {
+        "component": "Full End-to-End Pipeline (Merged LoRA Inference)",
+        "total_params": 180332791,
+        "trainable_params": 0,
+        "frozen_params": 180332791,
+        "trainable_pct": 0.0,
+        "lora_params": 0,
+        "task_head_params": 4562091,
+        "fp32_weights_mb": 687.92,
+        "fp16_weights_mb": 343.96,
+        "adapter_ckpt_mb": 19.73
+      }
+    ],
+    "vit_detail": {
+      "total": 86597319,
+      "trainable": 798663,
+      "trainable_pct": 0.9222722010597117,
+      "backbone_total": 86093568,
+      "lora_params": 294912,
+      "lora_pct_of_backbone": 0.34254823774988624,
+      "head_params": 1538,
+      "box_head_params": 502213,
+      "num_lora_modules": 24
+    },
+    "medsam_detail": {
+      "total": 94030384,
+      "trainable": 4353252,
+      "trainable_pct": 4.6296226972762335,
+      "lora_params": 294912,
+      "mask_decoder_params": 4058340,
+      "image_encoder_frozen_params": 89670912
+    }
+  },
+  "modes": [
+    {
+      "mode": "1. FP32 Baseline (Tumor, Unmerged)",
+      "precision": "FP32",
+      "n_slices": 66,
+      "mean_ms": 399.177,
+      "sd_ms": 36.1,
+      "median_ms": 387.55,
+      "p95_ms": 447.979,
+      "fps": 2.51,
+      "sec_per_155_vol": 61.87,
+      "speedup_vs_fp32": 1.0,
+      "static_vram_mb": 698.18,
+      "peak_allocated_vram_mb": 3101.33,
+      "peak_reserved_vram_mb": 3508.0
+    },
+    {
+      "mode": "2. AMP FP16 (Tumor, Unmerged LoRA)",
+      "precision": "AMP FP16",
+      "n_slices": 66,
+      "mean_ms": 321.714,
+      "sd_ms": 98.007,
+      "median_ms": 280.878,
+      "p95_ms": 564.972,
+      "fps": 3.11,
+      "sec_per_155_vol": 49.87,
+      "speedup_vs_fp32": 1.24,
+      "static_vram_mb": 698.18,
+      "peak_allocated_vram_mb": 1919.34,
+      "peak_reserved_vram_mb": 2954.0
+    },
+    {
+      "mode": "3. AMP FP16 + Merged LoRA (Tumor)",
+      "precision": "AMP FP16",
+      "n_slices": 66,
+      "mean_ms": 351.376,
+      "sd_ms": 109.421,
+      "median_ms": 300.9,
+      "p95_ms": 548.767,
+      "fps": 2.85,
+      "sec_per_155_vol": 54.46,
+      "speedup_vs_fp32": 1.14,
+      "static_vram_mb": 698.18,
+      "peak_allocated_vram_mb": 1919.34,
+      "peak_reserved_vram_mb": 2954.0
+    },
+    {
+      "mode": "4. Pure FP16 Weights (.half() + Merged, Tumor)",
+      "precision": "FP16 Weights",
+      "n_slices": 66,
+      "mean_ms": 342.883,
+      "sd_ms": 113.905,
+      "median_ms": 279.389,
+      "p95_ms": 544.786,
+      "fps": 2.92,
+      "sec_per_155_vol": 53.15,
+      "speedup_vs_fp32": 1.16,
+      "static_vram_mb": 381.04,
+      "peak_allocated_vram_mb": 1595.2,
+      "peak_reserved_vram_mb": 2782.0
+    },
+    {
+      "mode": "5. FP16 Clinical Mix (Tumor + Early Exit)",
+      "precision": "AMP FP16",
+      "n_slices": 120,
+      "mean_ms": 212.53,
+      "sd_ms": 169.496,
+      "median_ms": 254.605,
+      "p95_ms": 515.845,
+      "fps": 4.71,
+      "sec_per_155_vol": 32.94,
+      "speedup_vs_fp32": 1.88,
+      "static_vram_mb": 698.18,
+      "peak_allocated_vram_mb": 1919.34,
+      "peak_reserved_vram_mb": 2954.0
+    },
+    {
+      "mode": "6. FP16 Early Exit Only (No Tumor Slice)",
+      "precision": "AMP FP16",
+      "n_slices": 53,
+      "mean_ms": 44.546,
+      "sd_ms": 23.417,
+      "median_ms": 36.883,
+      "p95_ms": 93.929,
+      "fps": 22.45,
+      "sec_per_155_vol": 6.9,
+      "speedup_vs_fp32": 8.96,
+      "static_vram_mb": 698.18,
+      "peak_allocated_vram_mb": 698.18,
+      "peak_reserved_vram_mb": 2954.0
+    },
+    {
+      "mode": "7. FP16 + Embedding Cache Hit (Re-prompt)",
+      "precision": "AMP FP16",
+      "n_slices": 40,
+      "mean_ms": 197.03,
+      "sd_ms": 108.797,
+      "median_ms": 154.203,
+      "p95_ms": 401.809,
+      "fps": 5.08,
+      "sec_per_155_vol": 30.54,
+      "speedup_vs_fp32": 2.03,
+      "static_vram_mb": 698.18,
+      "peak_allocated_vram_mb": 1919.34,
+      "peak_reserved_vram_mb": 2954.0
+    }
+  ],
+  "stage_breakdown_fp16": [
+    {
+      "stage": "preprocess",
+      "tumor_mean_ms": 2.839,
+      "tumor_median_ms": 2.29,
+      "tumor_p95_ms": 5.929,
+      "tumor_share_pct": 0.81,
+      "early_exit_mean_ms": 2.71,
+      "early_exit_share_pct": 6.08
+    },
+    {
+      "stage": "stage1_classify",
+      "tumor_mean_ms": 50.093,
+      "tumor_median_ms": 34.97,
+      "tumor_p95_ms": 111.142,
+      "tumor_share_pct": 14.26,
+      "early_exit_mean_ms": 41.33,
+      "early_exit_share_pct": 92.78
+    },
+    {
+      "stage": "prompt_gen",
+      "tumor_mean_ms": 0.36,
+      "tumor_median_ms": 0.287,
+      "tumor_p95_ms": 0.701,
+      "tumor_share_pct": 0.1,
+      "early_exit_mean_ms": 0.0,
+      "early_exit_share_pct": 0.0
+    },
+    {
+      "stage": "stage2_encode",
+      "tumor_mean_ms": 161.755,
+      "tumor_median_ms": 157.254,
+      "tumor_p95_ms": 193.274,
+      "tumor_share_pct": 46.03,
+      "early_exit_mean_ms": 0.0,
+      "early_exit_share_pct": 0.0
+    },
+    {
+      "stage": "stage2_decode",
+      "tumor_mean_ms": 23.618,
+      "tumor_median_ms": 17.73,
+      "tumor_p95_ms": 59.055,
+      "tumor_share_pct": 6.72,
+      "early_exit_mean_ms": 0.0,
+      "early_exit_share_pct": 0.0
+    },
+    {
+      "stage": "postprocess",
+      "tumor_mean_ms": 82.188,
+      "tumor_median_ms": 60.984,
+      "tumor_p95_ms": 177.393,
+      "tumor_share_pct": 23.39,
+      "early_exit_mean_ms": 0.0,
+      "early_exit_share_pct": 0.0
+    },
+    {
+      "stage": "total",
+      "tumor_mean_ms": 351.376,
+      "tumor_median_ms": 300.9,
+      "tumor_p95_ms": 548.767,
+      "tumor_share_pct": 100.0,
+      "early_exit_mean_ms": 44.546,
+      "early_exit_share_pct": 100.0
+    }
+  ]
+}

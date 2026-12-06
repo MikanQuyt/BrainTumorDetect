@@ -1,0 +1,71 @@
+{
+  "rows": [
+    {
+      "component": "Stage 1: ViT-LoRA (r=8) + ViTDetBoxHead",
+      "total_params": 86597319,
+      "trainable_params": 798663,
+      "frozen_params": 85798656,
+      "trainable_pct": 0.9223,
+      "lora_params": 294912,
+      "task_head_params": 503751,
+      "fp32_weights_mb": 330.34,
+      "fp16_weights_mb": 165.17,
+      "adapter_ckpt_mb": 3.07
+    },
+    {
+      "component": "Stage 2: MedSAM-LoRA (r=8) + MaskDecoder",
+      "total_params": 94030384,
+      "trainable_params": 4353252,
+      "frozen_params": 89677132,
+      "trainable_pct": 4.6296,
+      "lora_params": 294912,
+      "task_head_params": 4058340,
+      "fp32_weights_mb": 358.7,
+      "fp16_weights_mb": 179.35,
+      "adapter_ckpt_mb": 16.66
+    },
+    {
+      "component": "Full End-to-End Pipeline (Unmerged)",
+      "total_params": 180627703,
+      "trainable_params": 5151915,
+      "frozen_params": 175475788,
+      "trainable_pct": 2.8522,
+      "lora_params": 589824,
+      "task_head_params": 4562091,
+      "fp32_weights_mb": 689.04,
+      "fp16_weights_mb": 344.52,
+      "adapter_ckpt_mb": 19.73
+    },
+    {
+      "component": "Full End-to-End Pipeline (Merged LoRA Inference)",
+      "total_params": 180332791,
+      "trainable_params": 0,
+      "frozen_params": 180332791,
+      "trainable_pct": 0.0,
+      "lora_params": 0,
+      "task_head_params": 4562091,
+      "fp32_weights_mb": 687.92,
+      "fp16_weights_mb": 343.96,
+      "adapter_ckpt_mb": 19.73
+    }
+  ],
+  "vit_detail": {
+    "total": 86597319,
+    "trainable": 798663,
+    "trainable_pct": 0.9222722010597117,
+    "backbone_total": 86093568,
+    "lora_params": 294912,
+    "lora_pct_of_backbone": 0.34254823774988624,
+    "head_params": 1538,
+    "box_head_params": 502213,
+    "num_lora_modules": 24
+  },
+  "medsam_detail": {
+    "total": 94030384,
+    "trainable": 4353252,
+    "trainable_pct": 4.6296226972762335,
+    "lora_params": 294912,
+    "mask_decoder_params": 4058340,
+    "image_encoder_frozen_params": 89670912
+  }
+}
