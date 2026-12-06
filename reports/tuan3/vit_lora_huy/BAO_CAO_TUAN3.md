@@ -145,9 +145,8 @@ Kết quả đã hoàn tất về mặt chạy và đánh giá. **Mục tiêu Re
 
 ## 9. File bàn giao và bước tiếp theo
 
-- Code train: `engine/train_vit_lora_huy.py`; notebook: `notebooks/train.ipynb`; requirements và hướng dẫn trong `experiments/`.
+- Code train: `engine/train_vit_lora_huy.py`; notebook: [Week3_ViT-LoRA_DS12.ipynb](../../../notebooks/Week3_ViT-LoRA_DS12.ipynb); requirements: `experiments/requirements-huy-week3.txt`.
 - Checkpoint: lưu trữ nội bộ nhóm trên Google Drive (`Huy/tuan3/ds1` và `Huy/tuan3/ds2`, không đưa lên Git).
-- Notebook đã chạy: xem bản sạch output trong `notebooks/train.ipynb` (hỗ trợ Google Colab và local runtime, tự động resume checkpoint).
 - Raw CSV/JSON và môi trường nằm trong `results/` của báo cáo; biểu đồ nằm trong `image/tuan3/huy/`.
 
 Trước khi đưa vào GitHub, kiểm tra `git status` ở repo đang làm việc của Huy, lấy `dev` mới nhất và chỉ áp dụng file thuộc phần Huy. Không chép toàn bộ source snapshot đè lên repo mới của nhóm. Checkpoint và dataset giữ trên Drive/đĩa dữ liệu, không đưa vào Git.

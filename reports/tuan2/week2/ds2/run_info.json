@@ -1,6 +1,6 @@
 {
   "tag": "ds2",
-  "ann": "C:\\TTNT\\DoAn\\ds2_work\\dataset\\ds2_annotations.json",
+  "ann": "dataset/ds2_annotations.json",
   "split": "",
   "fold": null,
   "n_images": 2192,

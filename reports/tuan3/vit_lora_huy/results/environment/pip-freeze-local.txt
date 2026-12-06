@@ -71,7 +71,7 @@ notebook==7.6.5
 notebook_shim==0.2.4
 numpy==2.2.6
 opencv-python-headless==4.12.0.88
-packaging @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_packaging_1785888127/work
+packaging
 pandocfilters==1.5.1
 parso==0.8.7
 peft==0.17.1

@@ -2,7 +2,7 @@
 
 python -m engine.train_vit_lora_huy --dataset ds1 --out runs/huy_week3
 python -m engine.train_vit_lora_huy --dataset ds2 --out runs/huy_week3
-See experiments/HUONG_DAN_TUAN3_HUY.md and notebooks/train.ipynb.
+See notebooks/Week3_ViT-LoRA_DS12.ipynb.
 """
 from __future__ import annotations
 

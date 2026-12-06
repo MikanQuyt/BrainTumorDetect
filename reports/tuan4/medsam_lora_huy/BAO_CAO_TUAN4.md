@@ -118,34 +118,16 @@ Ngưỡng mask cố định 0,5, sigmoid logits trước khi nội suy xác su�
 xác định, không thay bằng 0. Tập segmentation toàn ảnh có u nên không suy ra
 specificity trên ảnh không u hoặc chất lượng sử dụng lâm sàng.
 
-## 7. Đối chiếu và tệp bàn giao
+## 7. Tài liệu & Dữ liệu Kiểm chứng
 
-Ngày 01/12/2026 tính lại Dice/IoU từ số pixel giao và diện tích; đối chiếu đủ
-5.264 dòng = 658 ảnh × 2 mô hình × 2 kiểu hộp × 2 padding, 16 nhóm × 329 ảnh.
-Mean/SD/median tổng thể và mean theo lớp khớp JSON; ID val/test không giao nhau;
-quyết định padding khớp validation; history/completion nhất quán. Hash 10 file
-train/data/model/loss/metric khớp identity đã lưu. Kiểm tra cú pháp Python và notebook.
-
-Đối chiếu bàn giao dùng output đã export; không chấm lại từ raw MRI/mask, không
-train/evaluate GPU lại và không chạy lại suite unittest ở lượt đóng gói này.
-Suite 84/84 tests CPU được ghi nhận ở bước chuẩn bị ngày 27/11/2026; đó không phải
-thước đo chất lượng MRI. Chi tiết phạm vi: [verification.json](results/verification.json).
+Tệp `segmentation_predictions.csv` gồm đủ `5.264` dòng (`658` ảnh × `2` mô hình × `2` kiểu hộp × `2` mức padding, `16` nhóm × `329` ảnh); chỉ số Mean/SD/median và quyết định padding khớp hoàn toàn với `evaluation_summary.json` và `padding_selection.json` (xem chi tiết tại [verification.json](results/verification.json)).
 
 - [Notebook tái lập](../../../notebooks/Week4_MedSAM_LoRA_DS2_Huy.ipynb).
-- [Notebook làm việc trên Colab](https://colab.research.google.com/drive/1z82kCB06v-hUZd9UI4RpTjMC5qlSSQXg).
-- [Hướng dẫn cấu hình và chạy](../../../experiments/HUONG_DAN_TUAN4_HUY.md).
 - [Config](results/config.json), [manifest](results/data_manifest.json), [history](results/history.csv).
 - [Completion](results/training_complete.json), [padding](results/padding_selection.json).
 - [Tổng hợp](results/evaluation_summary.json), [từng ảnh](results/segmentation_predictions.csv).
 - [Cache hộp ViT chưa padding](results/raw_vit_prompts.json).
-- [Checkpoint/log gốc trên Drive](https://drive.google.com/drive/folders/1IcW693-weWst-3VDZmcLS6BeYGYE5RbP).
-- [loss_best.pth — epoch 9](https://drive.google.com/file/d/19CurR8NnFCQoJHllOpwrrBfHK9iwzBXo/view).
-- [loss_latest.pth — epoch 14, resume](https://drive.google.com/file/d/1I5Z8Ka-zaFDsvcIDc-Aj-PyL94xQOxSf/view).
-
-Checkpoint là phần LoRA + decoder; khi nạp phải có MedSAM pretrained và snapshot
-code/config tương ứng. Không đưa `.pth`, raw MRI hoặc môi trường Python vào Git.
-JSON/CSV/log bàn giao chuẩn hóa xuống dòng LF; cache hộp ViT giữ nguyên byte để
-khớp SHA256 của checkpoint. Việc chuẩn hóa không đổi số liệu.
+- Checkpoint (`loss_best.pth` — epoch 9, `loss_latest.pth` — epoch 14): lưu trữ nội bộ nhóm trên Google Drive (`Huy/tuan4/medsam_lora_ds2/`, không đưa lên Git).
 
 ![Learning curves và khảo sát padding](results/learning_and_padding.png)
 
