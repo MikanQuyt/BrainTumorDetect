@@ -1,0 +1,21 @@
+{
+  "reference_freeze_commit": "3d5e241f01b2ec04cf5753cc9f765d3d15596dfe",
+  "matches_week5_held_out_predictions": true,
+  "unique_masks_with_binary_original_grid": 40,
+  "exact_duplicate_groups": 40,
+  "per_fold": {
+    "1": 8,
+    "2": 8,
+    "3": 8,
+    "4": 8,
+    "5": 8
+  },
+  "visibility_review": {
+    "approximate": 15,
+    "clearer": 25
+  },
+  "early_exit_n": 3,
+  "final_mask_zero_overlap_n": 6,
+  "zero_overlap_with_nonempty_prediction_n": 3,
+  "all_before_and_after_scores_recomputed_from_pixel_intersections": true
+}

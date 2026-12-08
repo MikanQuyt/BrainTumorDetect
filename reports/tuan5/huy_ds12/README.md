@@ -9,7 +9,7 @@ Tuần 5 dùng các checkpoint tốt nhất từ Tuần 3 và 4 để kiểm th�
 | Tập | Phạm vi | Phát hiện u | Dice / IoU sau hậu xử lý |
 |---|---|---|---|
 | **Indk214 (DS2)** | **1.361 ảnh** test đã giữ lại ở Tuần 3 gồm 1.032 ảnh classification và 329 ảnh segmentation | Recall **99,81%** (1.074/1.076), accuracy **99,63%** | **0,7681 / 0,6662** trên 329 ảnh có mask chuẩn |
-| **Navoneel (DS1)** | **253 ảnh** qua 5 fold. Mỗi ảnh chạy đúng một lần với checkpoint ngoài tập huấn luyện của ảnh đó | Recall **95,48%** (148/155), accuracy **89,72%** | Chờ mask chuẩn của bộ 40 ảnh |
+| **Navoneel (DS1)** | **253 ảnh** qua 5 fold. Mỗi ảnh chạy đúng một lần với checkpoint ngoài tập huấn luyện của ảnh đó | Recall **95,48%** (148/155), accuracy **89,72%** | **0,5918 / 0,4870** trên bộ 40 ảnh tự gán nhãn |
 
 Indk214 dùng checkpoint ViT epoch 102, ViTDet Box Head và ngưỡng có u 0,40. Accuracy bốn lớp trên 1.032 ảnh classification là 98,35% theo argmax và 98,26% khi dùng quyết định qua ngưỡng của cascade. Trên 329 ảnh có mask, Dice và IoU trước hậu xử lý lần lượt là 0,7681 và 0,6662 khi làm tròn bốn chữ số. Có 10 mask dự đoán khác rỗng nhưng không giao với mask tham chiếu. Navoneel dùng Attention Rollout + LayerCAM để sinh hộp, với ngưỡng validation `[0.40, 0.40, 0.37, 0.40, 0.40]` tương ứng 5 fold. Ngắt sớm dùng đúng các ngưỡng này trong cả phân loại lẫn phân vùng.
 
@@ -38,12 +38,19 @@ python -m engine.eval_huy_week5 --root <root> --prepared <prepared> --assets <as
 
 Thêm `--suite ds1` hoặc `--suite ds2` để chạy từng tập. Trên GPU 4 GB, có thể chạy hai lệnh riêng để giải phóng VRAM giữa các tập. Lượt kiểm tra ngắn dùng `--smoke` với một thư mục kết quả riêng. Các CSV lưu dự đoán từng ảnh. Các JSON lưu chỉ số, cấu hình và SHA-256 checkpoint. Mask PNG dự đoán được lưu cục bộ dưới `masks/raw` và `masks/final` trong thư mục đầu ra.
 
-## Chấm Dice và IoU trên 40 ảnh chuẩn Navoneel
+## Chấm Dice và IoU trên Navoneel-40
 
-Bản Navoneel gốc chỉ có nhãn có u/không u ở cấp ảnh. Để tính Dice và IoU, cần đúng 40 mask tham chiếu độc lập, cùng kích thước và tọa độ với từng ảnh gốc. Tạo CSV có cột `sample_id,mask_path` và đúng 40 dòng. Lấy nguyên `sample_id` từ `ds1_predictions.csv`. `mask_path` có thể là đường dẫn tuyệt đối hoặc tương đối với CSV. Mask nhị phân dùng 0 cho nền và 255 hoặc 1 cho u.
+Bộ Navoneel-40 gồm 40 ảnh nhãn có u tự chọn, 8 ảnh mỗi fold, với mask tham chiếu do Codex khoanh trực tiếp trên ảnh gốc. Các nhãn được rà bằng ảnh chồng đường viền và đóng băng ở commit `3d5e241` trước khi tính điểm. Bộ tham chiếu phục vụ thực nghiệm môn học và chưa được chuyên gia y khoa xác nhận. [Quy trình chọn ảnh, polygon và 40 mask](navoneel40/README.md)
+
+| Kết quả trên toàn bộ 40 ảnh | Dice trung bình | IoU trung bình |
+|---|---:|---:|
+| Trước hậu xử lý | 0,5925 | 0,4880 |
+| Sau hậu xử lý | **0,5918** | **0,4870** |
+
+Điểm lấy trung bình đều theo ảnh. Có 3 ảnh bị ngắt sớm và được tính Dice = IoU = 0. Thêm 3 ảnh có mask dự đoán khác rỗng nhưng vùng dự đoán không giao vùng tham chiếu. Cả 40 ảnh đều được giữ trong phép tính. [Kết quả từng ảnh](results/ds1_gold40_predictions.csv) · [Tổng hợp](results/ds1_gold40_summary.json) · [Đối chiếu độc lập từ pixel](results/ds1_gold40_verification.json)
 
 ```text
-python -m engine.score_huy_week5_gold --run runs/huy_week5 --manifest gold40.csv --out runs/huy_week5/gold40
+python -m engine.score_huy_week5_gold --run runs/huy_week5 --manifest reports/tuan5/huy_ds12/navoneel40/manifest.csv --out runs/huy_week5/navoneel40_scores
 ```
 
-Lệnh chấm từ mask đã lưu, gồm trung bình trên 40 ảnh và trên từng nhóm có u/không u. Ảnh có u bị ngắt sớm nhận Dice = IoU = 0. Hai mask cùng rỗng nhận Dice = IoU = 1 theo quy ước của dự án.
+Lệnh dùng mask dự đoán đã lưu từ lượt chạy end-to-end. Với bộ tham chiếu khác, truyền một manifest gồm hai cột `sample_id,mask_path` và đúng 40 ảnh trên cùng lưới pixel gốc.
