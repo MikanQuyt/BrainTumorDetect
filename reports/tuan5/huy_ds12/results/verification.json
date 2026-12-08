@@ -1,0 +1,21 @@
+{
+  "ds1": {
+    "test_coverage": 253,
+    "saved_masks_checked": 506,
+    "changed_gates_vs_week3_classification": 0,
+    "max_abs_probability_delta_vs_week3_classification": 1.2814998626708984e-06,
+    "dice_iou_recomputed_from_pixels": false
+  },
+  "ds2": {
+    "test_coverage": 1361,
+    "saved_masks_checked": 658,
+    "changed_gates_vs_week3_classification": 0,
+    "max_abs_probability_delta_vs_week3_classification": 0.0006454288959503174,
+    "dice_iou_recomputed_from_pixels": true
+  },
+  "qualitative_cases": [
+    "dataset/indk214/DATASET/Segmentation/Meningioma/enh_542.png",
+    "dataset/indk214/DATASET/Segmentation/Pituitary tumor/enh_1526.png",
+    "dataset/indk214/DATASET/Segmentation/Glioma/enh_2274.png"
+  ]
+}

@@ -133,6 +133,8 @@ class PipelineConfig:
 
     # 6. Hậu xử lý hình thái học
     postprocess: PostProcessConfig = field(default_factory=PostProcessConfig)
+    vit_interpolation: int = cv2.INTER_AREA
+    use_fp16_vit: bool = True
 
 
 @dataclass
@@ -295,7 +297,7 @@ class BrainTumorCascadedPipeline:
 
     def _to_vit_tensor(self, rgb: np.ndarray) -> torch.Tensor:
         sz = self.config.vit_image_size
-        resized = cv2.resize(rgb, (sz, sz), interpolation=cv2.INTER_AREA).astype(np.float32) / 255.0
+        resized = cv2.resize(rgb, (sz, sz), interpolation=self.config.vit_interpolation).astype(np.float32) / 255.0
         input_norm = getattr(self.vit_model, "input_norm", "imagenet")
         if input_norm == "imagenet":
             mean = np.asarray(IMAGENET_MEAN, dtype=np.float32)
@@ -399,8 +401,12 @@ class BrainTumorCascadedPipeline:
         # ---- Bước 2: Nhánh 1 (ViT-LoRA phân loại, FP16) ----
         _sync_cuda(self.device)
         t0 = time.perf_counter()
-        with torch.inference_mode(), self._autocast_ctx():
-            vit_out = self.vit_model(vit_tensor)
+        vit_autocast = self._autocast_ctx() if self.config.use_fp16_vit else nullcontext()
+        with torch.inference_mode(), vit_autocast:
+            if isinstance(self.vit_model, ViTLoRA):
+                vit_out = self.vit_model(vit_tensor, return_dict=True)
+            else:
+                vit_out = self.vit_model(vit_tensor)
         _sync_cuda(self.device)
         timings["stage1_classify"] = (time.perf_counter() - t0) * 1000.0
 
