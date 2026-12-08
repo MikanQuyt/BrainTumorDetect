@@ -1,0 +1,4046 @@
+{
+  "dataset": "navoneel/brain-mri-images-for-brain-tumor-detection",
+  "reference_kind": "exploratory visually traced single-annotator proxy",
+  "annotator": "Codex, visual polygon tracing on the original MRI slices",
+  "expert_review": false,
+  "model_predictions_viewed_for_annotation": false,
+  "selection": {
+    "seed": "huy-week5-navoneel40-v1",
+    "initial_rule": "Eight positive images per Week 3 outer-test fold, ranked by SHA-256(seed|sample_id), one per exact duplicate group.",
+    "changes": [
+      {
+        "slot": 8,
+        "removed": "dataset/navoneel/yes/Y115.JPG",
+        "added": "dataset/navoneel/yes/Y86.JPG",
+        "reason": "Uncertain distinction between an apparent collection and a traceable focal mass. The first replacement Y100.JPG was skipped because the core boundary was diffuse."
+      },
+      {
+        "slot": 11,
+        "removed": "dataset/navoneel/yes/Y49.JPG",
+        "added": "dataset/navoneel/yes/Y27.jpg",
+        "reason": "Visual near-duplicate of Y107.jpg after apparent resizing/cropping."
+      }
+    ]
+  },
+  "coordinates": "x,y as percent of original grid width-1,height-1, origin top left",
+  "images": [
+    {
+      "slot": 1,
+      "sample_id": "dataset/navoneel/yes/Y186.jpg",
+      "fold": 1,
+      "width": 355,
+      "height": 450,
+      "source_sha256": "3823fa4265917a7474cf6ee3ba3d9ca64f85034a6d9e4e732303b9c59e669608",
+      "duplicate_group": "69af22abeb395574f10aa29c9984babe9cb5a6d84cec59f4f991ceb2b411b500",
+      "boundary_visibility": "approximate",
+      "note_vi": "Ba ổ dạng vòng hoặc nốt sáng; ranh giới nhánh kéo dài của ổ lớn là ước lượng.",
+      "polygons_percent_xy": [
+        [
+          [
+            57,
+            56
+          ],
+          [
+            61,
+            55
+          ],
+          [
+            65,
+            57
+          ],
+          [
+            68,
+            59
+          ],
+          [
+            70,
+            62
+          ],
+          [
+            73,
+            64
+          ],
+          [
+            74,
+            67
+          ],
+          [
+            73,
+            69
+          ],
+          [
+            70,
+            70
+          ],
+          [
+            67,
+            69
+          ],
+          [
+            65,
+            67
+          ],
+          [
+            64,
+            64
+          ],
+          [
+            62,
+            62
+          ],
+          [
+            60,
+            60
+          ]
+        ],
+        [
+          [
+            36,
+            61
+          ],
+          [
+            39,
+            62
+          ],
+          [
+            40,
+            64
+          ],
+          [
+            39,
+            66
+          ],
+          [
+            37,
+            67
+          ],
+          [
+            34,
+            66
+          ],
+          [
+            33,
+            64
+          ],
+          [
+            34,
+            62
+          ]
+        ],
+        [
+          [
+            51,
+            62
+          ],
+          [
+            53,
+            62
+          ],
+          [
+            55,
+            63
+          ],
+          [
+            55,
+            65
+          ],
+          [
+            53,
+            66
+          ],
+          [
+            51,
+            65
+          ],
+          [
+            50,
+            64
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 2,
+      "sample_id": "dataset/navoneel/yes/Y75.JPG",
+      "fold": 1,
+      "width": 264,
+      "height": 338,
+      "source_sha256": "279ccefd120d2f247c9b63fbd78f26ded85deb90799c18de31b8938963ae5275",
+      "duplicate_group": "d0e90c40bd53fb9cc5cce4a7fbfe0de7163ec53ccff3e5afa4764a8853eb8980",
+      "boundary_visibility": "approximate",
+      "note_vi": "Khoanh khối sáng vùng giữa; vùng tín hiệu liền kề phía sau có thành phần khó phân biệt.",
+      "polygons_percent_xy": [
+        [
+          [
+            46,
+            55
+          ],
+          [
+            49,
+            54
+          ],
+          [
+            52,
+            53
+          ],
+          [
+            54,
+            54
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            57,
+            58
+          ],
+          [
+            56,
+            60
+          ],
+          [
+            56,
+            62
+          ],
+          [
+            54,
+            64
+          ],
+          [
+            52,
+            65
+          ],
+          [
+            49,
+            65
+          ],
+          [
+            47,
+            64
+          ],
+          [
+            47,
+            62
+          ],
+          [
+            46,
+            60
+          ],
+          [
+            46,
+            58
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 3,
+      "sample_id": "dataset/navoneel/yes/Y81.jpg",
+      "fold": 1,
+      "width": 216,
+      "height": 234,
+      "source_sha256": "80b55144133cf5ddf7c961b72df7ad1700bab84a1803986738d2faf8b076567a",
+      "duplicate_group": "746f4b751c5f0e8b27b3d593d5f6296edaf8c638171cb13e4433c18686b8d61c",
+      "boundary_visibility": "approximate",
+      "note_vi": "Lõi trên ảnh FLAIR có bờ ngoài ước lượng; vùng sáng lan rộng xung quanh được loại.",
+      "polygons_percent_xy": [
+        [
+          [
+            49,
+            12
+          ],
+          [
+            55,
+            12
+          ],
+          [
+            60,
+            14
+          ],
+          [
+            63,
+            17
+          ],
+          [
+            65,
+            21
+          ],
+          [
+            66,
+            25
+          ],
+          [
+            65,
+            29
+          ],
+          [
+            63,
+            33
+          ],
+          [
+            59,
+            35
+          ],
+          [
+            55,
+            36
+          ],
+          [
+            51,
+            34
+          ],
+          [
+            47,
+            31
+          ],
+          [
+            44,
+            27
+          ],
+          [
+            43,
+            23
+          ],
+          [
+            44,
+            18
+          ],
+          [
+            46,
+            14
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 4,
+      "sample_id": "dataset/navoneel/yes/Y107.jpg",
+      "fold": 1,
+      "width": 512,
+      "height": 512,
+      "source_sha256": "dcc31f03c9b97631576f94a02a9783643ab2a29e3e72956dbf308cbfa4bfaa4b",
+      "duplicate_group": "da64771f798e727ce19c9060ce665d115fc33dc3f3d6a7c2013483613ec00382",
+      "boundary_visibility": "clearer",
+      "note_vi": "Ổ tròn có viền ở vùng dưới trái ảnh; loại vùng sáng xung quanh.",
+      "polygons_percent_xy": [
+        [
+          [
+            24,
+            73
+          ],
+          [
+            27,
+            73
+          ],
+          [
+            30,
+            74
+          ],
+          [
+            32,
+            77
+          ],
+          [
+            32,
+            79
+          ],
+          [
+            31,
+            82
+          ],
+          [
+            29,
+            83
+          ],
+          [
+            26,
+            83
+          ],
+          [
+            24,
+            82
+          ],
+          [
+            22,
+            80
+          ],
+          [
+            21,
+            77
+          ],
+          [
+            22,
+            75
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 5,
+      "sample_id": "dataset/navoneel/yes/Y243.JPG",
+      "fold": 1,
+      "width": 272,
+      "height": 331,
+      "source_sha256": "2e8e5db146be404dbdc24f2737c75b5ec7fe1e6f82f86faef709c01c962b5b35",
+      "duplicate_group": "f5ca1b1cf208ff57c174bb699e9f598b38995eccbaed704653dca794ebb08e70",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối sáng lớn sát rìa trái, theo bờ phân biệt được với mô bên cạnh.",
+      "polygons_percent_xy": [
+        [
+          [
+            20,
+            23
+          ],
+          [
+            25,
+            24
+          ],
+          [
+            30,
+            25
+          ],
+          [
+            34,
+            28
+          ],
+          [
+            37,
+            32
+          ],
+          [
+            41,
+            35
+          ],
+          [
+            42,
+            39
+          ],
+          [
+            40,
+            44
+          ],
+          [
+            38,
+            47
+          ],
+          [
+            34,
+            50
+          ],
+          [
+            29,
+            53
+          ],
+          [
+            24,
+            55
+          ],
+          [
+            18,
+            55
+          ],
+          [
+            13,
+            54
+          ],
+          [
+            11,
+            52
+          ],
+          [
+            12,
+            47
+          ],
+          [
+            14,
+            42
+          ],
+          [
+            15,
+            38
+          ],
+          [
+            18,
+            34
+          ],
+          [
+            17,
+            31
+          ],
+          [
+            18,
+            27
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 6,
+      "sample_id": "dataset/navoneel/yes/Y21.jpg",
+      "fold": 1,
+      "width": 204,
+      "height": 247,
+      "source_sha256": "76b82eab2be11768b98975181244ead90052dac915181552c8ac3541ef32a6d6",
+      "duplicate_group": "a0e834648b43f59e062d9bb1004b1c010a6055c750c6532bbb6fa05ddbd803a0",
+      "boundary_visibility": "approximate",
+      "note_vi": "Vùng bất thường chính nổi bật bên phải; tín hiệu T2 làm ranh giới phía dưới kém sắc nét.",
+      "polygons_percent_xy": [
+        [
+          [
+            62,
+            29
+          ],
+          [
+            68,
+            28
+          ],
+          [
+            74,
+            29
+          ],
+          [
+            79,
+            31
+          ],
+          [
+            83,
+            35
+          ],
+          [
+            86,
+            40
+          ],
+          [
+            87,
+            45
+          ],
+          [
+            85,
+            50
+          ],
+          [
+            80,
+            52
+          ],
+          [
+            76,
+            54
+          ],
+          [
+            72,
+            57
+          ],
+          [
+            68,
+            57
+          ],
+          [
+            64,
+            55
+          ],
+          [
+            62,
+            51
+          ],
+          [
+            61,
+            46
+          ],
+          [
+            59,
+            42
+          ],
+          [
+            59,
+            36
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 7,
+      "sample_id": "dataset/navoneel/yes/Y103.jpg",
+      "fold": 1,
+      "width": 825,
+      "height": 993,
+      "source_sha256": "f010698cbecf8c8540f3e633bdac03b51f5b12bd06f1296c372fba7aa19b96c8",
+      "duplicate_group": "2a3d7a8d4f3da26ffdd4c30d73cdda2e614ebdedaf6d1502b643319415c92322",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối sáng ngoại vi bên phải; bám bờ cong phía trong.",
+      "polygons_percent_xy": [
+        [
+          [
+            81,
+            38
+          ],
+          [
+            85,
+            38
+          ],
+          [
+            87,
+            40
+          ],
+          [
+            88,
+            45
+          ],
+          [
+            89,
+            50
+          ],
+          [
+            89,
+            55
+          ],
+          [
+            88,
+            61
+          ],
+          [
+            86,
+            66
+          ],
+          [
+            84,
+            70
+          ],
+          [
+            80,
+            70
+          ],
+          [
+            76,
+            69
+          ],
+          [
+            72,
+            67
+          ],
+          [
+            69,
+            64
+          ],
+          [
+            67,
+            61
+          ],
+          [
+            65,
+            57
+          ],
+          [
+            64,
+            53
+          ],
+          [
+            65,
+            48
+          ],
+          [
+            67,
+            44
+          ],
+          [
+            71,
+            41
+          ],
+          [
+            76,
+            39
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 8,
+      "sample_id": "dataset/navoneel/yes/Y86.JPG",
+      "fold": 1,
+      "width": 272,
+      "height": 350,
+      "source_sha256": "f9588890598676c036adf1556b72399203fa6788f5d17105a05c39ccb33ccaa4",
+      "duplicate_group": "5856037ef61b6b39f6e7697ed5d8bcb98e8bcfd806beb20124fd294ac6bafde7",
+      "boundary_visibility": "clearer",
+      "note_vi": "Y86.JPG thay Y115.JPG; khoanh khối chính có bờ dạng vòng, gồm phần giữa nằm trong vòng.",
+      "polygons_percent_xy": [
+        [
+          [
+            64,
+            14
+          ],
+          [
+            68,
+            14
+          ],
+          [
+            72,
+            16
+          ],
+          [
+            74,
+            19
+          ],
+          [
+            75,
+            23
+          ],
+          [
+            76,
+            26
+          ],
+          [
+            74,
+            30
+          ],
+          [
+            72,
+            33
+          ],
+          [
+            71,
+            36
+          ],
+          [
+            68,
+            39
+          ],
+          [
+            64,
+            40
+          ],
+          [
+            60,
+            39
+          ],
+          [
+            57,
+            38
+          ],
+          [
+            54,
+            36
+          ],
+          [
+            52,
+            33
+          ],
+          [
+            52,
+            29
+          ],
+          [
+            54,
+            24
+          ],
+          [
+            57,
+            21
+          ],
+          [
+            59,
+            17
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 9,
+      "sample_id": "dataset/navoneel/yes/Y3.jpg",
+      "fold": 2,
+      "width": 456,
+      "height": 519,
+      "source_sha256": "d9f1ab1674e26c522d2a2dcf1f4f5d818584d2334bfb86bc1a942596b1f9fe4a",
+      "duplicate_group": "56415a866dd3470c842938924da526becb15ff24e36f4c2cbd1e9ad4f45fa7e0",
+      "boundary_visibility": "clearer",
+      "note_vi": "Ổ sáng nhỏ trung tâm; loại quầng tín hiệu rộng xung quanh.",
+      "polygons_percent_xy": [
+        [
+          [
+            36,
+            29
+          ],
+          [
+            38,
+            29
+          ],
+          [
+            40,
+            30
+          ],
+          [
+            41,
+            32
+          ],
+          [
+            40,
+            33
+          ],
+          [
+            38,
+            34
+          ],
+          [
+            36,
+            33
+          ],
+          [
+            35,
+            32
+          ],
+          [
+            35,
+            30
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 10,
+      "sample_id": "dataset/navoneel/yes/Y164.JPG",
+      "fold": 2,
+      "width": 264,
+      "height": 336,
+      "source_sha256": "f4a7b91418b53b363d1fa350710433962d273e06f8de4d2645133da9b22969cc",
+      "duplicate_group": "952e546c0d5978b7d85b2ed8cb54594d953004c910d5e128bbdbad770c37d1b1",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối sáng phần trên giữa ảnh và phần bờ dưới các thùy khối.",
+      "polygons_percent_xy": [
+        [
+          [
+            49,
+            11
+          ],
+          [
+            54,
+            9
+          ],
+          [
+            60,
+            9
+          ],
+          [
+            64,
+            11
+          ],
+          [
+            67,
+            14
+          ],
+          [
+            69,
+            18
+          ],
+          [
+            69,
+            22
+          ],
+          [
+            68,
+            25
+          ],
+          [
+            65,
+            28
+          ],
+          [
+            61,
+            30
+          ],
+          [
+            57,
+            31
+          ],
+          [
+            53,
+            31
+          ],
+          [
+            50,
+            30
+          ],
+          [
+            48,
+            32
+          ],
+          [
+            44,
+            30
+          ],
+          [
+            41,
+            31
+          ],
+          [
+            39,
+            29
+          ],
+          [
+            38,
+            26
+          ],
+          [
+            38,
+            22
+          ],
+          [
+            39,
+            18
+          ],
+          [
+            40,
+            15
+          ],
+          [
+            43,
+            12
+          ],
+          [
+            46,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 11,
+      "sample_id": "dataset/navoneel/yes/Y27.jpg",
+      "fold": 2,
+      "width": 630,
+      "height": 630,
+      "source_sha256": "156ecc9571f0941541c04f90c4878f09c4717c79ddcaa72bab06f5a4007a085f",
+      "duplicate_group": "ece048b2fea6b65006938fb2a3710377c7c23be9e175e20f01c6116bcc62e006",
+      "boundary_visibility": "clearer",
+      "note_vi": "Y27.jpg thay Y49.JPG do Y49 gần trùng Y107; khoanh ổ nhiều thùy và nhánh nhỏ liền kề.",
+      "polygons_percent_xy": [
+        [
+          [
+            33,
+            31
+          ],
+          [
+            35,
+            32
+          ],
+          [
+            37,
+            34
+          ],
+          [
+            37,
+            36
+          ],
+          [
+            39,
+            37
+          ],
+          [
+            39,
+            40
+          ],
+          [
+            38,
+            42
+          ],
+          [
+            40,
+            44
+          ],
+          [
+            39,
+            47
+          ],
+          [
+            37,
+            48
+          ],
+          [
+            35,
+            48
+          ],
+          [
+            33,
+            47
+          ],
+          [
+            31,
+            48
+          ],
+          [
+            29,
+            47
+          ],
+          [
+            28,
+            45
+          ],
+          [
+            28,
+            43
+          ],
+          [
+            29,
+            41
+          ],
+          [
+            31,
+            39
+          ],
+          [
+            30,
+            38
+          ],
+          [
+            28,
+            38
+          ],
+          [
+            27,
+            36
+          ],
+          [
+            28,
+            35
+          ],
+          [
+            30,
+            35
+          ],
+          [
+            31,
+            36
+          ],
+          [
+            31,
+            34
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 12,
+      "sample_id": "dataset/navoneel/yes/Y47.JPG",
+      "fold": 2,
+      "width": 320,
+      "height": 355,
+      "source_sha256": "2fcfad6defbc064bb43c799c07023851f635a4f78b7c792da1e680f78fbeaae3",
+      "duplicate_group": "a22af81acd415fec30bd4fa958bb506c8a5a4cdd725cd9e8d69ec9f8ba5c622f",
+      "boundary_visibility": "clearer",
+      "note_vi": "Ổ dạng vòng ở góc trên phải mô não; bao cả lõi tối trong viền.",
+      "polygons_percent_xy": [
+        [
+          [
+            61,
+            10
+          ],
+          [
+            65,
+            10
+          ],
+          [
+            69,
+            11
+          ],
+          [
+            73,
+            13
+          ],
+          [
+            76,
+            17
+          ],
+          [
+            78,
+            20
+          ],
+          [
+            79,
+            23
+          ],
+          [
+            77,
+            26
+          ],
+          [
+            73,
+            28
+          ],
+          [
+            69,
+            30
+          ],
+          [
+            64,
+            31
+          ],
+          [
+            60,
+            29
+          ],
+          [
+            57,
+            26
+          ],
+          [
+            55,
+            23
+          ],
+          [
+            56,
+            19
+          ],
+          [
+            57,
+            16
+          ],
+          [
+            57,
+            13
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 13,
+      "sample_id": "dataset/navoneel/yes/Y82.jpg",
+      "fold": 2,
+      "width": 226,
+      "height": 223,
+      "source_sha256": "0f86705620b9fafe086c53613c406ac0413988f49a7b9d68cdb8018f08b36532",
+      "duplicate_group": "6e416ae71915611a688e0f3d47bb7f9b06d509e54425cec343c4e34f08557dc6",
+      "boundary_visibility": "approximate",
+      "note_vi": "Tín hiệu dạng vòng và phần sáng liền kề ở dưới; tránh phần loang kéo dài lên trên.",
+      "polygons_percent_xy": [
+        [
+          [
+            58,
+            25
+          ],
+          [
+            62,
+            24
+          ],
+          [
+            66,
+            25
+          ],
+          [
+            70,
+            28
+          ],
+          [
+            74,
+            31
+          ],
+          [
+            76,
+            35
+          ],
+          [
+            76,
+            39
+          ],
+          [
+            74,
+            43
+          ],
+          [
+            71,
+            46
+          ],
+          [
+            68,
+            48
+          ],
+          [
+            66,
+            51
+          ],
+          [
+            62,
+            51
+          ],
+          [
+            59,
+            49
+          ],
+          [
+            57,
+            46
+          ],
+          [
+            54,
+            44
+          ],
+          [
+            53,
+            41
+          ],
+          [
+            54,
+            37
+          ],
+          [
+            53,
+            33
+          ],
+          [
+            55,
+            29
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 14,
+      "sample_id": "dataset/navoneel/yes/Y253.JPG",
+      "fold": 2,
+      "width": 283,
+      "height": 338,
+      "source_sha256": "b2d81d163bb6d91404fafacaf37140458467258827574449982864e387137ed8",
+      "duplicate_group": "8e8e29f1af4079b4004c68eeba8a7dfa213ec0300aa324b30cfe355e635e1ef0",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối sáng trung tâm giữa các khoang tối.",
+      "polygons_percent_xy": [
+        [
+          [
+            47,
+            34
+          ],
+          [
+            49,
+            33
+          ],
+          [
+            53,
+            33
+          ],
+          [
+            57,
+            34
+          ],
+          [
+            60,
+            36
+          ],
+          [
+            63,
+            38
+          ],
+          [
+            64,
+            42
+          ],
+          [
+            64,
+            46
+          ],
+          [
+            64,
+            49
+          ],
+          [
+            62,
+            52
+          ],
+          [
+            60,
+            54
+          ],
+          [
+            56,
+            56
+          ],
+          [
+            52,
+            57
+          ],
+          [
+            47,
+            57
+          ],
+          [
+            42,
+            56
+          ],
+          [
+            38,
+            54
+          ],
+          [
+            35,
+            51
+          ],
+          [
+            33,
+            49
+          ],
+          [
+            31,
+            46
+          ],
+          [
+            31,
+            42
+          ],
+          [
+            32,
+            39
+          ],
+          [
+            34,
+            37
+          ],
+          [
+            36,
+            35
+          ],
+          [
+            39,
+            35
+          ],
+          [
+            42,
+            36
+          ],
+          [
+            45,
+            35
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 15,
+      "sample_id": "dataset/navoneel/yes/Y42.jpg",
+      "fold": 2,
+      "width": 200,
+      "height": 210,
+      "source_sha256": "6f6eff9d836c52f13a68c0f2c3b0226fefee4f59fc75cee06ab555eb44709ad7",
+      "duplicate_group": "0b7e69d73302a4c9b56fe148acf17d4cd4d5484217b42b9f2deec590431ff2cf",
+      "boundary_visibility": "approximate",
+      "note_vi": "Vùng nhiều thùy nổi bật ở giữa phải; tách phần tín hiệu lan xuống phía dưới theo bờ quan sát được.",
+      "polygons_percent_xy": [
+        [
+          [
+            57,
+            42
+          ],
+          [
+            62,
+            40
+          ],
+          [
+            67,
+            41
+          ],
+          [
+            71,
+            41
+          ],
+          [
+            75,
+            42
+          ],
+          [
+            79,
+            44
+          ],
+          [
+            81,
+            48
+          ],
+          [
+            82,
+            51
+          ],
+          [
+            80,
+            55
+          ],
+          [
+            77,
+            58
+          ],
+          [
+            73,
+            59
+          ],
+          [
+            69,
+            58
+          ],
+          [
+            66,
+            57
+          ],
+          [
+            63,
+            58
+          ],
+          [
+            59,
+            58
+          ],
+          [
+            54,
+            57
+          ],
+          [
+            52,
+            54
+          ],
+          [
+            50,
+            50
+          ],
+          [
+            51,
+            47
+          ],
+          [
+            53,
+            44
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 16,
+      "sample_id": "dataset/navoneel/yes/Y181.jpg",
+      "fold": 2,
+      "width": 310,
+      "height": 380,
+      "source_sha256": "8c9eb9ed6af955f9032f1fe3df6acca37ecee613e4ab1bc0bf5d66e327874c3a",
+      "duplicate_group": "86b81d206fba7cfab1bba6a30bb4df65f63560913ea77d910867f3c42c40fd2a",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối dạng vòng phía trên trái, gồm phần trung tâm nằm trong vòng.",
+      "polygons_percent_xy": [
+        [
+          [
+            29,
+            14
+          ],
+          [
+            33,
+            14
+          ],
+          [
+            37,
+            15
+          ],
+          [
+            41,
+            17
+          ],
+          [
+            44,
+            20
+          ],
+          [
+            44,
+            23
+          ],
+          [
+            42,
+            28
+          ],
+          [
+            44,
+            31
+          ],
+          [
+            44,
+            35
+          ],
+          [
+            42,
+            37
+          ],
+          [
+            40,
+            39
+          ],
+          [
+            35,
+            40
+          ],
+          [
+            30,
+            39
+          ],
+          [
+            26,
+            39
+          ],
+          [
+            22,
+            38
+          ],
+          [
+            19,
+            36
+          ],
+          [
+            17,
+            33
+          ],
+          [
+            16,
+            29
+          ],
+          [
+            17,
+            25
+          ],
+          [
+            19,
+            22
+          ],
+          [
+            21,
+            19
+          ],
+          [
+            24,
+            17
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 17,
+      "sample_id": "dataset/navoneel/yes/Y66.JPG",
+      "fold": 3,
+      "width": 288,
+      "height": 340,
+      "source_sha256": "73c350c62520a00c72340d5fc95c812d25b503473674d6ecd594bbbb1cae86e2",
+      "duplicate_group": "2689d464a3af7c28bc53dd30885c628fedb7b0eb6a379efeff1bd580559bffbd",
+      "boundary_visibility": "approximate",
+      "note_vi": "Khối tròn tại vùng trên phải; quầng tăng tín hiệu bao quanh được loại theo bờ ước lượng.",
+      "polygons_percent_xy": [
+        [
+          [
+            60,
+            22
+          ],
+          [
+            64,
+            22
+          ],
+          [
+            68,
+            24
+          ],
+          [
+            71,
+            27
+          ],
+          [
+            74,
+            31
+          ],
+          [
+            74,
+            35
+          ],
+          [
+            73,
+            38
+          ],
+          [
+            72,
+            41
+          ],
+          [
+            70,
+            44
+          ],
+          [
+            66,
+            45
+          ],
+          [
+            62,
+            45
+          ],
+          [
+            58,
+            44
+          ],
+          [
+            55,
+            43
+          ],
+          [
+            52,
+            41
+          ],
+          [
+            51,
+            38
+          ],
+          [
+            52,
+            35
+          ],
+          [
+            52,
+            32
+          ],
+          [
+            54,
+            28
+          ],
+          [
+            56,
+            25
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 18,
+      "sample_id": "dataset/navoneel/yes/Y17.jpg",
+      "fold": 3,
+      "width": 289,
+      "height": 300,
+      "source_sha256": "bc6792d845a930da5325df1a274ee812e5ea5b1912587da44ae451d192a8c4fd",
+      "duplicate_group": "762e9eb3d0f60405ccb5616bd56f0c96ef41f9a9f5219683fd7fbe04d15b2fb9",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối dạng vòng nhiều thùy bên trái, giữ các vùng tối nằm trong bờ khối.",
+      "polygons_percent_xy": [
+        [
+          [
+            35,
+            30
+          ],
+          [
+            39,
+            30
+          ],
+          [
+            42,
+            31
+          ],
+          [
+            44,
+            34
+          ],
+          [
+            46,
+            37
+          ],
+          [
+            47,
+            40
+          ],
+          [
+            47,
+            44
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            46,
+            51
+          ],
+          [
+            45,
+            54
+          ],
+          [
+            44,
+            57
+          ],
+          [
+            41,
+            60
+          ],
+          [
+            38,
+            62
+          ],
+          [
+            34,
+            62
+          ],
+          [
+            31,
+            61
+          ],
+          [
+            29,
+            59
+          ],
+          [
+            29,
+            56
+          ],
+          [
+            27,
+            53
+          ],
+          [
+            26,
+            50
+          ],
+          [
+            27,
+            46
+          ],
+          [
+            26,
+            44
+          ],
+          [
+            24,
+            42
+          ],
+          [
+            24,
+            39
+          ],
+          [
+            25,
+            36
+          ],
+          [
+            27,
+            34
+          ],
+          [
+            29,
+            32
+          ],
+          [
+            32,
+            31
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 19,
+      "sample_id": "dataset/navoneel/yes/Y180.jpg",
+      "fold": 3,
+      "width": 467,
+      "height": 586,
+      "source_sha256": "b0d3c2da527816a2da94ce118bf38f837d191cf06b505b8a3ee5696c49d13cd8",
+      "duplicate_group": "39c0cd5caf3c84063ca5e6bd40649226a255c43405effc98e94ca13c7065d8aa",
+      "boundary_visibility": "clearer",
+      "note_vi": "Ba ổ phân biệt được; ổ lớn bên phải kèm hai ổ nhỏ phía trên trái.",
+      "polygons_percent_xy": [
+        [
+          [
+            61,
+            20
+          ],
+          [
+            66,
+            19
+          ],
+          [
+            71,
+            19
+          ],
+          [
+            76,
+            20
+          ],
+          [
+            81,
+            22
+          ],
+          [
+            84,
+            25
+          ],
+          [
+            85,
+            28
+          ],
+          [
+            86,
+            32
+          ],
+          [
+            89,
+            35
+          ],
+          [
+            88,
+            40
+          ],
+          [
+            87,
+            43
+          ],
+          [
+            83,
+            46
+          ],
+          [
+            79,
+            47
+          ],
+          [
+            73,
+            48
+          ],
+          [
+            68,
+            49
+          ],
+          [
+            65,
+            50
+          ],
+          [
+            63,
+            54
+          ],
+          [
+            59,
+            54
+          ],
+          [
+            55,
+            53
+          ],
+          [
+            51,
+            51
+          ],
+          [
+            48,
+            49
+          ],
+          [
+            46,
+            47
+          ],
+          [
+            44,
+            44
+          ],
+          [
+            45,
+            40
+          ],
+          [
+            47,
+            36
+          ],
+          [
+            49,
+            32
+          ],
+          [
+            51,
+            28
+          ],
+          [
+            54,
+            24
+          ],
+          [
+            57,
+            21
+          ]
+        ],
+        [
+          [
+            16,
+            21
+          ],
+          [
+            19,
+            22
+          ],
+          [
+            21,
+            24
+          ],
+          [
+            23,
+            27
+          ],
+          [
+            25,
+            30
+          ],
+          [
+            25,
+            33
+          ],
+          [
+            23,
+            36
+          ],
+          [
+            19,
+            37
+          ],
+          [
+            15,
+            37
+          ],
+          [
+            11,
+            35
+          ],
+          [
+            9,
+            32
+          ],
+          [
+            10,
+            28
+          ],
+          [
+            11,
+            25
+          ],
+          [
+            13,
+            23
+          ]
+        ],
+        [
+          [
+            35,
+            13
+          ],
+          [
+            39,
+            14
+          ],
+          [
+            42,
+            16
+          ],
+          [
+            43,
+            19
+          ],
+          [
+            42,
+            22
+          ],
+          [
+            39,
+            25
+          ],
+          [
+            35,
+            26
+          ],
+          [
+            30,
+            25
+          ],
+          [
+            27,
+            23
+          ],
+          [
+            27,
+            20
+          ],
+          [
+            29,
+            17
+          ],
+          [
+            32,
+            15
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 20,
+      "sample_id": "dataset/navoneel/yes/Y60.jpg",
+      "fold": 3,
+      "width": 197,
+      "height": 255,
+      "source_sha256": "f71bc49ecd44121e766d68994fd06e797068873777d9cf1344ad5236de98c4bf",
+      "duplicate_group": "aaf24868ad11248338003f3792e4e2a02876568ad4d8c38b6868cdec7a93c8a3",
+      "boundary_visibility": "clearer",
+      "note_vi": "Ổ sáng khu trú tại phần dưới trái gần đường giữa.",
+      "polygons_percent_xy": [
+        [
+          [
+            40,
+            68
+          ],
+          [
+            43,
+            68
+          ],
+          [
+            45,
+            69
+          ],
+          [
+            46,
+            71
+          ],
+          [
+            46,
+            74
+          ],
+          [
+            45,
+            76
+          ],
+          [
+            43,
+            77
+          ],
+          [
+            42,
+            80
+          ],
+          [
+            39,
+            81
+          ],
+          [
+            36,
+            80
+          ],
+          [
+            34,
+            78
+          ],
+          [
+            34,
+            75
+          ],
+          [
+            35,
+            73
+          ],
+          [
+            37,
+            70
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 21,
+      "sample_id": "dataset/navoneel/yes/Y85.JPG",
+      "fold": 3,
+      "width": 244,
+      "height": 308,
+      "source_sha256": "89f6df9589f65709d27d201676ac11d27e67ab4e73fbbb2afd56826efa2442c4",
+      "duplicate_group": "1c3d6d551d64d8bafc688db0b5ec238a4c9c9900925702bb07a359623cdd17b5",
+      "boundary_visibility": "clearer",
+      "note_vi": "Ổ dạng vòng rõ ở phía trên trái đường giữa.",
+      "polygons_percent_xy": [
+        [
+          [
+            42,
+            11
+          ],
+          [
+            45,
+            11
+          ],
+          [
+            48,
+            12
+          ],
+          [
+            49,
+            14
+          ],
+          [
+            50,
+            17
+          ],
+          [
+            50,
+            19
+          ],
+          [
+            48,
+            22
+          ],
+          [
+            46,
+            24
+          ],
+          [
+            43,
+            24
+          ],
+          [
+            40,
+            23
+          ],
+          [
+            38,
+            21
+          ],
+          [
+            36,
+            19
+          ],
+          [
+            35,
+            16
+          ],
+          [
+            36,
+            14
+          ],
+          [
+            39,
+            12
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 22,
+      "sample_id": "dataset/navoneel/yes/Y109.JPG",
+      "fold": 3,
+      "width": 258,
+      "height": 279,
+      "source_sha256": "0f7b997ab55aac23f85acc19a7def64bd62605c153f7b60e79f3610dc39c1a25",
+      "duplicate_group": "e845c512658867ce3efa9d1a0f30234fef705b215ded9a6717af8761a55592f8",
+      "boundary_visibility": "clearer",
+      "note_vi": "Ổ dạng vòng phía dưới trái, gồm lòng tối nằm trong vòng.",
+      "polygons_percent_xy": [
+        [
+          [
+            39,
+            54
+          ],
+          [
+            42,
+            55
+          ],
+          [
+            44,
+            57
+          ],
+          [
+            44,
+            61
+          ],
+          [
+            44,
+            66
+          ],
+          [
+            46,
+            71
+          ],
+          [
+            47,
+            76
+          ],
+          [
+            48,
+            81
+          ],
+          [
+            48,
+            83
+          ],
+          [
+            46,
+            84
+          ],
+          [
+            43,
+            82
+          ],
+          [
+            41,
+            83
+          ],
+          [
+            39,
+            86
+          ],
+          [
+            35,
+            88
+          ],
+          [
+            31,
+            88
+          ],
+          [
+            27,
+            86
+          ],
+          [
+            24,
+            83
+          ],
+          [
+            23,
+            80
+          ],
+          [
+            22,
+            76
+          ],
+          [
+            23,
+            71
+          ],
+          [
+            23,
+            68
+          ],
+          [
+            22,
+            66
+          ],
+          [
+            23,
+            63
+          ],
+          [
+            25,
+            60
+          ],
+          [
+            28,
+            58
+          ],
+          [
+            31,
+            56
+          ],
+          [
+            35,
+            55
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 23,
+      "sample_id": "dataset/navoneel/yes/Y23.JPG",
+      "fold": 3,
+      "width": 272,
+      "height": 277,
+      "source_sha256": "ad5145082de2ebd1fb18af4ea4a95afcc3c4bf3935833bffd999c9c6848748c6",
+      "duplicate_group": "1d0477990b688af540548a3a8594b4c1cf18bc568d18b7690213861dd87cdcaf",
+      "boundary_visibility": "approximate",
+      "note_vi": "Khối trung tâm của vùng tín hiệu bất thường phía dưới phải; phần loang xa bờ khó phân biệt.",
+      "polygons_percent_xy": [
+        [
+          [
+            68,
+            49
+          ],
+          [
+            72,
+            49
+          ],
+          [
+            75,
+            52
+          ],
+          [
+            77,
+            56
+          ],
+          [
+            78,
+            60
+          ],
+          [
+            77,
+            65
+          ],
+          [
+            76,
+            69
+          ],
+          [
+            73,
+            73
+          ],
+          [
+            69,
+            76
+          ],
+          [
+            65,
+            78
+          ],
+          [
+            61,
+            77
+          ],
+          [
+            58,
+            75
+          ],
+          [
+            56,
+            71
+          ],
+          [
+            54,
+            69
+          ],
+          [
+            54,
+            65
+          ],
+          [
+            52,
+            63
+          ],
+          [
+            53,
+            60
+          ],
+          [
+            56,
+            57
+          ],
+          [
+            58,
+            55
+          ],
+          [
+            62,
+            53
+          ],
+          [
+            65,
+            51
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 24,
+      "sample_id": "dataset/navoneel/yes/Y108.jpg",
+      "fold": 3,
+      "width": 1059,
+      "height": 1200,
+      "source_sha256": "a52bf95251106e5164b9ff00ac98e65cd23d6416ae2d9253976adb4469dc13d3",
+      "duplicate_group": "adb1bba8ce16bbaef7e002c4642044097700627da0f1f5ae7083127a5b6c2752",
+      "boundary_visibility": "approximate",
+      "note_vi": "Khối hỗn hợp phía dưới phải. Bờ tiếp giáp quầng tín hiệu là ước lượng trên lát duy nhất.",
+      "polygons_percent_xy": [
+        [
+          [
+            72,
+            45
+          ],
+          [
+            76,
+            45
+          ],
+          [
+            79,
+            47
+          ],
+          [
+            81,
+            50
+          ],
+          [
+            81,
+            53
+          ],
+          [
+            79,
+            56
+          ],
+          [
+            80,
+            59
+          ],
+          [
+            82,
+            62
+          ],
+          [
+            83,
+            66
+          ],
+          [
+            83,
+            70
+          ],
+          [
+            81,
+            74
+          ],
+          [
+            78,
+            77
+          ],
+          [
+            75,
+            79
+          ],
+          [
+            72,
+            79
+          ],
+          [
+            69,
+            77
+          ],
+          [
+            65,
+            75
+          ],
+          [
+            63,
+            71
+          ],
+          [
+            60,
+            67
+          ],
+          [
+            59,
+            62
+          ],
+          [
+            59,
+            58
+          ],
+          [
+            61,
+            54
+          ],
+          [
+            64,
+            50
+          ],
+          [
+            68,
+            47
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 25,
+      "sample_id": "dataset/navoneel/yes/Y188.jpg",
+      "fold": 4,
+      "width": 766,
+      "height": 879,
+      "source_sha256": "5e62f03b25850af9f451a03bdf4b9d72502a8f7936d67143fdbe14cf9fc57782",
+      "duplicate_group": "dbdb5c081d07a26a2314cd149779f757b286c031cf122252329c8db21013ea02",
+      "boundary_visibility": "clearer",
+      "note_vi": "Nốt tròn sáng nhỏ giữa hai não thất.",
+      "polygons_percent_xy": [
+        [
+          [
+            44,
+            41
+          ],
+          [
+            46,
+            41
+          ],
+          [
+            47,
+            42
+          ],
+          [
+            48,
+            43
+          ],
+          [
+            48,
+            44
+          ],
+          [
+            47,
+            45
+          ],
+          [
+            45,
+            46
+          ],
+          [
+            43,
+            45
+          ],
+          [
+            42,
+            45
+          ],
+          [
+            41.5,
+            43.5
+          ],
+          [
+            42,
+            42
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 26,
+      "sample_id": "dataset/navoneel/yes/Y159.JPG",
+      "fold": 4,
+      "width": 303,
+      "height": 354,
+      "source_sha256": "86bda4b0e76084623a2335bdc48d95e08c11c14bdca57edce333dc58f65f863a",
+      "duplicate_group": "ecef3a95a9026f1407dbdd9ef00bcff840ad5b215e0c72466751a530ac09be10",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối tròn ngoại vi bên phải; loại vùng tín hiệu lan phía dưới.",
+      "polygons_percent_xy": [
+        [
+          [
+            72,
+            24
+          ],
+          [
+            76,
+            24
+          ],
+          [
+            80,
+            24
+          ],
+          [
+            83,
+            26
+          ],
+          [
+            85,
+            30
+          ],
+          [
+            86,
+            34
+          ],
+          [
+            86,
+            37
+          ],
+          [
+            84,
+            40
+          ],
+          [
+            81,
+            43
+          ],
+          [
+            77,
+            44
+          ],
+          [
+            73,
+            44
+          ],
+          [
+            69,
+            42
+          ],
+          [
+            65,
+            40
+          ],
+          [
+            62,
+            37
+          ],
+          [
+            61,
+            34
+          ],
+          [
+            61,
+            30
+          ],
+          [
+            63,
+            28
+          ],
+          [
+            66,
+            26
+          ],
+          [
+            69,
+            25
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 27,
+      "sample_id": "dataset/navoneel/yes/Y67.JPG",
+      "fold": 4,
+      "width": 215,
+      "height": 233,
+      "source_sha256": "ff10ebea461d8636b1af24f5cf41fcbc4b5ab2c4862d742ccd8108727ddb2fa9",
+      "duplicate_group": "3da53ebb5a3bc1c8ac6f51aba5137bb35132b91edb6cb7de522fd4cc8c3097f5",
+      "boundary_visibility": "approximate",
+      "note_vi": "Ổ sáng không đều gần rìa trái; giữ phần vành và nhánh sáng liền kề.",
+      "polygons_percent_xy": [
+        [
+          [
+            25,
+            43
+          ],
+          [
+            27,
+            44
+          ],
+          [
+            27,
+            46
+          ],
+          [
+            30,
+            47
+          ],
+          [
+            34,
+            47
+          ],
+          [
+            37,
+            46
+          ],
+          [
+            39,
+            45
+          ],
+          [
+            40,
+            47
+          ],
+          [
+            39,
+            50
+          ],
+          [
+            40,
+            53
+          ],
+          [
+            38,
+            55
+          ],
+          [
+            38,
+            58
+          ],
+          [
+            38,
+            61
+          ],
+          [
+            37,
+            64
+          ],
+          [
+            35,
+            64
+          ],
+          [
+            33,
+            63
+          ],
+          [
+            33,
+            60
+          ],
+          [
+            34,
+            58
+          ],
+          [
+            34,
+            56
+          ],
+          [
+            32,
+            57
+          ],
+          [
+            28,
+            57
+          ],
+          [
+            25,
+            56
+          ],
+          [
+            24,
+            54
+          ],
+          [
+            23,
+            52
+          ],
+          [
+            21,
+            51
+          ],
+          [
+            22,
+            48
+          ],
+          [
+            23,
+            45
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 28,
+      "sample_id": "dataset/navoneel/yes/Y257.jpg",
+      "fold": 4,
+      "width": 781,
+      "height": 960,
+      "source_sha256": "bab9f575d0033ff21cd8e2f58724bf29ee99a21a5adc5bd4aaf9b7e77abda170",
+      "duplicate_group": "b7cc0594246034bee987a4d2bcc8cf9d1d1cb15fdf209bbbec96e878bcd39750",
+      "boundary_visibility": "clearer",
+      "note_vi": "Ổ tròn dạng vòng phía dưới phải; bao cả lòng tối của vòng.",
+      "polygons_percent_xy": [
+        [
+          [
+            76,
+            61
+          ],
+          [
+            80,
+            62
+          ],
+          [
+            84,
+            64
+          ],
+          [
+            87,
+            66
+          ],
+          [
+            90,
+            69
+          ],
+          [
+            92,
+            72
+          ],
+          [
+            91,
+            75
+          ],
+          [
+            89,
+            78
+          ],
+          [
+            86,
+            81
+          ],
+          [
+            82,
+            83
+          ],
+          [
+            78,
+            84
+          ],
+          [
+            74,
+            84
+          ],
+          [
+            70,
+            82
+          ],
+          [
+            67,
+            80
+          ],
+          [
+            65,
+            78
+          ],
+          [
+            65,
+            74
+          ],
+          [
+            65,
+            70
+          ],
+          [
+            66,
+            67
+          ],
+          [
+            69,
+            64
+          ],
+          [
+            72,
+            62
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 29,
+      "sample_id": "dataset/navoneel/yes/Y95.jpg",
+      "fold": 4,
+      "width": 225,
+      "height": 225,
+      "source_sha256": "2ecddc01c12b11571f9c8136e62fc0c5d592f7a76f355f51810b5bbe7a2917d1",
+      "duplicate_group": "a31d6ac397429a80ed750cdcbc734e4bd35654e9c27ecf3d8b9539e21aeb4b2f",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối dạng vòng gồ ghề gần đường giữa phía dưới; giữ phần lõi bên trong.",
+      "polygons_percent_xy": [
+        [
+          [
+            46,
+            54
+          ],
+          [
+            50,
+            54
+          ],
+          [
+            54,
+            56
+          ],
+          [
+            57,
+            58
+          ],
+          [
+            59,
+            61
+          ],
+          [
+            60,
+            64
+          ],
+          [
+            59,
+            68
+          ],
+          [
+            57,
+            71
+          ],
+          [
+            54,
+            72
+          ],
+          [
+            51,
+            71
+          ],
+          [
+            49,
+            70
+          ],
+          [
+            47,
+            72
+          ],
+          [
+            44,
+            73
+          ],
+          [
+            40,
+            73
+          ],
+          [
+            37,
+            71
+          ],
+          [
+            34,
+            69
+          ],
+          [
+            33,
+            66
+          ],
+          [
+            34,
+            62
+          ],
+          [
+            36,
+            59
+          ],
+          [
+            39,
+            57
+          ],
+          [
+            42,
+            56
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 30,
+      "sample_id": "dataset/navoneel/yes/Y154.jpg",
+      "fold": 4,
+      "width": 400,
+      "height": 431,
+      "source_sha256": "becc758666799e37b9b794ca8771c15c076cc0db5fcd5e142f51717ba19d0493",
+      "duplicate_group": "48637471c8bc7f90816fb47e18ec0b4920480655715edd8c3ba5df6ad25ea730",
+      "boundary_visibility": "clearer",
+      "note_vi": "Ổ vòng sáng sát rìa phải; loại quầng tối ngoài vòng.",
+      "polygons_percent_xy": [
+        [
+          [
+            87,
+            49
+          ],
+          [
+            91,
+            50
+          ],
+          [
+            94,
+            51
+          ],
+          [
+            95,
+            54
+          ],
+          [
+            96,
+            57
+          ],
+          [
+            94,
+            60
+          ],
+          [
+            93,
+            63
+          ],
+          [
+            91,
+            65
+          ],
+          [
+            88,
+            66
+          ],
+          [
+            85,
+            65
+          ],
+          [
+            82,
+            64
+          ],
+          [
+            80,
+            62
+          ],
+          [
+            79,
+            58
+          ],
+          [
+            79,
+            55
+          ],
+          [
+            81,
+            53
+          ],
+          [
+            84,
+            51
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 31,
+      "sample_id": "dataset/navoneel/yes/Y19.JPG",
+      "fold": 4,
+      "width": 297,
+      "height": 359,
+      "source_sha256": "6d94988b43d92df8186f935ec602155dd8e465822045371c137040c5757fef5f",
+      "duplicate_group": "bcb47ed3b23a8189e24c0a56666a111029712a6524414dc863e9e79068917190",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối khu trú bên phải, bao phần viền dưới và lòng khối.",
+      "polygons_percent_xy": [
+        [
+          [
+            68,
+            46
+          ],
+          [
+            71,
+            46
+          ],
+          [
+            74,
+            47
+          ],
+          [
+            77,
+            48
+          ],
+          [
+            79,
+            50
+          ],
+          [
+            81,
+            53
+          ],
+          [
+            81,
+            55
+          ],
+          [
+            80,
+            58
+          ],
+          [
+            77,
+            60
+          ],
+          [
+            74,
+            62
+          ],
+          [
+            70,
+            62
+          ],
+          [
+            67,
+            62
+          ],
+          [
+            64,
+            60
+          ],
+          [
+            63,
+            58
+          ],
+          [
+            62,
+            55
+          ],
+          [
+            62,
+            53
+          ],
+          [
+            64,
+            50
+          ],
+          [
+            65,
+            48
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 32,
+      "sample_id": "dataset/navoneel/yes/Y31.jpg",
+      "fold": 4,
+      "width": 250,
+      "height": 294,
+      "source_sha256": "5249365945e24fa9b0ff7ec8c972fcb248fdf6ec357e7e1d845d79dfc43c130e",
+      "duplicate_group": "6fc955db9f5c736e89e397340132778e5f101ce3f4a4d0c6710f7d481f50480d",
+      "boundary_visibility": "approximate",
+      "note_vi": "Một ổ đặc sáng và một ổ có viền mảnh nằm kế bên; bờ tiếp giáp hai ổ là ước lượng.",
+      "polygons_percent_xy": [
+        [
+          [
+            69,
+            43
+          ],
+          [
+            73,
+            43
+          ],
+          [
+            76,
+            44
+          ],
+          [
+            79,
+            45
+          ],
+          [
+            80,
+            47
+          ],
+          [
+            79,
+            49
+          ],
+          [
+            77,
+            51
+          ],
+          [
+            73,
+            52
+          ],
+          [
+            70,
+            51
+          ],
+          [
+            67,
+            50
+          ],
+          [
+            66,
+            48
+          ],
+          [
+            66,
+            46
+          ],
+          [
+            67,
+            44
+          ]
+        ],
+        [
+          [
+            80,
+            36
+          ],
+          [
+            83,
+            36
+          ],
+          [
+            86,
+            37
+          ],
+          [
+            88,
+            39
+          ],
+          [
+            87,
+            41
+          ],
+          [
+            86,
+            43
+          ],
+          [
+            84,
+            45
+          ],
+          [
+            81,
+            45
+          ],
+          [
+            79,
+            44
+          ],
+          [
+            78,
+            42
+          ],
+          [
+            78,
+            39
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 33,
+      "sample_id": "dataset/navoneel/yes/Y11.jpg",
+      "fold": 5,
+      "width": 400,
+      "height": 369,
+      "source_sha256": "58b1e2bdfe9808ed68e5ef12260dd6e76a4f9424a75ba9060cfc32ccd1de0d48",
+      "duplicate_group": "d989e1f3e012a4e94620c1512735805182ae2bcf494c968a868a9eb7f876a878",
+      "boundary_visibility": "clearer",
+      "note_vi": "Tập trung vào khối tăng sáng khu trú bên trái, giữ các thùy nhỏ dọc bờ dưới.",
+      "polygons_percent_xy": [
+        [
+          [
+            22,
+            43
+          ],
+          [
+            25,
+            44
+          ],
+          [
+            28,
+            43
+          ],
+          [
+            32,
+            43
+          ],
+          [
+            35,
+            45
+          ],
+          [
+            37,
+            47
+          ],
+          [
+            39,
+            51
+          ],
+          [
+            40,
+            54
+          ],
+          [
+            41,
+            56
+          ],
+          [
+            40,
+            58
+          ],
+          [
+            37,
+            60
+          ],
+          [
+            34,
+            62
+          ],
+          [
+            31,
+            61
+          ],
+          [
+            29,
+            62
+          ],
+          [
+            26,
+            61
+          ],
+          [
+            23,
+            60
+          ],
+          [
+            21,
+            60
+          ],
+          [
+            19,
+            58
+          ],
+          [
+            20,
+            56
+          ],
+          [
+            21,
+            54
+          ],
+          [
+            20,
+            52
+          ],
+          [
+            19,
+            50
+          ],
+          [
+            18,
+            48
+          ],
+          [
+            19,
+            46
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 34,
+      "sample_id": "dataset/navoneel/yes/Y246.JPG",
+      "fold": 5,
+      "width": 294,
+      "height": 355,
+      "source_sha256": "cc6d23e897ded38ec2fc7e6893da1c2e2bb83ef97006ad3cc17c5da6de9edf9b",
+      "duplicate_group": "094f48f0cf0e1e7de332a6058a11b891fcdb7dd88f9070ea82e2cee6f6fd295f",
+      "boundary_visibility": "approximate",
+      "note_vi": "Tổn thương lớn tăng tín hiệu lan tỏa bên phải, gán theo bờ nhìn thấy trên lát này.",
+      "polygons_percent_xy": [
+        [
+          [
+            59,
+            14
+          ],
+          [
+            63,
+            14
+          ],
+          [
+            67,
+            16
+          ],
+          [
+            71,
+            18
+          ],
+          [
+            73,
+            21
+          ],
+          [
+            74,
+            24
+          ],
+          [
+            73,
+            27
+          ],
+          [
+            75,
+            29
+          ],
+          [
+            78,
+            32
+          ],
+          [
+            79,
+            35
+          ],
+          [
+            80,
+            38
+          ],
+          [
+            81,
+            42
+          ],
+          [
+            80,
+            46
+          ],
+          [
+            82,
+            49
+          ],
+          [
+            79,
+            52
+          ],
+          [
+            75,
+            54
+          ],
+          [
+            72,
+            56
+          ],
+          [
+            67,
+            58
+          ],
+          [
+            62,
+            58
+          ],
+          [
+            57,
+            57
+          ],
+          [
+            52,
+            55
+          ],
+          [
+            49,
+            53
+          ],
+          [
+            46,
+            50
+          ],
+          [
+            44,
+            46
+          ],
+          [
+            43,
+            42
+          ],
+          [
+            41,
+            39
+          ],
+          [
+            41,
+            36
+          ],
+          [
+            43,
+            32
+          ],
+          [
+            44,
+            28
+          ],
+          [
+            46,
+            24
+          ],
+          [
+            49,
+            21
+          ],
+          [
+            53,
+            18
+          ],
+          [
+            56,
+            17
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 35,
+      "sample_id": "dataset/navoneel/yes/Y104.jpg",
+      "fold": 5,
+      "width": 700,
+      "height": 890,
+      "source_sha256": "ae6296325b0ca772eceef61bb217df54df4d8c060e9f14575b38530c62856e5d",
+      "duplicate_group": "85e89392210bb97151c2f58d5d78d7c949625fcb63f46aa263344ed9ad95526f",
+      "boundary_visibility": "clearer",
+      "note_vi": "Một khối liên tục gồm phần đặc sáng và thành nang tối phía trên bên phải.",
+      "polygons_percent_xy": [
+        [
+          [
+            75,
+            30
+          ],
+          [
+            79,
+            31
+          ],
+          [
+            82,
+            33
+          ],
+          [
+            85,
+            36
+          ],
+          [
+            87,
+            40
+          ],
+          [
+            89,
+            45
+          ],
+          [
+            88,
+            50
+          ],
+          [
+            85,
+            54
+          ],
+          [
+            82,
+            57
+          ],
+          [
+            77,
+            59
+          ],
+          [
+            74,
+            61
+          ],
+          [
+            74,
+            65
+          ],
+          [
+            76,
+            68
+          ],
+          [
+            75,
+            71
+          ],
+          [
+            71,
+            73
+          ],
+          [
+            67,
+            74
+          ],
+          [
+            61,
+            74
+          ],
+          [
+            55,
+            73
+          ],
+          [
+            50,
+            71
+          ],
+          [
+            47,
+            69
+          ],
+          [
+            45,
+            66
+          ],
+          [
+            45,
+            63
+          ],
+          [
+            46,
+            60
+          ],
+          [
+            48,
+            57
+          ],
+          [
+            50,
+            54
+          ],
+          [
+            52,
+            50
+          ],
+          [
+            53,
+            46
+          ],
+          [
+            56,
+            42
+          ],
+          [
+            60,
+            39
+          ],
+          [
+            64,
+            37
+          ],
+          [
+            68,
+            35
+          ],
+          [
+            71,
+            32
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 36,
+      "sample_id": "dataset/navoneel/yes/Y35.jpg",
+      "fold": 5,
+      "width": 450,
+      "height": 446,
+      "source_sha256": "8982b5de68ff551f18bb85b0738a740636257d4b2975e7fd8148dbee681d8f4b",
+      "duplicate_group": "747106016a38013c4bced1545c63cf94df45016ebfb6fd85c6c330ff29148b5f",
+      "boundary_visibility": "approximate",
+      "note_vi": "Ổ tăng tín hiệu chính gần đường giữa, bờ phía trên mờ.",
+      "polygons_percent_xy": [
+        [
+          [
+            43,
+            29
+          ],
+          [
+            45,
+            31
+          ],
+          [
+            48,
+            33
+          ],
+          [
+            50,
+            37
+          ],
+          [
+            51,
+            41
+          ],
+          [
+            50,
+            45
+          ],
+          [
+            48,
+            48
+          ],
+          [
+            46,
+            50
+          ],
+          [
+            42,
+            51
+          ],
+          [
+            39,
+            49
+          ],
+          [
+            37,
+            47
+          ],
+          [
+            37,
+            44
+          ],
+          [
+            37,
+            40
+          ],
+          [
+            38,
+            37
+          ],
+          [
+            40,
+            34
+          ],
+          [
+            41,
+            31
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 37,
+      "sample_id": "dataset/navoneel/yes/Y22.jpg",
+      "fold": 5,
+      "width": 294,
+      "height": 380,
+      "source_sha256": "abaeb9ec135197574411b2e0f7c4f25c0877ad45464759c7bc6e434d650c60a8",
+      "duplicate_group": "19b0da1d67981ee93bd8d98aaa243f38f4b2e3906ff150525a7d426d707f0132",
+      "boundary_visibility": "approximate",
+      "note_vi": "Lõi tròn phần trên trái; loại vùng sáng lan rộng về phía dưới.",
+      "polygons_percent_xy": [
+        [
+          [
+            27,
+            14
+          ],
+          [
+            32,
+            14
+          ],
+          [
+            36,
+            16
+          ],
+          [
+            40,
+            19
+          ],
+          [
+            43,
+            23
+          ],
+          [
+            43,
+            27
+          ],
+          [
+            42,
+            31
+          ],
+          [
+            40,
+            35
+          ],
+          [
+            35,
+            37
+          ],
+          [
+            30,
+            37
+          ],
+          [
+            25,
+            36
+          ],
+          [
+            21,
+            34
+          ],
+          [
+            17,
+            32
+          ],
+          [
+            15,
+            29
+          ],
+          [
+            16,
+            25
+          ],
+          [
+            18,
+            21
+          ],
+          [
+            21,
+            18
+          ],
+          [
+            24,
+            16
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 38,
+      "sample_id": "dataset/navoneel/yes/Y50.JPG",
+      "fold": 5,
+      "width": 315,
+      "height": 350,
+      "source_sha256": "ae84bfb73e4381d409e3d298980d9758420f9f3b71810d292552aaf2235eaddd",
+      "duplicate_group": "6d8afb5df67e6bab7a2dcece6c76189aeebf1f36df96d07e0c9832323fb4f2e2",
+      "boundary_visibility": "approximate",
+      "note_vi": "Ổ tăng tín hiệu bên phải với bờ lõm phía dưới; ranh giới trên FLAIR được ước lượng.",
+      "polygons_percent_xy": [
+        [
+          [
+            64,
+            45
+          ],
+          [
+            66,
+            44
+          ],
+          [
+            68,
+            45
+          ],
+          [
+            69,
+            48
+          ],
+          [
+            73,
+            48
+          ],
+          [
+            77,
+            47
+          ],
+          [
+            79,
+            44
+          ],
+          [
+            81,
+            42
+          ],
+          [
+            83,
+            44
+          ],
+          [
+            84,
+            48
+          ],
+          [
+            85,
+            52
+          ],
+          [
+            85,
+            56
+          ],
+          [
+            83,
+            58
+          ],
+          [
+            79,
+            59
+          ],
+          [
+            75,
+            60
+          ],
+          [
+            73,
+            58
+          ],
+          [
+            72,
+            57
+          ],
+          [
+            70,
+            59
+          ],
+          [
+            67,
+            60
+          ],
+          [
+            64,
+            61
+          ],
+          [
+            61,
+            59
+          ],
+          [
+            60,
+            55
+          ],
+          [
+            60,
+            51
+          ],
+          [
+            61,
+            48
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 39,
+      "sample_id": "dataset/navoneel/yes/Y169.jpg",
+      "fold": 5,
+      "width": 254,
+      "height": 325,
+      "source_sha256": "88c7273fc317954e0a250da9c9a2688d8e949ade73dbbb77e19bcadc1b145dc3",
+      "duplicate_group": "f020a240c61c518fb311c45ffafdfd7e59a800648dda168ef574f15142b7324d",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối tăng sáng phía trên phải, bao cả vùng tối ở giữa.",
+      "polygons_percent_xy": [
+        [
+          [
+            52,
+            8
+          ],
+          [
+            55,
+            7
+          ],
+          [
+            59,
+            8
+          ],
+          [
+            64,
+            10
+          ],
+          [
+            68,
+            13
+          ],
+          [
+            71,
+            17
+          ],
+          [
+            72,
+            22
+          ],
+          [
+            71,
+            26
+          ],
+          [
+            68,
+            30
+          ],
+          [
+            66,
+            34
+          ],
+          [
+            62,
+            37
+          ],
+          [
+            57,
+            39
+          ],
+          [
+            52,
+            39
+          ],
+          [
+            47,
+            36
+          ],
+          [
+            44,
+            33
+          ],
+          [
+            41,
+            29
+          ],
+          [
+            40,
+            25
+          ],
+          [
+            42,
+            22
+          ],
+          [
+            44,
+            18
+          ],
+          [
+            46,
+            14
+          ],
+          [
+            49,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "slot": 40,
+      "sample_id": "dataset/navoneel/yes/Y249.JPG",
+      "fold": 5,
+      "width": 260,
+      "height": 331,
+      "source_sha256": "b26bd519d43545c036300b2ccf97ad573a0d34da937b70b0e115a50b09730b52",
+      "duplicate_group": "55146f563a5d8c6c7f2ceb1e9c89b0c6d6c74a9bf2526a7202c6091056bcf9e0",
+      "boundary_visibility": "clearer",
+      "note_vi": "Khối sáng phần dưới phải ở hố sau.",
+      "polygons_percent_xy": [
+        [
+          [
+            68,
+            66
+          ],
+          [
+            72,
+            66
+          ],
+          [
+            76,
+            67
+          ],
+          [
+            80,
+            68
+          ],
+          [
+            83,
+            71
+          ],
+          [
+            84,
+            74
+          ],
+          [
+            82,
+            77
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            78,
+            83
+          ],
+          [
+            74,
+            83
+          ],
+          [
+            70,
+            82
+          ],
+          [
+            67,
+            81
+          ],
+          [
+            65,
+            79
+          ],
+          [
+            63,
+            76
+          ],
+          [
+            63,
+            73
+          ],
+          [
+            64,
+            70
+          ],
+          [
+            66,
+            68
+          ]
+        ]
+      ]
+    }
+  ]
+}
