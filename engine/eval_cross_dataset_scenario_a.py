@@ -1,4 +1,4 @@
-"""Kiểm thử Chéo Liên bộ Dữ liệu (Kịch bản A): Train (DS2 + DS3) → Zero-shot Test DS1.
+"""Kiểm thử Chéo Liên bộ Dữ liệu: Train (DS2 + DS3) → Zero-shot Test DS1.
 
 Quy ước chống rò rỉ dữ liệu nghiêm ngặt:
 - Hỗ trợ tự động nạp danh sách loại trừ `scenario_a_dedup_audit.json` (ảnh trùng pixel SHA-256 / dHash giữa
