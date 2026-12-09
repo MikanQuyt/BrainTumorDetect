@@ -1,0 +1,310 @@
+{
+  "detection_all": {
+    "n": 1361,
+    "tp": 1074,
+    "tn": 282,
+    "fp": 3,
+    "fn": 2,
+    "accuracy": 0.9963262307127112,
+    "recall": 0.9981412639405205,
+    "specificity": 0.9894736842105263,
+    "precision": 0.9972144846796658,
+    "f1": 0.997677659080353,
+    "roc_auc": 0.9988945411856779,
+    "early_exit": 284,
+    "n_final_nonempty": 1077,
+    "n_negative_final_nonempty": 3
+  },
+  "detection_classification": {
+    "n": 1032,
+    "tp": 745,
+    "tn": 282,
+    "fp": 3,
+    "fn": 2,
+    "accuracy": 0.9951550387596899,
+    "recall": 0.9973226238286479,
+    "specificity": 0.9894736842105263,
+    "precision": 0.9959893048128342,
+    "f1": 0.9966555183946488,
+    "roc_auc": 0.998407665750722,
+    "early_exit": 284,
+    "n_final_nonempty": 748,
+    "n_negative_final_nonempty": 3
+  },
+  "classification_argmax": {
+    "n": 1032,
+    "accuracy": 0.9835271317829457,
+    "precision": 0.9831523304833101,
+    "recall": 0.9829202188230397,
+    "f1": 0.9829977602465187,
+    "auc": 0.9977372060753245,
+    "average": "macro",
+    "auc_classes_missing": [],
+    "per_class": {
+      "no_tumor": {
+        "precision": 0.9929824561403509,
+        "recall": 0.9929824561403509,
+        "f1": 0.9929824561403509,
+        "support": 285
+      },
+      "glioma": {
+        "precision": 0.9795918367346939,
+        "recall": 0.9876543209876543,
+        "f1": 0.9836065573770492,
+        "support": 243
+      },
+      "meningioma": {
+        "precision": 0.9789029535864979,
+        "recall": 0.9586776859504132,
+        "f1": 0.9686847599164927,
+        "support": 242
+      },
+      "pituitary": {
+        "precision": 0.9811320754716981,
+        "recall": 0.9923664122137404,
+        "f1": 0.9867172675521821,
+        "support": 262
+      }
+    },
+    "confusion_matrix": [
+      [
+        283,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        240,
+        3,
+        0
+      ],
+      [
+        2,
+        5,
+        232,
+        3
+      ],
+      [
+        0,
+        0,
+        2,
+        260
+      ]
+    ],
+    "class_names": [
+      "no_tumor",
+      "glioma",
+      "meningioma",
+      "pituitary"
+    ]
+  },
+  "classification_cascade_accuracy": 0.9825581395348837,
+  "classification_cascade_confusion": [
+    [
+      282,
+      0,
+      1,
+      2
+    ],
+    [
+      0,
+      240,
+      3,
+      0
+    ],
+    [
+      2,
+      5,
+      232,
+      3
+    ],
+    [
+      0,
+      0,
+      2,
+      260
+    ]
+  ],
+  "segmentation": {
+    "n": 329,
+    "early_exit": 0,
+    "n_final_empty": 0,
+    "dice_raw": {
+      "mean": 0.768076766681526,
+      "median": 0.8519156263452432,
+      "sd": 0.2271748900475455
+    },
+    "iou_raw": {
+      "mean": 0.666219328580842,
+      "median": 0.7420322459692539,
+      "sd": 0.236883629922491
+    },
+    "dice_final": {
+      "mean": 0.768095340344975,
+      "median": 0.8516886930983847,
+      "sd": 0.22715362397422775
+    },
+    "iou_final": {
+      "mean": 0.6662407330017074,
+      "median": 0.7416879795396419,
+      "sd": 0.23688628654198057
+    },
+    "box_iou": {
+      "mean": 0.6468003477603671,
+      "median": 0.7120587799232165,
+      "sd": 0.2207802914303916
+    }
+  },
+  "segmentation_by_class": {
+    "glioma": {
+      "n": 83,
+      "early_exit": 0,
+      "n_final_empty": 0,
+      "dice_raw": {
+        "mean": 0.7070897918749579,
+        "median": 0.8544523376837931,
+        "sd": 0.2892953630550228
+      },
+      "iou_raw": {
+        "mean": 0.6105990995517473,
+        "median": 0.7458898182867032,
+        "sd": 0.29230669693121714
+      },
+      "dice_final": {
+        "mean": 0.7070657493912326,
+        "median": 0.8544683662793899,
+        "sd": 0.28927360125882445
+      },
+      "iou_final": {
+        "mean": 0.6105629418058534,
+        "median": 0.7459142472601423,
+        "sd": 0.29230162015989164
+      },
+      "box_iou": {
+        "mean": 0.6076604435995191,
+        "median": 0.7208447697246511,
+        "sd": 0.2674731775301088
+      }
+    },
+    "meningioma": {
+      "n": 107,
+      "early_exit": 0,
+      "n_final_empty": 0,
+      "dice_raw": {
+        "mean": 0.7301659290243493,
+        "median": 0.8014601978332548,
+        "sd": 0.23819347274646835
+      },
+      "iou_raw": {
+        "mean": 0.618196083912291,
+        "median": 0.6686971900176852,
+        "sd": 0.23704390769315292
+      },
+      "dice_final": {
+        "mean": 0.7302392959021518,
+        "median": 0.8016489988221437,
+        "sd": 0.23816169795951045
+      },
+      "iou_final": {
+        "mean": 0.6182844273033941,
+        "median": 0.6689600943581678,
+        "sd": 0.2370485813315534
+      },
+      "box_iou": {
+        "mean": 0.6116412557718994,
+        "median": 0.6685300685677656,
+        "sd": 0.22392523433186814
+      }
+    },
+    "pituitary": {
+      "n": 139,
+      "early_exit": 0,
+      "n_final_empty": 0,
+      "dice_raw": {
+        "mean": 0.8336766122805408,
+        "median": 0.8761329305135952,
+        "sd": 0.14719966037092952
+      },
+      "iou_raw": {
+        "mean": 0.7363989414509844,
+        "median": 0.7795698924731183,
+        "sd": 0.17558896413982117
+      },
+      "dice_final": {
+        "mean": 0.8336784540467211,
+        "median": 0.8761329305135952,
+        "sd": 0.14719438094198692
+      },
+      "iou_final": {
+        "mean": 0.7364031889655592,
+        "median": 0.7795698924731183,
+        "sd": 0.17560777614654874
+      },
+      "box_iou": {
+        "mean": 0.6972365699770321,
+        "median": 0.7384957995724569,
+        "sd": 0.17431979141005374
+      }
+    }
+  },
+  "protocol": {
+    "config": {
+      "use_skull_crop": true,
+      "use_clahe": true,
+      "skull_thresh": 45,
+      "skull_iterations": 2,
+      "skull_min_area_frac": 0.2,
+      "clahe_clip_limit": 2.0,
+      "clahe_tile_grid": [
+        8,
+        8
+      ],
+      "vit_image_size": 224,
+      "sam_image_size": 1024,
+      "no_tumor_class": 0,
+      "class_names": [
+        "No Tumor",
+        "Glioma",
+        "Meningioma",
+        "Pituitary"
+      ],
+      "auto_prompt_mode": "box_head",
+      "prompt_mode": "box",
+      "box_padding": 0.0,
+      "use_negative_point": false,
+      "mask_threshold": 0.5,
+      "use_fp16": true,
+      "enable_embedding_cache": false,
+      "cache_max_size": 64,
+      "cache_on_cpu": false,
+      "merge_lora_weights": false,
+      "postprocess": {
+        "enabled": true,
+        "opening_kernel": 5,
+        "closing_kernel": 5,
+        "fill_holes": true,
+        "min_area_px": 32,
+        "keep_largest_only": true,
+        "min_component_ratio": 0.15
+      },
+      "vit_interpolation": 1,
+      "use_fp16_vit": false
+    },
+    "vit_folds": [
+      {
+        "fold": 1,
+        "epoch": 102,
+        "sha256": "aa0ee4438f41325c51059b2e40cccef9b16076d4f15a16c1bd0ba73e4e8d3f8f",
+        "validation_threshold": 0.4
+      }
+    ],
+    "medsam_epoch": 9,
+    "medsam_adapter_sha256": "650d07684d3e18a052549e68f9737e549286156c6f7490e628fdc23cb0776ac7",
+    "medsam_base_sha256": "34b34b78c1d18cb8c6bf84cf9c00e135d6d6c965699f3c0e31ef1bc9dcb5be74",
+    "split_manifest_sha256": "8094449133cd200b9b19b6b8a77584d023b5b40b38fc7fb8b2ddffa631833e2a",
+    "device": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "torch_version": "2.6.0+cu126",
+    "opencv_version": "4.12.0"
+  }
+}
