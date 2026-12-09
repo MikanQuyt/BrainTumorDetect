@@ -1,6 +1,5 @@
 {
   "coordinator": "Huỳnh Nguyễn Nhân Quyết",
-  "plan_scope": "Kế hoạch rút gọn Tuần 4-8 (Kịch bản 5 người; bỏ TTA, bỏ Boundary Uncertainty Map, bỏ Kịch bản chéo B)",
   "dataset_splits_audit": {
     "ds1_navoneel": {
       "status": "PASS",

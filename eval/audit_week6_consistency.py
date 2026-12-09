@@ -1,7 +1,4 @@
-"""Kiểm toán tính nhất quán toàn bộ số liệu thực nghiệm Tuần 1–5 & kiểm tra trùng lặp liên miền (Tuần 6).
-
-Phụ trách: Huỳnh Nguyễn Nhân Quyết (Điều phối kiểm thử chéo & kiểm tra tính nhất quán — Kế hoạch rút gọn Tuần 6).
-Lưu ý phạm vi: Bỏ TTA, bỏ Boundary Uncertainty Map và bỏ Kịch bản chéo B theo Kế hoạch rút gọn Tuần 4–8.
+"""Kiểm toán tính nhất quán số liệu thực nghiệm & kiểm tra trùng lặp ảnh liên bộ dữ liệu.
 
 Kịch bản thực hiện 4 kiểm định độc lập từ dữ liệu gốc:
 1. Kiểm toán toàn vẹn chia tập (`Train / Val / Test`) & không rò rỉ bệnh nhân trên 4 bộ dữ liệu (`DS1–DS4`).
@@ -327,7 +324,7 @@ def audit_recalculations(repo_root: Path) -> Tuple[List[Dict[str, Any]], List[Di
 
 
 def build_master_tables(repo_root: Path) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    """Tổng hợp bảng Master xuyên suốt Tuần 2–5 và bảng nguồn cho đối sánh 3 phương pháp của Bảo."""
+    """Tổng hợp bảng Master toàn hệ thống và bảng đối sánh 3 phương pháp (SAM gốc, MedSAM, ViTSAM + LoRA)."""
     # Đọc trực tiếp từ các tệp JSON/CSV đã kiểm toán
     w2_seg = _read_csv_rows(repo_root / "reports/tuan2/week2/summary_table.csv")
     w2_brisc = _read_json(repo_root / "reports/tuan2/brisc2025/segmentation/medsam_oracle_box_metrics.json")
@@ -457,7 +454,7 @@ def build_master_tables(repo_root: Path) -> Tuple[List[Dict[str, Any]], List[Dic
         },
     ]
 
-    # 2. Bảng nguồn cho Đối sánh 3 Phương pháp (SAM gốc vs MedSAM vs ViTSAM + LoRA) — phục vụ Bảo Tuần 6
+    # 2. Bảng đối sánh 3 phương pháp (SAM gốc vs MedSAM vs ViTSAM + LoRA)
     three_methods: List[Dict[str, Any]] = [
         # DS2
         {"dataset": "DS2: indk214", "method": "1. SAM gốc (Zero-shot Oracle Box)", "eval_n": "2.192 (val/all)", "mask_dice_pct": round(_w2_val("ds2", "SAM", "DICE") * 100, 2), "mask_iou_pct": round(_w2_val("ds2", "SAM", "IOU") * 100, 2), "hd95_px": None, "auto_prompt": "No (Oracle)"},
@@ -643,7 +640,6 @@ def run_consistency_audit(
 
     summary = {
         "coordinator": "Huỳnh Nguyễn Nhân Quyết",
-        "plan_scope": "Kế hoạch rút gọn Tuần 4-8 (Kịch bản 5 người; bỏ TTA, bỏ Boundary Uncertainty Map, bỏ Kịch bản chéo B)",
         "dataset_splits_audit": splits_audit,
         "cross_dataset_scenario_a_overlap": {
             k: v for k, v in cross_overlap.items() if k not in ("recommended_exclude_from_scenario_a_train",)

@@ -37,5 +37,5 @@
     "TINY_TUMOR_LOW_DICE": 20
   },
   "total_top_indexed_cases": 48,
-  "future_work_note": "Bilateral Symmetry Filtering được đề xuất như hướng phát triển (không kiểm chứng theo Kế hoạch rút gọn Tuần 4-8)."
+  "future_work_note": "Bilateral Symmetry Filtering là hướng phát triển đề xuất nhằm lọc điểm nóng đối xứng giả tại vùng não thất và mạch máu."
 }

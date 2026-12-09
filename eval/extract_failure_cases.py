@@ -1,13 +1,10 @@
-"""Trích xuất & phân loại tự động các Ca lỗi (Failure Cases) trên cả 4 bộ dữ liệu MRI từ log Tuần 5.
+"""Trích xuất & phân loại tự động các Ca lỗi (Failure Cases) trên cả 4 bộ dữ liệu MRI.
 
-Hỗ trợ trực tiếp giai đoạn Phân tích Ca lỗi Tuần 6 (Nguyễn Thanh Hải) và điều phối số liệu (Huỳnh Nguyễn Nhân Quyết).
 Phân loại lỗi thành 4 nhóm lâm sàng/kỹ thuật chính:
   1. `FN_MISSED_TUMOR`: Nhánh 1 ngắt sớm nhầm ảnh có khối u (âm tính giả).
   2. `FP_FALSE_ALARM`: Nhánh 1 báo u nhầm trên ảnh não lành `no_tumor` (dương tính giả).
   3. `TINY_TUMOR_LOW_DICE`: Khối u kích thước siêu nhỏ (`< 1.5%` diện tích ảnh hoặc `< 1.500 px`) có `Mask Dice < 0.65`.
   4. `LOCALIZATION_OR_BOUNDARY_ERROR`: Phát hiện đúng nhưng lệch hộp (`Box IoU < 0.50`) hoặc sai số biên lớn (`Mask Dice < 0.65` / `HD95 > 40px`).
-
-Lưu ý phạm vi theo Kế hoạch rút gọn: chỉ nêu `Bilateral Symmetry Filtering` như hướng phát triển (không kiểm chứng).
 """
 
 from __future__ import annotations
@@ -358,7 +355,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         "dataset_failure_stats": res["dataset_failure_stats"],
         "top_index_category_counts": res["top_index_category_counts"],
         "total_top_indexed_cases": len(top_rows),
-        "future_work_note": "Bilateral Symmetry Filtering được đề xuất như hướng phát triển (không kiểm chứng theo Kế hoạch rút gọn Tuần 4-8).",
+        "future_work_note": "Bilateral Symmetry Filtering là hướng phát triển đề xuất nhằm lọc điểm nóng đối xứng giả tại vùng não thất và mạch máu.",
     }
     (out_dir / "failure_cases_summary.json").write_text(
         json.dumps(summary_save, indent=2, ensure_ascii=False), encoding="utf-8"

@@ -2,9 +2,8 @@
 
 **Thành viên phụ trách:** Huỳnh Nguyễn Nhân Quyết  
 **Nhánh làm việc:** `HNNQuyet_tuan6` (phân nhánh từ `dev`)  
-**Phạm vi thực hiện (theo Kế hoạch rút gọn Tuần 4–8 — Kịch bản 5 người):**
-- Điều phối kiểm thử chéo **Kịch bản A** (*Train `DS2 + DS3` → Zero-shot Test `DS1 Navoneel 253 ảnh`*) và kiểm toán tính nhất quán toàn bộ số liệu thực nghiệm Tuần 1–5 trên 4 bộ dữ liệu MRI.
-- *Đã loại bỏ theo kế hoạch rút gọn:* **TTA**, **Boundary Uncertainty Map**, **Kịch bản chéo B**; chỉ nêu **Bilateral Symmetry Filtering** như hướng phát triển.
+**Nội dung thực hiện:**
+- Điều phối kiểm thử chéo **Kịch bản A** (*Train `DS2 + DS3` → Zero-shot Test `DS1 Navoneel 253 ảnh`*), kiểm toán tính nhất quán toàn bộ số liệu thực nghiệm trên 4 bộ dữ liệu MRI và trích xuất danh mục ca lỗi.
 
 ---
 
@@ -37,7 +36,7 @@ Quét trực tiếp toàn bộ **`15.468` ảnh MRI** (`253` ảnh DS1 + `9.215`
 2. **`DS3 BRISC 2025` Tuần 3 (`98,11%` Accuracy) vs. Tuần 5 (`98,00%` Accuracy):** Chênh đúng `1 / 900` ảnh giữa lớp `Glioma` và `Meningioma` do suy luận `FP16` ở Tuần 5 so với `FP32` ở Tuần 3; chỉ số **sàng lọc nhị phân `Tumor Recall = 99,58%` (`716/719`) và `Specificity = 98,34%` (`178/181`) khớp tuyệt đối 100%**.
 3. **`DS4 BraTS2020` (`Tumor Recall = 94,40%` ở mức lát cắt `n = 6.175`):** `189` lát `FN` chủ yếu rơi vào các lát cắt cực biên đỉnh/đáy khối u có diện tích siêu nhỏ (`< 1,5%` diện tích lát cắt); ở **mức bệnh nhân (`Case-level`)**, hệ thống phát hiện đúng **`55 / 55` ca (`100%`)** và đạt `Case Mask Dice = 84,16%` (TP) / `79,80%` (All Tumor).
 
-### 2.3. Bảng Nguồn Sự thật (Master Source-of-Truth) phục vụ Đối sánh 3 Phương pháp (Tuần 6 — Lâm Gia Bảo)
+### 2.3. Bảng Nguồn Sự thật (Master Source-of-Truth) — Đối sánh 3 Phương pháp
 Trích từ [master_3methods_baseline_table.csv](master_3methods_baseline_table.csv) và trực quan hóa tại [fig1_master_progression_week2_to_week5.png](../../image/tuan6/fig1_master_progression_week2_to_week5.png):
 
 | Bộ Dữ liệu | Phương pháp | Tập đánh giá (`n`) | Mask Dice (%) | Mask IoU (%) | HD95 ↓ (`px`) | Cơ chế Prompt |
@@ -61,11 +60,11 @@ Trích từ [master_3methods_baseline_table.csv](master_3methods_baseline_table.
 
 ## 3. Điều phối Kiểm thử Chéo Kịch bản A & Trích xuất Ca Lỗi 4 Bộ Dữ liệu
 
-### 3.1. Công cụ Kiểm thử Chéo Kịch bản A (bàn giao cho Thái Văn Huy)
+### 3.1. Công cụ Kiểm thử Chéo Kịch bản A
 - **Script chuẩn hóa:** [eval_cross_dataset_scenario_a.py](../../engine/eval_cross_dataset_scenario_a.py) — hỗ trợ cả chế độ huấn luyện gộp chống rò rỉ (`--train-combined` trên `DS2 + DS3`, tự loại `1` ảnh cận trùng với `DS1`) lẫn đánh giá trực tiếp checkpoint có sẵn (`--vit-ckpt`), xuất `Confusion Matrix`, đường cong `ROC-AUC`, đường cong `Precision-Recall (PR-AUC)` và CSV từng mẫu trên toàn bộ `253` ảnh `DS1`.
 - **Notebook Google Colab sẵn sàng chạy GPU:** [Week6_CrossDataset_ScenarioA_Colab.ipynb](../../notebooks/Week6_CrossDataset_ScenarioA_Colab.ipynb).
 
-### 3.2. Phân tích Định lượng & Trích xuất Ca Lỗi trên 4 Bộ Dữ liệu (bàn giao cho Nguyễn Thanh Hải)
+### 3.2. Phân tích Định lượng & Trích xuất Ca Lỗi trên 4 Bộ Dữ liệu
 Chạy [extract_failure_cases.py](../../eval/extract_failure_cases.py) trực tiếp trên toàn bộ log `per_sample` Tuần 5 thu được [failure_cases_summary.json](failure_cases_summary.json), [failure_cases_top_index.csv](failure_cases_top_index.csv) (`48` ca lỗi nặng nhất chia đều 4 bộ dữ liệu) và biểu đồ [fig2_cross_dataset_failure_overview.png](../../image/tuan6/fig2_cross_dataset_failure_overview.png):
 
 | Bộ Dữ liệu | Tổng mẫu kiểm thử | Mẫu phân vùng | Bỏ sót u (`FN`) | Báo giả (`FP`) | Phân vùng khó (`Mask Dice < 65%`) | Điểm nổi bật từ phân tích tự động |
@@ -75,7 +74,7 @@ Chạy [extract_failure_cases.py](../../eval/extract_failure_cases.py) trực ti
 | **`DS3: BRISC 2025`** | `900` | `719` | `3` (`0,3%`) | `3` (`0,3%`) | `103` (`14,3%`) | Tập trung chủ yếu ở nhóm `Glioma` biên mờ thâm nhiễm; tương quan `Box IoU ↔ Mask Dice` đạt **`r = 0,86`** |
 | **`DS4: BraTS2020`** | `6.175` | `3.373` | `189` (`3,1%`) | `82` (`1,3%`) | `297` (`8,8%`) | `413` lát FN/Dice thấp liên quan lát cắt siêu nhỏ đỉnh/đáy khối u; tương quan `Box IoU ↔ Mask Dice` đạt **`r = 0,76`** |
 
-- **Hướng phát triển đề xuất (theo Kế hoạch rút gọn — chỉ đề xuất, không kiểm chứng):** Áp dụng **Bilateral Symmetry Filtering** (so sánh đối xứng hai bán cầu não trái – phải để loại điểm nóng đối xứng giả tại não thất bên/mạch máu sọ) giúp giảm các ca `FP` và sai lệch hộp ở vùng sát não thất.
+- **Hướng phát triển đề xuất:** Áp dụng **Bilateral Symmetry Filtering** (so sánh đối xứng hai bán cầu não trái – phải để loại điểm nóng đối xứng giả tại não thất bên/mạch máu sọ) giúp giảm các ca `FP` và sai lệch hộp ở vùng sát não thất.
 
 ![Phân tích ca lỗi 4 bộ dữ liệu](../../image/tuan6/fig2_cross_dataset_failure_overview.png)
 
