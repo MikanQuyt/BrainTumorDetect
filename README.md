@@ -23,6 +23,7 @@ BrainTumorDetect/
 │   ├── eda_ds3.py                  # Phân tích thống kê khám phá (EDA) cho DS3
 │   ├── eda_brats.py                # Phân tích thống kê khám phá (EDA) cho DS4
 │   ├── transforms.py               # Phép biến đổi đồng bộ Ảnh - Mask - Box
+│   ├── rasterize_huy_navoneel40.py # [Tuần 5] Chuyển 40 polygon tham chiếu Navoneel-40 sang mask PNG (Huy)
 │   └── unified_dataset.py          # UnifiedBrainMRIDataset cung cấp đồng thời image_224, image_1024, mask_1024, box_1024
 ├── dataset/                        # Metadata chuẩn hóa (.json) của 4 bộ dữ liệu
 │   ├── ds1_annotations.json
@@ -50,7 +51,10 @@ BrainTumorDetect/
 │   ├── train_medsam_lora_huy.py    # Pipeline MedSAM-LoRA trên DS2 (indk214) & khảo sát Box Padding 0% vs 8% (Huy)
 │   ├── train_medsam_lora_bao.py    # Pipeline MedSAM-LoRA trên BraTS2020 & đối sánh Dice/HD95 theo ca với Zero-shot Tuần 2 (Bảo)
 │   ├── infer_pipeline.py           # [Tuần 5] CLI suy luận End-to-End & Benchmark FP32 vs FP16 vs Early Exit vs Image Embedding Cache
-│   └── eval_week5_hai.py           # [Tuần 5] Kiểm thử End-to-End BRISC 2025 Test (900) & False Positive Test ảnh no_tumor DS2 + BRISC 2025 (Hải)
+│   ├── eval_huy_week5.py           # [Tuần 5] Kiểm thử End-to-End trên DS1 (Navoneel, 253 ảnh) & DS2 (indk214, 1.361 ảnh) (Huy)
+│   ├── score_huy_week5_gold.py     # [Tuần 5] Chấm Mask Dice / Mask IoU trên 40 ảnh chuẩn Navoneel-40 (Huy)
+│   ├── eval_week5_hai.py           # [Tuần 5] Kiểm thử End-to-End BRISC 2025 Test (900) & False Positive Test ảnh no_tumor DS2 + BRISC 2025 (Hải)
+│   └── eval_week5_bao.py           # [Tuần 5] Kiểm thử End-to-End BraTS2020 Test (6.175 lát / 55 ca) & Hardware Profiling FP16 (Bảo)
 ├── notebooks/                      # Notebook Google Colab sạch output, sẵn sàng chạy GPU
 │   ├── Week3_ViT-LoRA_DS12.ipynb                     # [Tuần 3] DS1 (5-Fold CV) & DS2 + Threshold Moving + Localization (Huy)
 │   ├── Week3_ViT_LoRA_BRISC2025_Ablation_Colab.ipynb # [Tuần 3] BRISC 2025 Binary/Multiclass + Ablation r ∈ {4,8,16,32} vs Full FT (Hải)
@@ -60,7 +64,8 @@ BrainTumorDetect/
 │   ├── Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb   # [Tuần 4] BRISC 2025 theo nhóm bệnh (Glioma/Meningioma/Pituitary) & Ablation Box vs Hybrid (Hải)
 │   ├── Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb   # [Tuần 4] BraTS2020 MedSAM-LoRA & đối sánh Dice/HD95 với Zero-shot Tuần 2 (Bảo)
 │   ├── Week5_EndToEnd_Cascaded_Pipeline_Colab.ipynb  # [Tuần 5] Pipeline hợp nhất 2 nhánh End-to-End, FP16, Image Embedding Caching & Hậu xử lý
-│   └── Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb # [Tuần 5] Kiểm thử End-to-End BRISC 2025 Test (900) & False Positive Test ảnh no_tumor (Hải)
+│   ├── Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb # [Tuần 5] Kiểm thử End-to-End BRISC 2025 Test (900) & False Positive Test ảnh no_tumor (Hải)
+│   └── Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb   # [Tuần 5] Kiểm thử End-to-End BraTS2020 Test (6.175 lát) & FP16 Hardware Profiling (Bảo)
 ├── eval/                           # Kịch bản Đánh giá & Kiểm định Thống kê Zero-shot SAM vs MedSAM (Tuần 2)
 │   ├── zeroshot_oracle_eval.py
 │   ├── make_ds2_val_split.py
@@ -76,14 +81,14 @@ BrainTumorDetect/
 │   ├── tuan1/                      # 18 biểu đồ/lưới ảnh tiền xử lý, EDA & học không giám sát (PCA/t-SNE/K-Means) + 9 ảnh mẫu DS3
 │   ├── tuan2/                      # 14 biểu đồ/lưới ảnh ML cổ điển (PCA+SVM/RF), ViT Baseline, Zero-shot MedSAM & 50 ảnh SAM Everything
 │   ├── tuan3/                      # Biểu đồ ViT-LoRA & Auto-Prompt Generator (gồm thư mục con huy/)
-│   ├── tuan4/                      # Biểu đồ MedSAM-LoRA Tuần 4 (gồm thư mục con hai/)
-│   └── tuan5/                      # Biểu đồ Kiểm thử End-to-End & False Positive Tuần 5 (gồm thư mục con hai/)
+│   ├── tuan4/                      # Biểu đồ MedSAM-LoRA Tuần 4 (hai/, bao/)
+│   └── tuan5/                      # Biểu đồ Kiểm thử End-to-End, False Positive & FP16 Profiling Tuần 5 (huy/, hai/, bao/)
 ├── reports/                        # Báo cáo, Bảng số liệu (.csv, .json, .md) chia theo từng Tuần
 │   ├── tuan1/                      # build_ds1_ds2, build_ds3, build_ds4, eda_ds1_ds2, eda_ds3, eda_ds4
 │   ├── tuan2/                      # vit_baseline, brisc2025, week2 (Zero-shot SAM vs MedSAM), unsupervised_ml_baselines
 │   ├── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
 │   ├── tuan4/                      # medsam_lora_huy, medsam_lora_hai, medsam_lora_bao
-│   └── tuan5/                      # BAO_CAO_TUAN5.md & hai/ (BAO_CAO_TUAN5_HAI.md + CSV/JSON)
+│   └── tuan5/                      # BAO_CAO_TUAN5.md, huy_ds12/ (+ navoneel40/), hai/, bao/
 └── tests/                          # Bộ Unit Tests tự động (Unit Tests kiểm định toàn bộ pipeline Tuần 1–5)
 ```
 
@@ -111,16 +116,13 @@ BrainTumorDetect/
 ### Tuần 4 (`reports/tuan4/` & `image/tuan4/`) — Tinh chỉnh `MedSAM-LoRA (r = 8)` trên DS2, DS3 & DS4
 - **DS2 (`indk214`) — Thái Văn Huy:** Báo cáo [reports/tuan4/medsam_lora_huy/BAO_CAO_TUAN4.md](reports/tuan4/medsam_lora_huy/BAO_CAO_TUAN4.md), biểu đồ [learning_and_padding.png](reports/tuan4/medsam_lora_huy/results/learning_and_padding.png) & notebook [Week4_MedSAM_LoRA_DS2_Huy.ipynb](notebooks/Week4_MedSAM_LoRA_DS2_Huy.ipynb) (khảo sát Box Padding `0%` vs `8%`).
 - **DS3 (`BRISC 2025`) — Nguyễn Thanh Hải:** Báo cáo [reports/tuan4/medsam_lora_hai/BAO_CAO_TUAN4.md](reports/tuan4/medsam_lora_hai/BAO_CAO_TUAN4.md), notebook [Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb](notebooks/Week4_MedSAM_LoRA_BRISC2025_Hai_Colab.ipynb) và các biểu đồ [fig1_medsam_lora_training_curves.png](image/tuan4/hai/fig1_medsam_lora_training_curves.png), [fig2_per_class_tumor_comparison.png](image/tuan4/hai/fig2_per_class_tumor_comparison.png), [fig3_prompt_ablation_box_vs_hybrid.png](image/tuan4/hai/fig3_prompt_ablation_box_vs_hybrid.png), [fig4_qualitative_box_vs_hybrid_grid.png](image/tuan4/hai/fig4_qualitative_box_vs_hybrid_grid.png).
-- **DS4 (`BraTS2020`) — Lâm Gia Bảo:** Báo cáo [reports/tuan4/medsam_lora_bao/BAO_CAO_TUAN4.md](reports/tuan4/medsam_lora_bao/BAO_CAO_TUAN4.md) & notebook [Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb](notebooks/Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb) (đối sánh Dice & HD95 theo ca bệnh với Zero-shot Tuần 2).
+- **DS4 (`BraTS2020`) — Lâm Gia Bảo:** Báo cáo [reports/tuan4/medsam_lora_bao/BAO_CAO_TUAN4.md](reports/tuan4/medsam_lora_bao/BAO_CAO_TUAN4.md) (`Case Mask Dice = 89,46%` vs `76,64%`, thắng `55/55` ca; `HD95 = 21,28 px` vs `39,99 px`), notebook [Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb](notebooks/Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb) và biểu đồ [training_curves.png](image/tuan4/bao/training_curves.png), [week4_dice_hd95_comparison.png](image/tuan4/bao/week4_dice_hd95_comparison.png), [week4_qualitative_brats_grid.png](image/tuan4/bao/week4_qualitative_brats_grid.png).
 
-### Tuần 5 (`models/cascaded_pipeline.py` & `reports/tuan5/`) — Hợp nhất Pipeline Hai Nhánh & Tối ưu Suy luận (`FP16` + `Image Embedding Caching`)
-- **Báo cáo Kỹ thuật Tuần 5:** [reports/tuan5/BAO_CAO_TUAN5.md](reports/tuan5/BAO_CAO_TUAN5.md) — luồng hợp nhất Cắt sọ + CLAHE → `ViT-LoRA` (ngắt sớm `No Tumor`, tự sinh `Hybrid Prompt` khi có u) → `MedSAM-LoRA` → Hậu xử lý hình thái học + tối ưu `FP16` và `ImageEmbeddingCache`.
-- **Kiểm thử End-to-End BRISC 2025 & False Positive Test (DS2 + BRISC 2025) — Nguyễn Thanh Hải:**
-  - **Báo cáo đầy đủ:** [reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md](reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md)
-  - **Biểu đồ & Minh họa (`image/tuan5/hai/`):** [fig1_e2e_brisc2025_overview.png](image/tuan5/hai/fig1_e2e_brisc2025_overview.png), [fig2_e2e_per_class_metrics.png](image/tuan5/hai/fig2_e2e_per_class_metrics.png), [fig3_fp_notumor_threshold_sweep.png](image/tuan5/hai/fig3_fp_notumor_threshold_sweep.png)
-- **Notebook Colab Tuần 5:**
-  - [Week5_EndToEnd_Cascaded_Pipeline_Colab.ipynb](notebooks/Week5_EndToEnd_Cascaded_Pipeline_Colab.ipynb)
-  - [Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb](notebooks/Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb) (Kiểm thử End-to-End BRISC 2025 Test `n=900` & False Positive Test trên ảnh `no_tumor` của DS2 Indk214 và BRISC 2025 — Hải)
+### Tuần 5 (`models/cascaded_pipeline.py` & `reports/tuan5/`) — Hợp nhất Pipeline Hai Nhánh, Kiểm thử End-to-End, False Positive & FP16 Profiling
+- **Kiến trúc Pipeline Hợp nhất — Huỳnh Nguyễn Nhân Quyết:** Báo cáo [reports/tuan5/BAO_CAO_TUAN5.md](reports/tuan5/BAO_CAO_TUAN5.md) & notebook [Week5_EndToEnd_Cascaded_Pipeline_Colab.ipynb](notebooks/Week5_EndToEnd_Cascaded_Pipeline_Colab.ipynb) — luồng hợp nhất Cắt sọ + CLAHE → `ViT-LoRA` (ngắt sớm `No Tumor`, tự sinh `Hybrid/Box Prompt` khi có u) → `MedSAM-LoRA` → Hậu xử lý hình thái học + tối ưu `FP16` và `ImageEmbeddingCache`.
+- **End-to-End `DS1 (Navoneel)` & `DS2 (indk214)` + `Navoneel-40` — Thái Văn Huy:** Báo cáo [reports/tuan5/huy_ds12/README.md](reports/tuan5/huy_ds12/README.md) (`DS2`: `Tumor Recall = 99,81%`, `End-to-End Mask Dice = 76,81%`; `DS1`: `Tumor Recall = 95,48%`, `Navoneel-40 Mask Dice = 59,18%`) & biểu đồ [tong_hop.png](image/tuan5/huy/tong_hop.png), [vi_du_indk214.png](image/tuan5/huy/vi_du_indk214.png).
+- **End-to-End `DS3 (BRISC 2025)` & False Positive Test (`DS2 + BRISC 2025`) — Nguyễn Thanh Hải:** Báo cáo [reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md](reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md) (`End-to-End Mask Dice = 83,86%`, `Tumor Recall = 99,58%`; `Specificity no_tumor = 98,34%` trên BRISC và `96,81%` trên DS2 Test), notebook [Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb](notebooks/Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb) và biểu đồ [fig1_e2e_brisc2025_overview.png](image/tuan5/hai/fig1_e2e_brisc2025_overview.png), [fig2_e2e_per_class_metrics.png](image/tuan5/hai/fig2_e2e_per_class_metrics.png), [fig3_fp_notumor_threshold_sweep.png](image/tuan5/hai/fig3_fp_notumor_threshold_sweep.png).
+- **End-to-End `DS4 (BraTS2020)` & FP16 Hardware Profiling — Lâm Gia Bảo:** Báo cáo [reports/tuan5/bao/BAO_CAO_TUAN5_BAO.md](reports/tuan5/bao/BAO_CAO_TUAN5_BAO.md) (`Case Mask Dice = 84,16%` TP / `79,80%` All Tumor; `Pure FP16` giảm `48,56%` Peak VRAM còn `1.595 MB`, `Clinical Mix = 212,53 ms/lát`), notebook [Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb](notebooks/Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb) và biểu đồ [fig1_e2e_brats2020_overview.png](image/tuan5/bao/fig1_e2e_brats2020_overview.png), [fig2_fp16_hardware_profiling.png](image/tuan5/bao/fig2_fp16_hardware_profiling.png), [fig3_threshold_tradeoff_curve.png](image/tuan5/bao/fig3_threshold_tradeoff_curve.png), [fig4_e2e_qualitative_grid.png](image/tuan5/bao/fig4_e2e_qualitative_grid.png).
 
 ---
 
@@ -178,4 +180,12 @@ python -m engine.eval_week5_hai \
     --medsam-lora-ckpt /content/drive/MyDrive/BrainTumorDetect_Week4_Hai/medsam_lora_brisc2025_r8_box/best_medsam_lora.pt \
     --fp-ds2-all \
     --out /content/drive/MyDrive/BrainTumorDetect_Week5_Hai
+
+# 9. Kiểm thử End-to-End BraTS2020 Test (6.175 lát / 55 ca) & Hardware Profiling FP16 — Tuần 5 (Bảo)
+python -m engine.eval_week5_bao \
+    --ann dataset/brats2020_annotations.json \
+    --vit-ckpt /content/drive/MyDrive/BrainTumorDetect/week3_brats/best_vit_lora.pt \
+    --medsam-ckpt /content/BrainTumorDetect/checkpoints/medsam_vit_b.pth \
+    --medsam-lora-ckpt /content/drive/MyDrive/BrainTumorDetect/week4_medsam_lora_brats/best_medsam_lora.pt \
+    --out /content/drive/MyDrive/BrainTumorDetect/week5_brats_profiling
 ```
