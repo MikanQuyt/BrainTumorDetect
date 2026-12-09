@@ -1,0 +1,476 @@
+{
+  "coordinator": "Huỳnh Nguyễn Nhân Quyết",
+  "plan_scope": "Kế hoạch rút gọn Tuần 4-8 (Kịch bản 5 người; bỏ TTA, bỏ Boundary Uncertainty Map, bỏ Kịch bản chéo B)",
+  "dataset_splits_audit": {
+    "ds1_navoneel": {
+      "status": "PASS",
+      "total_records": 253,
+      "split_counts": {
+        "test": 52,
+        "train": 158,
+        "val": 43
+      },
+      "cross_split_path_overlap": 0,
+      "group_field": null,
+      "cross_split_group_overlap": 0
+    },
+    "ds2_indk214": {
+      "status": "PASS",
+      "total_records": 9215,
+      "split_counts": {
+        "test": 1358,
+        "train": 6464,
+        "val": 1393
+      },
+      "cross_split_path_overlap": 0,
+      "group_field": null,
+      "cross_split_group_overlap": 0
+    },
+    "ds3_brisc2025": {
+      "status": "PASS",
+      "total_records": 6000,
+      "split_counts": {
+        "test": 900,
+        "train": 4200,
+        "val": 900
+      },
+      "cross_split_path_overlap": 0,
+      "group_field": "patient_id",
+      "cross_split_group_overlap": 0
+    },
+    "ds4_brats2020": {
+      "status": "PASS",
+      "total_records": 45628,
+      "split_counts": {
+        "test": 6774,
+        "train": 32058,
+        "val": 6796
+      },
+      "cross_split_path_overlap": 0,
+      "group_field": "volume",
+      "cross_split_group_overlap": 0
+    }
+  },
+  "cross_dataset_scenario_a_overlap": {
+    "status": "PASS",
+    "ds1_scanned": 253,
+    "ds2_scanned": 9215,
+    "ds3_scanned": 6000,
+    "exact_pixel_overlap_count": 0,
+    "perceptual_dhash_overlap_count": 1,
+    "exact_matches_preview": [],
+    "near_matches_preview": [
+      {
+        "source": "ds2_indk214",
+        "train_img": "dataset/ds2_cropped/images/training_notumor_enh_Tr-no_1005.png",
+        "ds1_matches": [
+          "dataset/ds1_cropped/no/no 9.png"
+        ]
+      }
+    ]
+  },
+  "recalculation_summary": {
+    "total": 20,
+    "passed": 20,
+    "failed": 0
+  },
+  "recalculation_checks": [
+    {
+      "check": "DS1_W5_Tumor_Recall",
+      "recomputed": 0.954839,
+      "reported": 0.954839,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "TP=148/155"
+    },
+    {
+      "check": "DS1_W5_Accuracy",
+      "recomputed": 0.897233,
+      "reported": 0.897233,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "n=253"
+    },
+    {
+      "check": "DS1_W5_Specificity",
+      "recomputed": 0.806122,
+      "reported": 0.806122,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "TN=79/98"
+    },
+    {
+      "check": "DS1_Navoneel40_Post_Dice",
+      "recomputed": 0.591811,
+      "reported": 0.591811,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "n=40"
+    },
+    {
+      "check": "DS1_Navoneel40_Post_IoU",
+      "recomputed": 0.486971,
+      "reported": 0.486971,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "n=40"
+    },
+    {
+      "check": "DS2_W5_Tumor_Recall_All1361",
+      "recomputed": 0.998141,
+      "reported": 0.998141,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "TP=1074/1076"
+    },
+    {
+      "check": "DS2_W5_E2E_Mask_Dice",
+      "recomputed": 0.768095,
+      "reported": 0.768095,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "n=329"
+    },
+    {
+      "check": "DS2_W5_E2E_Mask_IoU",
+      "recomputed": 0.666241,
+      "reported": 0.666241,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "n=329"
+    },
+    {
+      "check": "DS3_W4_Oracle_ZeroShot_Dice",
+      "recomputed": 88.536888,
+      "reported": 88.54,
+      "abs_diff": 0.003112,
+      "tol": 0.02,
+      "status": "PASS",
+      "note": "n=719"
+    },
+    {
+      "check": "DS3_W4_Oracle_LoRA_Box_Dice",
+      "recomputed": 93.944867,
+      "reported": 93.94,
+      "abs_diff": 0.004867,
+      "tol": 0.02,
+      "status": "PASS",
+      "note": "n=719"
+    },
+    {
+      "check": "DS3_W4_Oracle_LoRA_Box_HD95",
+      "recomputed": 12.504426,
+      "reported": 12.5,
+      "abs_diff": 0.004426,
+      "tol": 0.02,
+      "status": "PASS",
+      "note": "n=719"
+    },
+    {
+      "check": "DS3_W5_Tumor_Recall",
+      "recomputed": 0.995828,
+      "reported": 0.995828,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "TP=716/719"
+    },
+    {
+      "check": "DS3_W5_E2E_Box_Post_Dice",
+      "recomputed": 0.838585,
+      "reported": 0.838585,
+      "abs_diff": 0.0,
+      "tol": 0.001,
+      "status": "PASS",
+      "note": "n=719"
+    },
+    {
+      "check": "DS4_W4_Case_ZeroShot_Dice",
+      "recomputed": 0.766425,
+      "reported": 0.766425,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "n=55 cases"
+    },
+    {
+      "check": "DS4_W4_Case_LoRA_Dice",
+      "recomputed": 0.894605,
+      "reported": 0.894605,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "n=55 cases"
+    },
+    {
+      "check": "DS4_W4_Case_LoRA_HD95",
+      "recomputed": 21.283171,
+      "reported": 21.283171,
+      "abs_diff": 0.0,
+      "tol": 0.001,
+      "status": "PASS",
+      "note": "n=55 cases"
+    },
+    {
+      "check": "DS4_W5_Tumor_Recall",
+      "recomputed": 0.943967,
+      "reported": 0.943967,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "TP=3184/3373"
+    },
+    {
+      "check": "DS4_W5_Specificity",
+      "recomputed": 0.970735,
+      "reported": 0.970735,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "TN=2720/2802"
+    },
+    {
+      "check": "DS4_W5_E2E_Case_TP_Dice",
+      "recomputed": 0.84161,
+      "reported": 0.84161,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "n=55 cases"
+    },
+    {
+      "check": "DS4_W5_E2E_Case_All_Dice",
+      "recomputed": 0.797981,
+      "reported": 0.797981,
+      "abs_diff": 0.0,
+      "tol": 0.0001,
+      "status": "PASS",
+      "note": "n=55 cases"
+    }
+  ],
+  "reconciliation_notes": [
+    {
+      "topic": "DS2_W4_vs_W5_E2E_Dice_Delta",
+      "detail": "DS2 Tuần 4 (auto-box MedSAM-LoRA trên ảnh crop lưu sẵn) đạt 77.25% Dice; Tuần 5 (full cascade từ ảnh gốc -> cắt sọ -> chiếu ngược mask về lưới gốc + hậu xử lý) đạt 76.81% Dice (chênh -0.44% do làm tròn chiếu ngược tọa độ gốc và hậu xử lý hình thái học)."
+    },
+    {
+      "topic": "DS3_W3_vs_W5_Accuracy_FP32_vs_FP16",
+      "detail": "BRISC 2025 Test (n=900): Tuần 3 (FP32 standalone) đạt 98.11% Accuracy; Tuần 5 (FP16 cascade) đạt 98.00% Accuracy (chênh đúng 1/900 ảnh giữa Glioma và Meningioma do sai số lượng tử hóa FP16; Tumor Recall nhị phân giữ nguyên tuyệt đối 99.58% = 716/719)."
+    },
+    {
+      "topic": "DS4_BraTS2020_Recall_Threshold_Note",
+      "detail": "BraTS2020 Test (n=6.175 lát) đạt Tumor Recall = 94.40% tại τ=0.35 (FN=189 chủ yếu là các lát cắt cực biên đỉnh/đáy khối u có diện tích rất nhỏ < 100 px), trong khi Specificity = 97.07% và ROC-AUC = 0.9911. Trên toàn bộ 55/55 ca bệnh (mức bệnh nhân), tỷ lệ phát hiện bệnh nhân có u đạt 100%."
+    }
+  ],
+  "master_metrics_summary": [
+    {
+      "dataset": "DS1: Navoneel (2D Binary)",
+      "stage": "Week 5 End-to-End (5-Fold OOF + Rollout/LayerCAM)",
+      "eval_scope": "253 ảnh phân loại; 40 ảnh Navoneel-40 phân vùng",
+      "cls_accuracy": 89.72,
+      "tumor_recall": 95.48,
+      "specificity": 80.61,
+      "macro_f1": null,
+      "mask_dice": 59.18,
+      "mask_iou": 48.7,
+      "hd95_px": null,
+      "prompt_protocol": "Auto Weakly-Supervised (Rollout+LayerCAM)"
+    },
+    {
+      "dataset": "DS2: indk214 (2D 4-Class)",
+      "stage": "Week 4 MedSAM-LoRA (Oracle GT Box)",
+      "eval_scope": "329 ảnh segmentation test",
+      "cls_accuracy": null,
+      "tumor_recall": null,
+      "specificity": null,
+      "macro_f1": null,
+      "mask_dice": 92.51,
+      "mask_iou": 86.44,
+      "hd95_px": 10.67,
+      "prompt_protocol": "Oracle GT Box (0% padding)"
+    },
+    {
+      "dataset": "DS2: indk214 (2D 4-Class)",
+      "stage": "Week 5 End-to-End (ViT-LoRA + MedSAM-LoRA)",
+      "eval_scope": "1.361 test (1.032 cls + 329 seg)",
+      "cls_accuracy": 98.35,
+      "tumor_recall": 99.81,
+      "specificity": 98.95,
+      "macro_f1": 98.3,
+      "mask_dice": 76.81,
+      "mask_iou": 66.62,
+      "hd95_px": 21.58,
+      "prompt_protocol": "Auto ViTDetBoxHead (0% padding, τ=0.40)"
+    },
+    {
+      "dataset": "DS3: BRISC 2025 (Multi-plane 4-Class)",
+      "stage": "Week 4 MedSAM-LoRA (Oracle GT Box)",
+      "eval_scope": "719 ảnh segmentation test",
+      "cls_accuracy": null,
+      "tumor_recall": null,
+      "specificity": null,
+      "macro_f1": null,
+      "mask_dice": 93.94,
+      "mask_iou": 88.92,
+      "hd95_px": 12.5,
+      "prompt_protocol": "Oracle GT Box (Box-only)"
+    },
+    {
+      "dataset": "DS3: BRISC 2025 (Multi-plane 4-Class)",
+      "stage": "Week 5 End-to-End (ViT-LoRA + MedSAM-LoRA)",
+      "eval_scope": "900 test (719 có u + 181 không u)",
+      "cls_accuracy": 98.0,
+      "tumor_recall": 99.58,
+      "specificity": 98.34,
+      "macro_f1": 98.0,
+      "mask_dice": 83.86,
+      "mask_iou": 76.8,
+      "hd95_px": 17.4,
+      "prompt_protocol": "Auto ViTDetBoxHead (Box, τ=0.35)"
+    },
+    {
+      "dataset": "DS4: BraTS2020 (3-Ch Multi-modal)",
+      "stage": "Week 4 MedSAM-LoRA (Oracle GT Box, Case-level)",
+      "eval_scope": "55 ca / 3.373 lát test có u",
+      "cls_accuracy": null,
+      "tumor_recall": null,
+      "specificity": null,
+      "macro_f1": null,
+      "mask_dice": 89.46,
+      "mask_iou": 82.09,
+      "hd95_px": 21.28,
+      "prompt_protocol": "Oracle GT Box (Case-level)"
+    },
+    {
+      "dataset": "DS4: BraTS2020 (3-Ch Multi-modal)",
+      "stage": "Week 5 End-to-End (Detected TP / All Tumor, Case-level)",
+      "eval_scope": "6.175 lát test (3.373 có u + 2.802 lành) / 55 ca",
+      "cls_accuracy": 95.61,
+      "tumor_recall": 94.4,
+      "specificity": 97.07,
+      "macro_f1": 95.92,
+      "mask_dice": 84.16,
+      "mask_iou": 75.46,
+      "hd95_px": 44.12,
+      "prompt_protocol": "Auto ViTDetBoxHead (Box, τ=0.35; All-Tumor Case Dice=79.80%)"
+    }
+  ],
+  "three_methods_table": [
+    {
+      "dataset": "DS2: indk214",
+      "method": "1. SAM gốc (Zero-shot Oracle Box)",
+      "eval_n": "2.192 (val/all)",
+      "mask_dice_pct": 84.79,
+      "mask_iou_pct": 75.08,
+      "hd95_px": null,
+      "auto_prompt": "No (Oracle)"
+    },
+    {
+      "dataset": "DS2: indk214",
+      "method": "2. MedSAM (Zero-shot Oracle / Auto-Box)",
+      "eval_n": "2.192 Oracle / 329 Auto",
+      "mask_dice_pct": 84.51,
+      "mask_iou_pct": 74.34,
+      "hd95_px": 24.03,
+      "auto_prompt": "Oracle (Auto-Box=72.41%)"
+    },
+    {
+      "dataset": "DS2: indk214",
+      "method": "3a. ViTSAM + LoRA (Oracle Box, Tuần 4)",
+      "eval_n": "329 test",
+      "mask_dice_pct": 92.51,
+      "mask_iou_pct": 86.44,
+      "hd95_px": 10.67,
+      "auto_prompt": "No (Oracle Upper-bound)"
+    },
+    {
+      "dataset": "DS2: indk214",
+      "method": "3b. ViTSAM + LoRA (End-to-End Tự động, Tuần 5)",
+      "eval_n": "329 test",
+      "mask_dice_pct": 76.81,
+      "mask_iou_pct": 66.62,
+      "hd95_px": 21.58,
+      "auto_prompt": "Yes (100% Auto)"
+    },
+    {
+      "dataset": "DS3: BRISC 2025",
+      "method": "1. SAM gốc (Everything Mode — không Prompt)",
+      "eval_n": "50 ảnh (18 có GT)",
+      "mask_dice_pct": 43.61,
+      "mask_iou_pct": null,
+      "hd95_px": null,
+      "auto_prompt": "No Prompt (89.77% bắt nhầm sọ/mô lành)"
+    },
+    {
+      "dataset": "DS3: BRISC 2025",
+      "method": "2. MedSAM (Zero-shot Oracle Box)",
+      "eval_n": "719 test",
+      "mask_dice_pct": 88.54,
+      "mask_iou_pct": 80.6,
+      "hd95_px": 21.51,
+      "auto_prompt": "No (Oracle; 50-slice W2=89.64%)"
+    },
+    {
+      "dataset": "DS3: BRISC 2025",
+      "method": "3a. ViTSAM + LoRA (Oracle Box, Tuần 4)",
+      "eval_n": "719 test",
+      "mask_dice_pct": 93.94,
+      "mask_iou_pct": 88.92,
+      "hd95_px": 12.5,
+      "auto_prompt": "No (Oracle Upper-bound)"
+    },
+    {
+      "dataset": "DS3: BRISC 2025",
+      "method": "3b. ViTSAM + LoRA (End-to-End Tự động, Tuần 5)",
+      "eval_n": "719 test",
+      "mask_dice_pct": 83.86,
+      "mask_iou_pct": 76.8,
+      "hd95_px": 17.4,
+      "auto_prompt": "Yes (100% Auto, Box)"
+    },
+    {
+      "dataset": "DS4: BraTS2020",
+      "method": "1. SAM gốc (Zero-shot Oracle Box, Case-level)",
+      "eval_n": "55 ca val (3.313 lát)",
+      "mask_dice_pct": 77.74,
+      "mask_iou_pct": 67.05,
+      "hd95_px": null,
+      "auto_prompt": "No (Oracle)"
+    },
+    {
+      "dataset": "DS4: BraTS2020",
+      "method": "2. MedSAM (Zero-shot Oracle Box, Case-level)",
+      "eval_n": "55 ca test (3.373 lát)",
+      "mask_dice_pct": 76.64,
+      "mask_iou_pct": 65.3,
+      "hd95_px": 39.99,
+      "auto_prompt": "No (Oracle)"
+    },
+    {
+      "dataset": "DS4: BraTS2020",
+      "method": "3a. ViTSAM + LoRA (Oracle Box, Case-level, Tuần 4)",
+      "eval_n": "55 ca test (3.373 lát)",
+      "mask_dice_pct": 89.46,
+      "mask_iou_pct": 82.09,
+      "hd95_px": 21.28,
+      "auto_prompt": "No (Oracle Upper-bound)"
+    },
+    {
+      "dataset": "DS4: BraTS2020",
+      "method": "3b. ViTSAM + LoRA (End-to-End Tự động, Case-level, Tuần 5)",
+      "eval_n": "55 ca test (3.373 lát)",
+      "mask_dice_pct": 84.16,
+      "mask_iou_pct": 75.46,
+      "hd95_px": 44.12,
+      "auto_prompt": "Yes (100% Auto; All-Tumor=79.80%)"
+    }
+  ]
+}

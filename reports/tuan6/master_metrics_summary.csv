@@ -1,0 +1,8 @@
+dataset,stage,eval_scope,cls_accuracy,tumor_recall,specificity,macro_f1,mask_dice,mask_iou,hd95_px,prompt_protocol
+DS1: Navoneel (2D Binary),Week 5 End-to-End (5-Fold OOF + Rollout/LayerCAM),253 ảnh phân loại; 40 ảnh Navoneel-40 phân vùng,89.72,95.48,80.61,,59.18,48.7,,Auto Weakly-Supervised (Rollout+LayerCAM)
+DS2: indk214 (2D 4-Class),Week 4 MedSAM-LoRA (Oracle GT Box),329 ảnh segmentation test,,,,,92.51,86.44,10.67,Oracle GT Box (0% padding)
+DS2: indk214 (2D 4-Class),Week 5 End-to-End (ViT-LoRA + MedSAM-LoRA),1.361 test (1.032 cls + 329 seg),98.35,99.81,98.95,98.3,76.81,66.62,21.58,"Auto ViTDetBoxHead (0% padding, τ=0.40)"
+DS3: BRISC 2025 (Multi-plane 4-Class),Week 4 MedSAM-LoRA (Oracle GT Box),719 ảnh segmentation test,,,,,93.94,88.92,12.5,Oracle GT Box (Box-only)
+DS3: BRISC 2025 (Multi-plane 4-Class),Week 5 End-to-End (ViT-LoRA + MedSAM-LoRA),900 test (719 có u + 181 không u),98.0,99.58,98.34,98.0,83.86,76.8,17.4,"Auto ViTDetBoxHead (Box, τ=0.35)"
+DS4: BraTS2020 (3-Ch Multi-modal),"Week 4 MedSAM-LoRA (Oracle GT Box, Case-level)",55 ca / 3.373 lát test có u,,,,,89.46,82.09,21.28,Oracle GT Box (Case-level)
+DS4: BraTS2020 (3-Ch Multi-modal),"Week 5 End-to-End (Detected TP / All Tumor, Case-level)",6.175 lát test (3.373 có u + 2.802 lành) / 55 ca,95.61,94.4,97.07,95.92,84.16,75.46,44.12,"Auto ViTDetBoxHead (Box, τ=0.35; All-Tumor Case Dice=79.80%)"
