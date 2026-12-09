@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "ds1_scanned": 253,
+  "ds2_scanned": 9215,
+  "ds3_scanned": 6000,
+  "exact_pixel_overlap_count": 0,
+  "perceptual_dhash_overlap_count": 1,
+  "recommended_exclude_from_scenario_a_train": [
+    "dataset/ds2_cropped/images/training_notumor_enh_Tr-no_1005.png"
+  ],
+  "exact_matches_preview": [],
+  "near_matches_preview": [
+    {
+      "source": "ds2_indk214",
+      "train_img": "dataset/ds2_cropped/images/training_notumor_enh_Tr-no_1005.png",
+      "ds1_matches": [
+        "dataset/ds1_cropped/no/no 9.png"
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@
     "brats2020"
   ],
   "root": null,
-  "medsam_ckpt": "C:/TTNT/DoAn/checkpoints/medsam_vit_b.pth",
+  "medsam_ckpt": "checkpoints/medsam_vit_b.pth",
   "ckpt_dir": null,
   "no_pretrained": false,
   "no_verify": false,

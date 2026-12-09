@@ -54,7 +54,8 @@ BrainTumorDetect/
 │   ├── eval_huy_week5.py           # [Tuần 5] Kiểm thử End-to-End trên DS1 (Navoneel, 253 ảnh) & DS2 (indk214, 1.361 ảnh) (Huy)
 │   ├── score_huy_week5_gold.py     # [Tuần 5] Chấm Mask Dice / Mask IoU trên 40 ảnh chuẩn Navoneel-40 (Huy)
 │   ├── eval_week5_hai.py           # [Tuần 5] Kiểm thử End-to-End BRISC 2025 Test (900) & False Positive Test ảnh no_tumor DS2 + BRISC 2025 (Hải)
-│   └── eval_week5_bao.py           # [Tuần 5] Kiểm thử End-to-End BraTS2020 Test (6.175 lát / 55 ca) & Hardware Profiling FP16 (Bảo)
+│   ├── eval_week5_bao.py           # [Tuần 5] Kiểm thử End-to-End BraTS2020 Test (6.175 lát / 55 ca) & Hardware Profiling FP16 (Bảo)
+│   └── eval_cross_dataset_scenario_a.py # [Tuần 6] Điều phối Kiểm thử Chéo Kịch bản A: Train (DS2+DS3) -> Zero-shot Test DS1 (253 ảnh)
 ├── notebooks/                      # Notebook Google Colab sạch output, sẵn sàng chạy GPU
 │   ├── Week3_ViT-LoRA_DS12.ipynb                     # [Tuần 3] DS1 (5-Fold CV) & DS2 + Threshold Moving + Localization (Huy)
 │   ├── Week3_ViT_LoRA_BRISC2025_Ablation_Colab.ipynb # [Tuần 3] BRISC 2025 Binary/Multiclass + Ablation r ∈ {4,8,16,32} vs Full FT (Hải)
@@ -65,11 +66,14 @@ BrainTumorDetect/
 │   ├── Week4_MedSAM_LoRA_BraTS2020_Bao_Colab.ipynb   # [Tuần 4] BraTS2020 MedSAM-LoRA & đối sánh Dice/HD95 với Zero-shot Tuần 2 (Bảo)
 │   ├── Week5_EndToEnd_Cascaded_Pipeline_Colab.ipynb  # [Tuần 5] Pipeline hợp nhất 2 nhánh End-to-End, FP16, Image Embedding Caching & Hậu xử lý
 │   ├── Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb # [Tuần 5] Kiểm thử End-to-End BRISC 2025 Test (900) & False Positive Test ảnh no_tumor (Hải)
-│   └── Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb   # [Tuần 5] Kiểm thử End-to-End BraTS2020 Test (6.175 lát) & FP16 Hardware Profiling (Bảo)
-├── eval/                           # Kịch bản Đánh giá & Kiểm định Thống kê Zero-shot SAM vs MedSAM (Tuần 2)
+│   ├── Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb   # [Tuần 5] Kiểm thử End-to-End BraTS2020 Test (6.175 lát) & FP16 Hardware Profiling (Bảo)
+│   └── Week6_CrossDataset_ScenarioA_Colab.ipynb             # [Tuần 6] Kiểm thử Chéo Kịch bản A chống rò rỉ: Train (DS2+DS3) -> Zero-shot Test DS1 (253 ảnh)
+├── eval/                           # Kịch bản Đánh giá, Kiểm định Thống kê (Tuần 2) & Kiểm toán Nhất quán / Ca lỗi (Tuần 6)
 │   ├── zeroshot_oracle_eval.py
 │   ├── make_ds2_val_split.py
-│   └── analyze_week2.py
+│   ├── analyze_week2.py
+│   ├── audit_week6_consistency.py  # [Tuần 6] Kiểm toán nhất quán 20/20 chỉ số Tuần 1-5 & quét mã băm chống rò rỉ liên miền DS1-DS3
+│   └── extract_failure_cases.py    # [Tuần 6] Trích xuất & phân loại tự động 48 ca lỗi điển hình trên cả 4 bộ dữ liệu (DS1-DS4)
 ├── experiments/                    # Kịch bản Thực nghiệm Chi tiết theo Tuần
 │   ├── train_vit_baseline.py       # Thực nghiệm ViT Baseline trên DS1 (5-Fold CV) & DS2
 │   ├── unsupervised_and_ml_baselines.py # Phân tích Không giám sát (PCA, t-SNE, K-Means) & ML Cổ điển (PCA + SVM / RF vs ViT)
@@ -82,14 +86,16 @@ BrainTumorDetect/
 │   ├── tuan2/                      # 14 biểu đồ/lưới ảnh ML cổ điển (PCA+SVM/RF), ViT Baseline, Zero-shot MedSAM & 50 ảnh SAM Everything
 │   ├── tuan3/                      # Biểu đồ ViT-LoRA & Auto-Prompt Generator (gồm thư mục con huy/)
 │   ├── tuan4/                      # Biểu đồ MedSAM-LoRA Tuần 4 (hai/, bao/)
-│   └── tuan5/                      # Biểu đồ Kiểm thử End-to-End, False Positive & FP16 Profiling Tuần 5 (huy/, hai/, bao/)
+│   ├── tuan5/                      # Biểu đồ Kiểm thử End-to-End, False Positive & FP16 Profiling Tuần 5 (huy/, hai/, bao/)
+│   └── tuan6/                      # Biểu đồ Kiểm toán Nhất quán Tuần 2-5 & Phân bố Ca lỗi 4 bộ dữ liệu (Tuần 6)
 ├── reports/                        # Báo cáo, Bảng số liệu (.csv, .json, .md) chia theo từng Tuần
 │   ├── tuan1/                      # build_ds1_ds2, build_ds3, build_ds4, eda_ds1_ds2, eda_ds3, eda_ds4
 │   ├── tuan2/                      # vit_baseline, brisc2025, week2 (Zero-shot SAM vs MedSAM), unsupervised_ml_baselines
 │   ├── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
 │   ├── tuan4/                      # medsam_lora_huy, medsam_lora_hai, medsam_lora_bao
-│   └── tuan5/                      # BAO_CAO_TUAN5.md, huy_ds12/ (+ navoneel40/), hai/, bao/
-└── tests/                          # Bộ Unit Tests tự động (Unit Tests kiểm định toàn bộ pipeline Tuần 1–5)
+│   ├── tuan5/                      # BAO_CAO_TUAN5.md, huy_ds12/ (+ navoneel40/), hai/, bao/
+│   └── tuan6/                      # BAO_CAO_TUAN6_QUYET.md, master_consistency_audit.json, scenario_a_dedup_audit.json, failure_cases_*
+└── tests/                          # Bộ Unit Tests tự động (Unit Tests kiểm định toàn bộ pipeline Tuần 1–6)
 ```
 
 ---
@@ -124,6 +130,9 @@ BrainTumorDetect/
 - **End-to-End `DS3 (BRISC 2025)` & False Positive Test (`DS2 + BRISC 2025`) — Nguyễn Thanh Hải:** Báo cáo [reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md](reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md) (`End-to-End Mask Dice = 83,86%`, `Tumor Recall = 99,58%`; `Specificity no_tumor = 98,34%` trên BRISC và `96,81%` trên DS2 Test), notebook [Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb](notebooks/Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb) và biểu đồ [fig1_e2e_brisc2025_overview.png](image/tuan5/hai/fig1_e2e_brisc2025_overview.png), [fig2_e2e_per_class_metrics.png](image/tuan5/hai/fig2_e2e_per_class_metrics.png), [fig3_fp_notumor_threshold_sweep.png](image/tuan5/hai/fig3_fp_notumor_threshold_sweep.png).
 - **End-to-End `DS4 (BraTS2020)` & FP16 Hardware Profiling — Lâm Gia Bảo:** Báo cáo [reports/tuan5/bao/BAO_CAO_TUAN5_BAO.md](reports/tuan5/bao/BAO_CAO_TUAN5_BAO.md) (`Case Mask Dice = 84,16%` TP / `79,80%` All Tumor; `Pure FP16` giảm `48,56%` Peak VRAM còn `1.595 MB`, `Clinical Mix = 212,53 ms/lát`), notebook [Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb](notebooks/Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb) và biểu đồ [fig1_e2e_brats2020_overview.png](image/tuan5/bao/fig1_e2e_brats2020_overview.png), [fig2_fp16_hardware_profiling.png](image/tuan5/bao/fig2_fp16_hardware_profiling.png), [fig3_threshold_tradeoff_curve.png](image/tuan5/bao/fig3_threshold_tradeoff_curve.png), [fig4_e2e_qualitative_grid.png](image/tuan5/bao/fig4_e2e_qualitative_grid.png).
 
+### Tuần 6 (`eval/`, `reports/tuan6/` & `image/tuan6/`) — Điều phối Kiểm thử Chéo (Kịch bản A), Kiểm toán Nhất quán & Trích xuất Ca lỗi
+- **Điều phối & Kiểm toán Toàn bộ Số liệu Tuần 1–5 — Huỳnh Nguyễn Nhân Quyết:** Báo cáo [reports/tuan6/BAO_CAO_TUAN6_QUYET.md](reports/tuan6/BAO_CAO_TUAN6_QUYET.md) (`20/20` phép tái tính toán từ raw CSV đạt `PASS`, kiểm tra rò rỉ liên miền `15.468` ảnh `DS1–DS3` phát hiện `0` trùng pixel tuyệt đối & `1` cận trùng `dHash`), bảng tổng hợp [master_3methods_baseline_table.csv](reports/tuan6/master_3methods_baseline_table.csv), danh mục ca lỗi [failure_cases_top_index.csv](reports/tuan6/failure_cases_top_index.csv), notebook [Week6_CrossDataset_ScenarioA_Colab.ipynb](notebooks/Week6_CrossDataset_ScenarioA_Colab.ipynb), và biểu đồ [fig1_master_progression_week2_to_week5.png](image/tuan6/fig1_master_progression_week2_to_week5.png), [fig2_cross_dataset_failure_overview.png](image/tuan6/fig2_cross_dataset_failure_overview.png).
+
 ---
 
 ## 3. Quy ước Thuật ngữ Chỉ số Đánh giá (Phân biệt Tránh Nhầm lẫn)
@@ -142,7 +151,7 @@ BrainTumorDetect/
 ## 4. Hướng dẫn Chạy Kiểm thử, Huấn luyện & Suy luận (Google Colab / Linux)
 
 ```bash
-# 1. Chạy toàn bộ bộ kiểm thử tự động (Unit Tests Tuần 1–5)
+# 1. Chạy toàn bộ bộ kiểm thử tự động (Unit Tests Tuần 1–6)
 python -m unittest discover -s tests -v
 
 # 2. Huấn luyện ViT-LoRA (r=8, α=16) + ViTDetBoxHead trên toàn bộ hệ thống đa bộ dữ liệu (DS1, DS2, DS3, DS4)
@@ -188,4 +197,12 @@ python -m engine.eval_week5_bao \
     --medsam-ckpt /content/BrainTumorDetect/checkpoints/medsam_vit_b.pth \
     --medsam-lora-ckpt /content/drive/MyDrive/BrainTumorDetect/week4_medsam_lora_brats/best_medsam_lora.pt \
     --out /content/drive/MyDrive/BrainTumorDetect/week5_brats_profiling
+
+# 10. Kiểm toán Tính Nhất quán Số liệu, Trích xuất Ca lỗi & Kiểm thử Chéo Kịch bản A — Tuần 6 (Quyết)
+python -m eval.audit_week6_consistency
+python -m eval.extract_failure_cases
+python -m engine.eval_cross_dataset_scenario_a \
+    --train-combined --dedup-audit reports/tuan6/scenario_a_dedup_audit.json \
+    --epochs 15 --batch-size 32 --primary-tau 0.35 --amp \
+    --out-dir /content/drive/MyDrive/BrainTumorDetect/week6_scenario_a
 ```

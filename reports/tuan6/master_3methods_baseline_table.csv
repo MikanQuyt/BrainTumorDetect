@@ -1,0 +1,13 @@
+dataset,method,eval_n,mask_dice_pct,mask_iou_pct,hd95_px,auto_prompt
+DS2: indk214,1. SAM gốc (Zero-shot Oracle Box),2.192 (val/all),84.79,75.08,,No (Oracle)
+DS2: indk214,2. MedSAM (Zero-shot Oracle / Auto-Box),2.192 Oracle / 329 Auto,84.51,74.34,24.03,Oracle (Auto-Box=72.41%)
+DS2: indk214,"3a. ViTSAM + LoRA (Oracle Box, Tuần 4)",329 test,92.51,86.44,10.67,No (Oracle Upper-bound)
+DS2: indk214,"3b. ViTSAM + LoRA (End-to-End Tự động, Tuần 5)",329 test,76.81,66.62,21.58,Yes (100% Auto)
+DS3: BRISC 2025,1. SAM gốc (Everything Mode — không Prompt),50 ảnh (18 có GT),43.61,,,No Prompt (89.77% bắt nhầm sọ/mô lành)
+DS3: BRISC 2025,2. MedSAM (Zero-shot Oracle Box),719 test,88.54,80.6,21.51,No (Oracle; 50-slice W2=89.64%)
+DS3: BRISC 2025,"3a. ViTSAM + LoRA (Oracle Box, Tuần 4)",719 test,93.94,88.92,12.5,No (Oracle Upper-bound)
+DS3: BRISC 2025,"3b. ViTSAM + LoRA (End-to-End Tự động, Tuần 5)",719 test,83.86,76.8,17.4,"Yes (100% Auto, Box)"
+DS4: BraTS2020,"1. SAM gốc (Zero-shot Oracle Box, Case-level)",55 ca val (3.313 lát),77.74,67.05,,No (Oracle)
+DS4: BraTS2020,"2. MedSAM (Zero-shot Oracle Box, Case-level)",55 ca test (3.373 lát),76.64,65.3,39.99,No (Oracle)
+DS4: BraTS2020,"3a. ViTSAM + LoRA (Oracle Box, Case-level, Tuần 4)",55 ca test (3.373 lát),89.46,82.09,21.28,No (Oracle Upper-bound)
+DS4: BraTS2020,"3b. ViTSAM + LoRA (End-to-End Tự động, Case-level, Tuần 5)",55 ca test (3.373 lát),84.16,75.46,44.12,Yes (100% Auto; All-Tumor=79.80%)

@@ -1,0 +1,41 @@
+{
+  "dataset_failure_stats": {
+    "DS1_Navoneel": {
+      "n_total": 253,
+      "n_seg_eval": 40,
+      "fn_missed_tumor": 7,
+      "fp_false_alarm": 19,
+      "low_dice_lt65": 13
+    },
+    "DS2_indk214": {
+      "n_total": 1361,
+      "n_seg_eval": 329,
+      "fn_missed_tumor": 2,
+      "fp_false_alarm": 3,
+      "low_dice_lt65": 62,
+      "tiny_tumor_low_dice": 42
+    },
+    "DS3_BRISC2025": {
+      "n_total": 900,
+      "n_seg_eval": 719,
+      "fn_missed_tumor": 3,
+      "fp_false_alarm": 3,
+      "low_dice_lt65": 103
+    },
+    "DS4_BraTS2020": {
+      "n_total": 6175,
+      "n_seg_eval": 3373,
+      "fn_missed_tumor": 189,
+      "fp_false_alarm": 82,
+      "low_dice_lt65": 297,
+      "tiny_tumor_involved": 413
+    }
+  },
+  "top_index_category_counts": {
+    "FN_MISSED_TUMOR": 8,
+    "LOCALIZATION_OR_BOUNDARY_ERROR": 20,
+    "TINY_TUMOR_LOW_DICE": 20
+  },
+  "total_top_indexed_cases": 48,
+  "future_work_note": "Bilateral Symmetry Filtering được đề xuất như hướng phát triển (không kiểm chứng theo Kế hoạch rút gọn Tuần 4-8)."
+}
