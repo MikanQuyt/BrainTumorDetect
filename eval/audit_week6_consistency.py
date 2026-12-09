@@ -603,7 +603,7 @@ def plot_master_progression(
     handles = [bars_v, line_t[0]]
     labels = ["Peak VRAM (MB)", "Thời gian 1 ca 3D (giây)"]
     ax3.legend(handles, labels, loc="upper right", fontsize=8.4, frameon=True)
-    ax3.set_title("(d) Hiệu năng Phần cứng FP16 vs FP32 & Ngắt sớm (RTX 4060)", fontweight="bold")
+    ax3.set_title("(d) Hiệu năng Phần cứng FP16 vs FP32 & Ngắt sớm (VGA 8GB VRAM)", fontweight="bold")
 
     fig.tight_layout(rect=[0, 0, 1, 0.962])
     fig.savefig(out_png, dpi=220)
