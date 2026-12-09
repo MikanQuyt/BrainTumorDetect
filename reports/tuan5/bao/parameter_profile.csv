@@ -1,0 +1,5 @@
+component,total_params,trainable_params,frozen_params,trainable_pct,lora_params,task_head_params,fp32_weights_mb,fp16_weights_mb,adapter_ckpt_mb
+Stage 1: ViT-LoRA (r=8) + ViTDetBoxHead,86597319,798663,85798656,0.9223,294912,503751,330.34,165.17,3.07
+Stage 2: MedSAM-LoRA (r=8) + MaskDecoder,94030384,4353252,89677132,4.6296,294912,4058340,358.7,179.35,16.66
+Full End-to-End Pipeline (Unmerged),180627703,5151915,175475788,2.8522,589824,4562091,689.04,344.52,19.73
+Full End-to-End Pipeline (Merged LoRA Inference),180332791,0,180332791,0.0,0,4562091,687.92,343.96,19.73

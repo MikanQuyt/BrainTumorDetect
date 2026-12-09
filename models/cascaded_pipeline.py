@@ -12,6 +12,7 @@ from collections import OrderedDict
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 import hashlib
+import inspect
 from pathlib import Path
 import time
 
@@ -221,6 +222,11 @@ class BrainTumorCascadedPipeline:
 
         self.vit_model = vit_model.to(self.device).eval()
         self.medsam_model = medsam_model.to(self.device).eval()
+        sig = inspect.signature(self.vit_model.forward).parameters
+        self._vit_supports_return_dict = (
+            "return_dict" in sig
+            or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.values())
+        )
 
         if self.config.merge_lora_weights and hasattr(self.medsam_model, "merge_lora_for_inference"):
             self.medsam_model.merge_lora_for_inference()
@@ -400,7 +406,11 @@ class BrainTumorCascadedPipeline:
         _sync_cuda(self.device)
         t0 = time.perf_counter()
         with torch.inference_mode(), self._autocast_ctx():
-            vit_out = self.vit_model(vit_tensor)
+            vit_out = (
+                self.vit_model(vit_tensor, return_dict=True)
+                if self._vit_supports_return_dict
+                else self.vit_model(vit_tensor)
+            )
         _sync_cuda(self.device)
         timings["stage1_classify"] = (time.perf_counter() - t0) * 1000.0
 

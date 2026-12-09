@@ -1,0 +1,43 @@
+{
+  "ann": [
+    "dataset/brats2020_annotations_local.json"
+  ],
+  "datasets": [
+    "brats2020"
+  ],
+  "root": null,
+  "medsam_ckpt": "C:/TTNT/DoAn/checkpoints/medsam_vit_b.pth",
+  "ckpt_dir": null,
+  "no_pretrained": false,
+  "no_verify": false,
+  "lora_r": 8,
+  "lora_alpha": 16.0,
+  "lora_dropout": 0.05,
+  "no_grad_checkpoint": false,
+  "loss_mode": "focal",
+  "dice_weight": 0.5,
+  "pixel_weight": 0.5,
+  "box_jitter": 10.0,
+  "epochs": 3,
+  "batch_size": 2,
+  "eval_batch_size": 2,
+  "grad_accum": 8,
+  "workers": 2,
+  "lr_lora": 0.0001,
+  "lr_decoder": 0.0001,
+  "weight_decay": 0.01,
+  "grad_clip": 1.0,
+  "patience": 3,
+  "threshold": 0.5,
+  "amp": true,
+  "limit": 0,
+  "eval_split": "test",
+  "eval_only": true,
+  "skip_zeroshot": false,
+  "overwrite_eval": false,
+  "n_boot": 5000,
+  "resume_weights": "runs/week4_medsam_lora_brats/best_medsam_lora.pt",
+  "device": "cuda",
+  "seed": 42,
+  "out": "runs/week4_medsam_lora_brats"
+}
