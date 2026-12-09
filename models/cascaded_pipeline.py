@@ -654,15 +654,33 @@ class BrainTumorCascadedPipeline:
         dev = str(device or ("cuda" if torch.cuda.is_available() else "cpu"))
 
         vit_state = torch.load(Path(vit_ckpt), map_location="cpu", weights_only=False)
-        sd = vit_state.get("model_state_dict") or vit_state.get("state_dict") or vit_state
+        if isinstance(vit_state, dict):
+            sd = vit_state.get("model_state_dict") or vit_state.get("state_dict") or vit_state
+            cfg_meta = vit_state.get("config") or {}
+        else:
+            sd, cfg_meta = vit_state, {}
+
+        inferred_num_classes = int(cfg_meta.get("num_classes") or (2 if cfg_meta.get("task") == "binary" else num_classes))
+        inferred_r = int(cfg_meta.get("lora_r", vit_lora_r))
+        inferred_alpha = int(cfg_meta.get("lora_alpha", vit_lora_alpha))
         inferred_box_head = any(k.startswith("box_head.") for k in sd.keys())
         vit_model = ViTLoRA(
-            num_classes=num_classes,
-            lora_r=vit_lora_r,
-            lora_alpha=vit_lora_alpha,
+            num_classes=inferred_num_classes,
+            lora_r=inferred_r,
+            lora_alpha=inferred_alpha,
             use_box_head=use_box_head and inferred_box_head,
             pretrained=True,
         )
+        model_keys = set(vit_model.state_dict().keys())
+        if not any(k in model_keys for k in sd if "lora_" in k):
+            # Hỗ trợ chuyển đổi tên lớp Attention giữa transformers 4.x (query/value) và 5.x (q_proj/v_proj)
+            remapped = {}
+            for k, v in sd.items():
+                nk = k.replace(".attention.query.", ".attention.q_proj.").replace(".attention.value.", ".attention.v_proj.")
+                if nk not in model_keys:
+                    nk = k.replace(".attention.q_proj.", ".attention.query.").replace(".attention.v_proj.", ".attention.value.")
+                remapped[nk] = v
+            sd = remapped
         vit_model.load_state_dict(sd, strict=False)
 
         medsam_model = MedSamLoRA.from_checkpoint(
@@ -674,7 +692,16 @@ class BrainTumorCascadedPipeline:
         )
         if medsam_lora_ckpt is not None:
             medsam_ck = torch.load(Path(medsam_lora_ckpt), map_location="cpu", weights_only=False)
-            msd = medsam_ck.get("state_dict") or medsam_ck.get("model_state_dict") or medsam_ck
+            if isinstance(medsam_ck, dict):
+                msd = (
+                    medsam_ck.get("state_dict")
+                    or medsam_ck.get("best_state")
+                    or medsam_ck.get("model_state_dict")
+                    or medsam_ck.get("model_state")
+                    or medsam_ck
+                )
+            else:
+                msd = medsam_ck
             medsam_model.load_state_dict(msd, strict=False)
 
         return cls(vit_model=vit_model, medsam_model=medsam_model, config=config, device=dev)
