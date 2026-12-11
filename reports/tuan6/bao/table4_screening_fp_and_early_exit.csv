@@ -1,0 +1,8 @@
+dataset,method_and_gate,n_total_or_healthy,tumor_recall_pct,specificity_pct,fpr_pct,early_exit_rate_pct,note
+DS1 + DS3 (Không Prompt),SAM gốc (Everything Mode — không sàng lọc),50 ảnh (18 GT),,10.23,89.77,0.0,"89,77% mask sinh ra nằm trên xương sọ, não thất và nhu mô não lành"
+DS3: BRISC 2025 (no_tumor),"MedSAM / Pipeline tắt Early Exit (No Gate, τ=0.0)",50 ảnh lành,,0.0,100.0,0.0,50/50 ảnh lành sinh mask giả (TB 1867.7 px; độ trễ 388.8 ms)
+DS2: indk214 (no_tumor),"MedSAM / Pipeline tắt Early Exit (No Gate, τ=0.0)",50 ảnh lành,,0.0,100.0,0.0,50/50 ảnh lành sinh mask giả (TB 1116.1 px; độ trễ 365.8 ms)
+DS1: Navoneel (253 ảnh),ViTSAM + LoRA + Early Exit (5-Fold OOF),253 (98 lành),95.48,80.61,19.39,33.99,"Ngắt sớm 86/253 ảnh; TN=79/98, FP=19, FN=7/155"
+DS2: indk214 (1.361 test),"ViTSAM + LoRA + Early Exit (τ=0.40, in-domain)",1.361 (285 lành),99.81,98.95,1.05,20.87,"Chỉ 3/285 ảnh lành báo giả (FPR=1,05%); kiểm tra chéo ngoài miền 2.000 ảnh lành DS2 bằng model DS3 đạt FPR=3.85% (τ=0.35) / 2.75% (τ=0.50)"
+DS3: BRISC 2025 (900 test),ViTSAM + LoRA + Early Exit (τ=0.35),900 (181 lành),99.58,98.34,1.66,20.11,Ngắt sớm đúng 178/181 ảnh lành (độ trễ TB 27.8 ms — nhanh gấp 14× so với No Gate)
+DS4: BraTS2020 (6.175 test),ViTSAM + LoRA + Early Exit (τ=0.35),6.175 (2802 lành),94.4,97.07,2.93,47.11,"Loại sớm 2.909/6.175 lát (47,11% toàn tập) trước Stage 2; chỉ 82/2.802 lát lành báo giả (diện tích TB 213.9 px)"
