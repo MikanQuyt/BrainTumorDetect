@@ -30,6 +30,12 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from data.unified_dataset import UnifiedBrainMRIDataset
+from engine._common import (
+    make_worker_init_fn,
+    save_json_atomic,
+    save_torch_atomic,
+    validate_device,
+)
 from models.vit_baseline import MODES, ViTBaseline
 from utils.metrics import ClassificationMeter
 
@@ -52,7 +58,7 @@ def seed_everything(seed: int):
 
 
 def build_dataset(args, split: str, train: bool) -> UnifiedBrainMRIDataset:
-    ds = UnifiedBrainMRIDataset(args.ann, train=train, datasets=args.datasets, split=split)
+    ds = UnifiedBrainMRIDataset(args.ann, train=train, datasets=args.datasets, split=split, return_1024=False)
     key = "sub_class_label" if args.task == "multiclass" else "has_tumor"
     valid = {0, 1, 2, 3} if args.task == "multiclass" else {0, 1}
     ds.records = [r for r in ds.records if int(r[key]) in valid]
@@ -68,8 +74,10 @@ def build_dataset(args, split: str, train: bool) -> UnifiedBrainMRIDataset:
 
 def make_loader(ds, args, shuffle: bool):
     g = torch.Generator().manual_seed(args.seed)
+    w_init = make_worker_init_fn(args.seed) if args.workers > 0 else None
     return DataLoader(ds, batch_size=args.batch_size, shuffle=shuffle, num_workers=args.workers,
-                      generator=g, pin_memory=args.device.startswith("cuda"), drop_last=False)
+                      generator=g, worker_init_fn=w_init,
+                      pin_memory=args.device.startswith("cuda"), drop_last=False)
 
 
 def label_key(task: str) -> str:
@@ -109,7 +117,7 @@ def run_epoch(model, loader, device, task, optimizer=None, scaler=None, amp=Fals
 
 
 def save_json(path: Path, obj):
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    save_json_atomic(path, obj)
 
 
 def main(argv=None):
@@ -134,6 +142,9 @@ def main(argv=None):
     ap.add_argument("--out", "--out-dir", dest="out", required=True)
     args = ap.parse_args(argv)
 
+    args.device = validate_device(args.device)
+    if args.epochs < 0 or args.batch_size <= 0:
+        raise ValueError("`--epochs` phải >= 0 và `--batch-size` phải > 0.")
     seed_everything(args.seed)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -150,7 +161,8 @@ def main(argv=None):
     print(f"Tham số: tổng={counts['total']:,} huấn luyện={counts['trainable']:,} ({counts['trainable_pct']:.2f}%)")
 
     lr_b, lr_h = DEFAULT_LR[args.mode]
-    lr_b, lr_h = args.lr_backbone or lr_b, args.lr_head or lr_h
+    lr_b = lr_b if args.lr_backbone is None else args.lr_backbone
+    lr_h = lr_h if args.lr_head is None else args.lr_head
     optimizer = torch.optim.AdamW(model.param_groups(lr_b, lr_h, args.weight_decay))
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(args.epochs, 1))
     scaler = torch.amp.GradScaler("cuda") if amp else None
@@ -171,29 +183,39 @@ def main(argv=None):
         history.append(row)
         print(f"Epoch {epoch}/{args.epochs}  train_loss={tr['loss']:.4f} val_loss={va['loss']:.4f} "
               f"val_acc={va['accuracy']:.4f} val_f1={va['f1']:.4f} val_auc={va['auc']:.4f}", flush=True)
-        if va["f1"] > best_f1:
+        if np.isfinite(va["f1"]) and (va["f1"] > best_f1 or best_state is None):
             best_f1, best_epoch, bad = va["f1"], epoch, 0
-            best_state = {k: v.detach().cpu().clone() for k, v in model.trainable_state_dict().items()}
+            best_state = model.trainable_state_dict()
             save_json(out / "val_best.json", {"epoch": epoch, **va})
+            save_torch_atomic(
+                {"state_dict": best_state, "mode": args.mode, "n_classes": n_classes, "epoch": best_epoch},
+                out / "best.pt",
+            )
         else:
             bad += 1
             if args.patience and bad >= args.patience:
                 print(f"Dừng sớm tại epoch {epoch} (best epoch {best_epoch}).")
                 break
 
-    with open(out / "history.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(history[0]), lineterminator="\n")
-        w.writeheader()
-        w.writerows(history)
+    if history:
+        with open(out / "history.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=list(history[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(history)
 
-    model.load_state_dict(best_state, strict=False)           # linear_probe: chỉ nạp đầu phân loại
+    if best_state is not None:
+        model.load_state_dict(best_state, strict=False)
+    else:
+        best_state = model.trainable_state_dict()
     test, meter = run_epoch(model, test_loader, args.device, args.task, amp=amp, desc="[test]")
     test["best_epoch"] = best_epoch
     save_json(out / "test_metrics.json", test)
     y, p = meter.arrays()
     np.savez_compressed(out / "test_predictions.npz", y_true=y, y_prob=p)
-    torch.save({"state_dict": best_state, "mode": args.mode, "n_classes": n_classes, "epoch": best_epoch},
-               out / "best.pt")
+    save_torch_atomic(
+        {"state_dict": best_state, "mode": args.mode, "n_classes": n_classes, "epoch": best_epoch},
+        out / "best.pt",
+    )
     print(f"\nTEST (epoch {best_epoch}): acc={test['accuracy']:.4f} recall={test['recall']:.4f} "
           f"precision={test['precision']:.4f} f1={test['f1']:.4f} auc={test['auc']:.4f}")
     if "detection" in test:

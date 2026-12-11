@@ -40,11 +40,24 @@ class ViTBaseline(nn.Module):
 
         if backbone is None:
             if pretrained:
-                backbone = ViTModel.from_pretrained(model_name, add_pooling_layer=False,
-                                                    local_files_only=local_files_only)
+                backbone = ViTModel.from_pretrained(
+                    model_name,
+                    add_pooling_layer=False,
+                    attn_implementation="eager",
+                    local_files_only=local_files_only,
+                )
             else:
-                backbone = ViTModel(ViTConfig.from_pretrained(model_name, local_files_only=local_files_only),
-                                    add_pooling_layer=False)
+                cfg = ViTConfig.from_pretrained(model_name, local_files_only=local_files_only)
+                cfg._attn_implementation = "eager"
+                backbone = ViTModel(cfg, add_pooling_layer=False)
+        else:
+            if hasattr(backbone, "config"):
+                backbone.config._attn_implementation = "eager"
+            if hasattr(backbone, "set_attn_implementation"):
+                try:
+                    backbone.set_attn_implementation("eager")
+                except Exception:
+                    pass
         self.backbone = backbone
         self.hidden = backbone.config.hidden_size
         self.drop = nn.Dropout(dropout)
@@ -97,22 +110,50 @@ class ViTBaseline(nn.Module):
     def param_counts(self) -> dict:
         total = sum(p.numel() for p in self.parameters())
         trainable = sum(p.numel() for p in self.parameters() if p.requires_grad)
-        return {"total": total, "trainable": trainable, "trainable_pct": 100.0 * trainable / total}
+        return {"total": total, "trainable": trainable, "trainable_pct": 100.0 * trainable / max(total, 1)}
 
-    def param_groups(self, lr_backbone: float, lr_head: float, weight_decay: float = 0.01):
+    def param_groups(
+        self,
+        lr_backbone: float,
+        lr_head: float,
+        weight_decay: float = 0.01,
+        separate_no_decay: bool = False,
+    ):
         """Linear probe chỉ có nhóm head; full fine-tune dùng lr nhỏ cho backbone, lr lớn cho head."""
-        groups = [{"params": [p for p in self.head.parameters()], "lr": lr_head, "weight_decay": weight_decay}]
+        if not separate_no_decay:
+            groups = [{"params": [p for p in self.head.parameters()], "lr": lr_head, "weight_decay": weight_decay}]
+            if self.mode == "full_finetune":
+                groups.append({"params": [p for p in self.backbone.parameters()], "lr": lr_backbone,
+                               "weight_decay": weight_decay})
+            return groups
+
+        def _split(mod: nn.Module, lr: float) -> list[dict]:
+            dec, no_dec = [], []
+            for n, p in mod.named_parameters():
+                if not p.requires_grad:
+                    continue
+                if p.ndim <= 1 or n.endswith(".bias") or "layernorm" in n.lower() or "embeddings" in n.lower():
+                    no_dec.append(p)
+                else:
+                    dec.append(p)
+            out = []
+            if dec:
+                out.append({"params": dec, "lr": lr, "weight_decay": weight_decay})
+            if no_dec:
+                out.append({"params": no_dec, "lr": lr, "weight_decay": 0.0})
+            return out
+
+        groups = _split(self.head, lr_head)
         if self.mode == "full_finetune":
-            groups.append({"params": [p for p in self.backbone.parameters()], "lr": lr_backbone,
-                           "weight_decay": weight_decay})
+            groups.extend(_split(self.backbone, lr_backbone))
         return groups
 
     def trainable_state_dict(self):
         """Linear probe chỉ cần lưu đầu phân loại (vài nghìn tham số) thay vì cả backbone ~330 MB."""
         sd = self.state_dict()
         if self.mode == "linear_probe":
-            return {k: v for k, v in sd.items() if k.startswith("head.")}
-        return sd
+            return {k: v.detach().cpu().clone() for k, v in sd.items() if k.startswith("head.")}
+        return {k: v.detach().cpu().clone() for k, v in sd.items()}
 
 
 def build_vit_baseline(num_classes: int, mode: str, **kw) -> ViTBaseline:

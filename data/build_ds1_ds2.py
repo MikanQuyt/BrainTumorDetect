@@ -17,9 +17,10 @@ cường độ để dành cho bước nạp dữ liệu.
 """
 import argparse
 import csv
+import hashlib
 import json
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -65,7 +66,10 @@ def process_item(item, root, out_img_dir, out_mask_dir):
 
     out_path = out_img_dir / item["out_name"]
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    write_png(out_path, apply_clahe(img_c))
+    proc_img = apply_clahe(img_c)
+    write_png(out_path, proc_img)
+    raw_sha = hashlib.sha256(np.ascontiguousarray(image).data).hexdigest()
+    crop_sha = hashlib.sha256(np.ascontiguousarray(proc_img).data).hexdigest()
 
     mask_rel, box_crop, box_orig = None, None, None
     if mask_c is not None:
@@ -81,14 +85,81 @@ def process_item(item, root, out_img_dir, out_mask_dir):
                has_mask=mask_rel is not None, has_tumor=int(item["has_tumor"]),
                sub_class_label=int(item["label"]), gt_box=box_crop, gt_box_orig=box_orig,
                crop_box=[x0, y0, x1, y1], orig_split=item["orig_split"],
+               raw_pixel_sha256=raw_sha, crop_pixel_sha256=crop_sha,
                split=None, fold=None)
     return rec, log
+
+
+def assign_leak_free_splits(records, *, is_ds1: bool, seed: int = 42):
+    """Gán `split` (và `fold` 0..4 cho DS1) theo cụm trùng pixel raw + sau cắt (Union-Find, 0 rò rỉ)."""
+    n = len(records)
+    if n == 0:
+        return
+    parent = list(range(n))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    seen_raw: dict[str, int] = {}
+    seen_crop: dict[str, int] = {}
+    for idx, r in enumerate(records):
+        rh = r.get("raw_pixel_sha256")
+        ch = r.get("crop_pixel_sha256")
+        if rh:
+            if rh in seen_raw:
+                union(idx, seen_raw[rh])
+            else:
+                seen_raw[rh] = idx
+        if ch:
+            if ch in seen_crop:
+                union(idx, seen_crop[ch])
+            else:
+                seen_crop[ch] = idx
+
+    groups: dict[int, list[int]] = defaultdict(list)
+    for idx in range(n):
+        groups[find(idx)].append(idx)
+
+    # Xác định nhãn đại diện mỗi nhóm & phân bổ nhóm theo tỷ lệ 70/15/15 (và 5-Fold cho DS1)
+    rng = np.random.RandomState(seed)
+    by_label: dict[int, list[list[int]]] = defaultdict(list)
+    for idxs in groups.values():
+        lbl = int(records[idxs[0]]["has_tumor"] if is_ds1 else records[idxs[0]]["sub_class_label"])
+        by_label[lbl].append(idxs)
+
+    for lbl in sorted(by_label):
+        g_list = by_label[lbl]
+        perm = rng.permutation(len(g_list))
+        g_list = [g_list[i] for i in perm]
+        n_g = len(g_list)
+        n_test = max(1, int(round(0.15 * n_g))) if n_g >= 3 else 0
+        n_val = max(1, int(round(0.15 * n_g))) if n_g >= 3 else 0
+        for rank, idxs in enumerate(g_list):
+            if rank < n_test:
+                sp = "test"
+            elif rank < n_test + n_val:
+                sp = "val"
+            else:
+                sp = "train"
+            fold_id = int(rank % 5) if is_ds1 else None
+            for i in idxs:
+                records[i]["split"] = sp
+                records[i]["fold"] = fold_id
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
     ap.add_argument("--limit", type=int, default=None, help="chỉ xử lý N ảnh đầu của mỗi nhóm (chạy thử)")
+    ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
     root = Path(args.root)
 
@@ -114,6 +185,14 @@ def main():
             if rec is None:
                 continue
             (ds1_records if item["dataset"] == "navoneel" else ds2_records).append(rec)
+
+    if len({r["img_path"] for r in ds1_records}) != len(ds1_records):
+        raise RuntimeError("Phát hiện trùng lặp đường dẫn đầu ra `img_path` trong DS1!")
+    if len({r["img_path"] for r in ds2_records}) != len(ds2_records):
+        raise RuntimeError("Phát hiện trùng lặp đường dẫn đầu ra `img_path` trong DS2!")
+
+    assign_leak_free_splits(ds1_records, is_ds1=True, seed=args.seed)
+    assign_leak_free_splits(ds2_records, is_ds1=False, seed=args.seed)
 
     (root / "dataset").mkdir(exist_ok=True)
     (root / "dataset/ds1_annotations.json").write_text(

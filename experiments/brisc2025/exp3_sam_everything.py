@@ -24,7 +24,10 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from config import *
-from utils import seed_everything, get_device, load_binary_mask, compute_seg_metrics, save_json, save_csv
+from utils import (
+    seed_everything, get_device, load_binary_mask, compute_seg_metrics,
+    save_json, save_csv, file_md5, setup_logging,
+)
 
 log = logging.getLogger("sam_everything")
 
@@ -47,12 +50,13 @@ def load_sam_amg(device):
     sam = sam.to(device).eval()
     amg = SamAutomaticMaskGenerator(
         sam,
-        points_per_side=8,          # 8x8 = 64 uniform grid points (no localization prompt)
+        points_per_side=AMG_POINTS_PER_SIDE,
         points_per_batch=32,
-        crop_n_layers=0,
-        pred_iou_thresh=0.86,
-        stability_score_thresh=0.90,
-        min_mask_region_area=0,
+        crop_n_layers=AMG_CROP_N_LAYERS,
+        crop_n_points_downscale_factor=AMG_CROP_N_POINTS_DOWN,
+        pred_iou_thresh=AMG_PRED_IOU_THRESH,
+        stability_score_thresh=AMG_STABILITY_THRESH,
+        min_mask_region_area=AMG_MIN_MASK_REGION_AREA,
     )
     return amg
 
@@ -128,7 +132,8 @@ def collect_50_images():
             "is_dataset1": True,
         })
 
-    assert len(images_50) == 50, f"Expected 50 images, got {len(images_50)}"
+    if len(images_50) != N_EVERYTHING:
+        raise ValueError(f"Expected {N_EVERYTHING} images, got {len(images_50)}")
     log.info(
         f"Collected {len(images_50)} genuine images: "
         f"{sum(1 for x in images_50 if not x['is_dataset1'])} BRISC 2025 + "
@@ -247,9 +252,11 @@ def save_summary_figure(stats: list, out_path: Path):
 
 
 def main():
+    setup_logging()
+    ensure_output_dirs()
     seed_everything(SEED)
     torch.set_num_threads(4)
-    device = get_device("cpu")
+    device = get_device(DEVICE_PREF)
 
     amg = load_sam_amg(device)
     images_50 = collect_50_images()
@@ -343,7 +350,7 @@ def main():
     summary = {
         "title": "SAM Everything Mode Mis-segmentation Proof",
         "model": "Official SAM (sam_vit_b_01ec64.pth, ViT-B)",
-        "checkpoint_md5": "01ec64d29a2fca3f0661936605ae66f8",
+        "checkpoint_md5": file_md5(SAM_VIT_B_CKPT),
         "total_images_tested": len(stats),
         "total_time_sec": round(total_time, 2),
         "avg_time_per_image_sec": round(total_time / len(stats), 2),

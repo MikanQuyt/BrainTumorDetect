@@ -33,6 +33,12 @@ import torch
 from torch.utils.data import DataLoader
 
 from data.unified_dataset import DEFAULT_ANNOTATION_FILES, UnifiedBrainMRIDataset
+from engine._common import (
+    make_worker_init_fn,
+    safe_torch_load,
+    save_json_atomic,
+    validate_device,
+)
 from models.medsam_lora import MedSamLoRA, extract_peak_points, jitter_boxes
 from utils.checkpoints import checkpoint_path
 from utils.losses import SegmentationLoss
@@ -69,20 +75,34 @@ def build_seg_dataset(args, split: str, train: bool) -> UnifiedBrainMRIDataset:
 
 def make_loader(ds: UnifiedBrainMRIDataset, args, shuffle: bool) -> DataLoader:
     g = torch.Generator().manual_seed(args.seed)
+    w_init = make_worker_init_fn(args.seed) if args.workers > 0 else None
     return DataLoader(
         ds,
         batch_size=args.batch_size,
         shuffle=shuffle,
         num_workers=args.workers,
         generator=g,
+        worker_init_fn=w_init,
         pin_memory=args.device.startswith("cuda"),
         drop_last=False,
     )
 
 
 def save_json(path: Path, obj):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    save_json_atomic(path, obj)
+
+
+def _flush_grad_step(model, optimizer, scaler, max_grad_norm: float = 1.0):
+    trainable = [p for p in model.parameters() if p.requires_grad]
+    if scaler is not None:
+        scaler.unscale_(optimizer)
+        torch.nn.utils.clip_grad_norm_(trainable, max_norm=max_grad_norm)
+        scaler.step(optimizer)
+        scaler.update()
+    else:
+        torch.nn.utils.clip_grad_norm_(trainable, max_norm=max_grad_norm)
+        optimizer.step()
+    optimizer.zero_grad(set_to_none=True)
 
 
 def run_epoch(
@@ -115,6 +135,7 @@ def run_epoch(
     loss_sum, dice_loss_sum, pixel_loss_sum, n_samples = 0.0, 0.0, 0.0, 0
     ctx = torch.enable_grad() if training else torch.no_grad()
     grad_accum = max(int(grad_accum), 1)
+    accum_steps = 0
     if training:
         optimizer.zero_grad(set_to_none=True)
 
@@ -141,19 +162,18 @@ def run_epoch(
                 loss = res["loss"]
 
             if training:
-                scaled_loss = loss / grad_accum
+                remaining = len(loader) - step + 1
+                window = grad_accum if (accum_steps + remaining) >= grad_accum else max(accum_steps + remaining, 1)
+                scaled_loss = loss / float(window)
                 if scaler is not None:
                     scaler.scale(scaled_loss).backward()
                 else:
                     scaled_loss.backward()
+                accum_steps += 1
 
-                if step % grad_accum == 0 or step == len(loader):
-                    if scaler is not None:
-                        scaler.step(optimizer)
-                        scaler.update()
-                    else:
-                        optimizer.step()
-                    optimizer.zero_grad(set_to_none=True)
+                if accum_steps >= grad_accum:
+                    _flush_grad_step(model, optimizer, scaler)
+                    accum_steps = 0
 
             bs = int(images.shape[0])
             loss_sum += float(loss.detach()) * bs
@@ -196,6 +216,10 @@ def run_epoch(
                     f"(dice_loss={dice_loss_sum / n_samples:.4f}, pixel_loss={pixel_loss_sum / n_samples:.4f})",
                     flush=True,
                 )
+
+        if training and accum_steps > 0:
+            _flush_grad_step(model, optimizer, scaler)
+            accum_steps = 0
 
     summary = meter.summary() if meter.rows else {}
     return {
@@ -252,11 +276,14 @@ def main(argv=None):
     ap.add_argument("--no-val-hd95", dest="val_hd95", action="store_false", default=True,
                     help="Bỏ qua tính HD95 từng epoch validation (tiết kiệm ~3.5 phút/epoch; test luôn tính HD95)")
     ap.add_argument("--drive-dir", default=None, help="Thư mục Google Drive để đồng bộ thêm checkpoint & kết quả")
+    ap.add_argument("--sam-norm-mode", choices=["minmax", "div255"], default="minmax",
+                    help="Chuẩn hóa ảnh MedSAM 1024x1024 (minmax khớp với BrainTumorCascadedPipeline)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--out", "--out-dir", dest="out", required=True)
     args = ap.parse_args(argv)
 
+    args.device = validate_device(args.device)
     seed_everything(args.seed)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -270,13 +297,20 @@ def main(argv=None):
 
     amp = args.amp and args.device.startswith("cuda")
 
-    train_ds = build_seg_dataset(args, "train", train=True)
-    val_ds = build_seg_dataset(args, "val", train=False)
     test_ds = build_seg_dataset(args, "test", train=False)
-
-    train_loader = make_loader(train_ds, args, shuffle=True)
-    val_loader = make_loader(val_ds, args, shuffle=False)
+    test_ds.return_224 = False
+    test_ds.sam_norm_mode = args.sam_norm_mode
     test_loader = make_loader(test_ds, args, shuffle=False)
+
+    train_ds = val_ds = train_loader = val_loader = None
+    if not args.eval_only:
+        train_ds = build_seg_dataset(args, "train", train=True)
+        val_ds = build_seg_dataset(args, "val", train=False)
+        for ds_obj in (train_ds, val_ds):
+            ds_obj.return_224 = False
+            ds_obj.sam_norm_mode = args.sam_norm_mode
+        train_loader = make_loader(train_ds, args, shuffle=True)
+        val_loader = make_loader(val_ds, args, shuffle=False)
 
     ckpt = Path(args.ckpt) if args.ckpt else checkpoint_path("medsam")
     model = MedSamLoRA.from_checkpoint(
@@ -294,7 +328,8 @@ def main(argv=None):
         f"[LoRA={counts['lora_params']:,}, MaskDecoder={counts['mask_decoder_params']:,}]"
     )
     print(
-        f"Mẫu phân vùng: train={len(train_ds)} val={len(val_ds)} test={len(test_ds)} | "
+        f"Mẫu phân vùng: train={len(train_ds) if train_ds is not None else 0} "
+        f"val={len(val_ds) if val_ds is not None else 0} test={len(test_ds)} | "
         f"Loss: {args.dice_weight}*Dice + {args.pixel_weight}*{args.loss_mode.upper()} | "
         f"Box Jittering: ±{args.box_jitter:.1f}px"
     )
@@ -307,13 +342,13 @@ def main(argv=None):
         alpha=args.focal_alpha,
     ).to(args.device)
 
-    optimizer = torch.optim.AdamW(
-        model.param_groups(lr_lora=args.lr_lora, lr_decoder=args.lr_decoder, weight_decay=args.weight_decay)
-    )
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(args.epochs, 1))
-    scaler = torch.amp.GradScaler("cuda") if amp else None
-
+    optimizer = sched = scaler = None
     if not args.eval_only:
+        optimizer = torch.optim.AdamW(
+            model.param_groups(lr_lora=args.lr_lora, lr_decoder=args.lr_decoder, weight_decay=args.weight_decay)
+        )
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(args.epochs, 1))
+        scaler = torch.amp.GradScaler("cuda") if amp else None
         save_json(
             out_dir / "config.json",
             {
@@ -344,10 +379,15 @@ def main(argv=None):
         print(f"[EVAL-ONLY] Đã nạp checkpoint: {eval_ckpt} (epoch={best_epoch})")
     else:
         if args.resume == "auto" and latest_path.is_file():
-            ck = torch.load(latest_path, map_location="cpu", weights_only=False)
+            ck = safe_torch_load(latest_path, map_location="cpu", allow_unsafe_fallback=True)
+            if int(ck.get("lora_r", args.lora_r)) != int(args.lora_r) or abs(float(ck.get("lora_alpha", args.lora_alpha)) - float(args.lora_alpha)) > 1e-6:
+                raise RuntimeError("Checkpoint resume không khớp cấu hình lora_r/lora_alpha hiện tại.")
+            if str(ck.get("prompt_mode", args.prompt_mode)) != str(args.prompt_mode):
+                raise RuntimeError("Checkpoint resume không khớp `prompt_mode` hiện tại.")
             model.load_state_dict(ck["model_state"], strict=False)
             optimizer.load_state_dict(ck["optimizer"])
             sched.load_state_dict(ck["scheduler"])
+            sched.T_max = max(args.epochs, 1)
             if scaler is not None and ck.get("scaler") is not None:
                 scaler.load_state_dict(ck["scaler"])
             start_epoch = int(ck["epoch"]) + 1

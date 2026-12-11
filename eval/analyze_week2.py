@@ -30,8 +30,18 @@ METHODS = [("sam", "SAM"), ("medsam", "MedSAM"), ("boxfill", "Box-fill")]
 # ------------------------------------------------------------------ thong ke
 def cluster_bootstrap_ci(values, groups, B=5000, seed=0):
     """Khoang tin cay 95% cua trung binh, lay mau lai theo NHOM (ca) de tinh den tuong quan giua cac lat cung ca."""
-    codes, uniq = pd.factorize(pd.Series(groups).astype(str))
-    sums = np.bincount(codes, weights=np.asarray(values, dtype=float))
+    vals = np.asarray(values, dtype=float)
+    grp_series = pd.Series(groups).reset_index(drop=True)
+    valid = np.isfinite(vals)
+    vals = vals[valid]
+    grp_series = grp_series[valid]
+    if vals.size == 0:
+        return float("nan"), float("nan")
+    codes, uniq = pd.factorize(grp_series.astype(str))
+    if len(uniq) < 2:
+        m = float(vals.mean())
+        return m, m
+    sums = np.bincount(codes, weights=vals)
     cnts = np.bincount(codes).astype(float)
     rng = np.random.RandomState(seed)
     idx = rng.randint(0, len(uniq), size=(B, len(uniq)))
@@ -173,13 +183,19 @@ def fig_delta_vs_sharpness(dfs, out):
         d["delta"] = d["dice_medsam"] - d["dice_sam"]
         if len(d) >= 20:
             d["bin"] = pd.qcut(d["edge_sharpness"].rank(method="first"), 10, labels=False)
-            g = d.groupby("bin").agg(x=("edge_sharpness", "mean"), y=("delta", "mean"),
-                                     se=("delta", lambda v: v.std() / np.sqrt(len(v))))
-            ax.errorbar(g["x"], g["y"], yerr=1.96 * g["se"], marker="o", capsize=3)
+            xs, ys, lo_err, hi_err = [], [], [], []
+            for _, sub in d.groupby("bin"):
+                m = float(sub["delta"].mean())
+                lo, hi = cluster_bootstrap_ci(sub["delta"], sub["group"], B=2000, seed=0)
+                xs.append(float(sub["edge_sharpness"].mean()))
+                ys.append(m)
+                lo_err.append(max(0.0, m - lo) if np.isfinite(lo) else 0.0)
+                hi_err.append(max(0.0, hi - m) if np.isfinite(hi) else 0.0)
+            ax.errorbar(xs, ys, yerr=[lo_err, hi_err], marker="o", capsize=3)
         ax.axhline(0, color="gray", lw=1)
         ax.set_xlabel("Do ro net bien (nho = bien mo)")
         ax.set_ylabel("Delta Dice (MedSAM - SAM)")
-        ax.set_title(f"{ds}: Delta theo do ro net (10 nhom phan vi)")
+        ax.set_title(f"{ds}: Delta theo do ro net (10 nhom phan vi, CI theo ca)")
     savefig(out / "fig_delta_vs_sharpness.png")
 
 
@@ -191,7 +207,9 @@ def fig_strata(blur, out):
     for ax, ds in zip(axes[0], ds_list):
         s = blur[blur["dataset"] == ds]
         x = np.arange(len(s))
-        ax.bar(x, s["delta"], yerr=[s["delta"] - s["ci95_low"], s["ci95_high"] - s["delta"]], capsize=4)
+        yerr_lo = np.maximum(0.0, s["delta"].to_numpy(dtype=float) - s["ci95_low"].to_numpy(dtype=float))
+        yerr_hi = np.maximum(0.0, s["ci95_high"].to_numpy(dtype=float) - s["delta"].to_numpy(dtype=float))
+        ax.bar(x, s["delta"], yerr=[yerr_lo, yerr_hi], capsize=4)
         ax.axhline(0, color="gray", lw=1)
         ax.set_xticks(x)
         ax.set_xticklabels(s["stratum"], rotation=15)
@@ -208,6 +226,8 @@ def overlay(img, mask, color):
 
 
 def fig_qualitative(ds, df, csv_dir, out):
+    if df.empty:
+        return
     d = df.copy()
     d["delta"] = d["dice_medsam"] - d["dice_sam"]
     d = d.sort_values("delta").reset_index(drop=True)
@@ -257,7 +277,8 @@ def main():
         p = Path(path)
         info = {}
         if (p.parent / "run_info.json").exists():
-            info = json.load(open(p.parent / "run_info.json", encoding="utf-8"))
+            with open(p.parent / "run_info.json", encoding="utf-8") as f:
+                info = json.load(f)
         if info.get("dry_run") and not args.allow_dry:
             sys.exit(f"{path} la ket qua DRY RUN (mo hinh gia). Chay that truoc, hoac them --allow_dry de thu.")
         df = pd.read_csv(p)
@@ -277,7 +298,8 @@ def main():
     size = strata(dfs, "tumor_area", ["T1_nho", "T2_vua", "T3_lon"], "kich thuoc u")
     size.to_csv(out / "strata_size.csv", index=False)
     ub = upper_bound(dfs, run_infos)
-    json.dump(ub, open(out / "oracle_upper_bound.json", "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    with open(out / "oracle_upper_bound.json", "w", encoding="utf-8") as f:
+        json.dump(ub, f, indent=2, ensure_ascii=False)
 
     fig_boxplots(dfs, out)
     fig_delta_vs_sharpness(dfs, out)

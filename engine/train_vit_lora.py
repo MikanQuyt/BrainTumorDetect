@@ -12,22 +12,6 @@ Ví dụ sử dụng:
 """
 from __future__ import annotations
 
-# Bỏ qua kiểm tra torchao không tương thích với peft trên môi trường Colab
-try:
-    import peft.import_utils
-    _orig_is_torchao_available = getattr(peft.import_utils, "is_torchao_available", None)
-    if _orig_is_torchao_available is not None:
-        def _safe_is_torchao_available():
-            try:
-                return _orig_is_torchao_available()
-            except (ImportError, Exception):
-                return False
-        peft.import_utils.is_torchao_available = _safe_is_torchao_available
-        from peft.tuners.lora import torchao as _peft_torchao
-        _peft_torchao.is_torchao_available = _safe_is_torchao_available
-except Exception:
-    pass
-
 import argparse
 import csv
 import json
@@ -40,6 +24,14 @@ import torch
 from torch.utils.data import DataLoader
 
 from data.unified_dataset import DEFAULT_ANNOTATION_FILES, UnifiedBrainMRIDataset
+from engine._common import (
+    load_yaml_config,
+    make_worker_init_fn,
+    safe_torch_load,
+    save_json_atomic,
+    save_torch_atomic,
+    validate_device,
+)
 from models.auto_prompt import AutoPromptGenerator
 from models.vit_lora import ViTLoRA
 from utils.losses import BoxRegressionLoss, build_classification_loss, compute_class_weights
@@ -102,12 +94,14 @@ def build_split_dataset(
 
 def make_loader(ds: UnifiedBrainMRIDataset, args, shuffle: bool) -> DataLoader:
     g = torch.Generator().manual_seed(args.seed)
+    w_init = make_worker_init_fn(args.seed) if args.workers > 0 else None
     return DataLoader(
         ds,
         batch_size=args.batch_size,
         shuffle=shuffle,
         num_workers=args.workers,
         generator=g,
+        worker_init_fn=w_init,
         pin_memory=args.device.startswith("cuda"),
         drop_last=False,
     )
@@ -210,9 +204,8 @@ def evaluate_auto_prompts(
     threshold: float = 0.35,
     box_padding: float = 0.08,
     eval_medsam: bool = False,
-    offline: bool = False,
 ) -> dict:
-    """Đánh giá cả 2 cơ chế Auto-Prompt (Weakly-Supervised Heatmap & Box Head) về Mean Box IoU, Pointing Game & MedSAM Dice/IoU."""
+    """Đánh giá tách bạch cả 2 cơ chế Auto-Prompt (Weakly-Supervised Heatmap & Box Head) về Box IoU, Pointing Game & MedSAM Dice."""
     prompt_gen = AutoPromptGenerator(
         model=model,
         mode="auto",
@@ -240,7 +233,8 @@ def evaluate_auto_prompts(
     for idx in tumor_indices:
         sample = dataset[idx]
         x = sample["image_224"].unsqueeze(0).to(device)
-        res = prompt_gen.generate(x)
+        # Chạy tách biệt chế độ weakly_supervised để không bị box_head làm lệch Pointing Game
+        res_ws = prompt_gen.generate(x, mode="weakly_supervised")
 
         has_box = bool(sample["has_box"])
         has_mask = bool(sample["has_mask"])
@@ -249,29 +243,35 @@ def evaluate_auto_prompts(
         sub_lbl = int(sample.get("sub_class_label", 1))
         sub_name = CLASS_NAMES[4][sub_lbl] if 0 <= sub_lbl < 4 else "tumor"
 
-        peak_pt = res["peak_points_1024"][0].detach().cpu().numpy()
-        hm_box = res["heatmap_boxes_1024"][0].detach().cpu().numpy()
+        img_1024_u8 = (
+            (sample["image_1024"].permute(1, 2, 0).numpy() * 255.0).round().astype(np.uint8)
+            if (segmenter is not None and has_mask)
+            else None
+        )
+
+        peak_pt_ws = res_ws["peak_points_1024"][0].detach().cpu().numpy()
+        hm_box = res_ws["heatmap_boxes_1024"][0].detach().cpu().numpy()
         hm_meter.update(
             pred_box=hm_box if has_box else None,
             gt_box=gt_box_1024,
-            peak_point_xy=peak_pt,
+            peak_point_xy=peak_pt_ws,
             gt_mask=gt_mask_1024,
         )
-        if segmenter is not None and has_mask:
-            img_1024_u8 = (sample["image_1024"].permute(1, 2, 0).numpy() * 255.0).round().astype(np.uint8)
+        if segmenter is not None and has_mask and img_1024_u8 is not None:
             pred_m_hm = segmenter.segment(img_1024_u8, hm_box)
             seg_hm_meter.update(pred_m_hm, gt_mask_1024, subclass=sub_name)
 
-        if res["regressed_boxes_1024"] is not None:
-            reg_box = res["regressed_boxes_1024"][0].detach().cpu().numpy()
+        if res_ws["regressed_boxes_1024"] is not None:
+            res_bh = prompt_gen.generate(x, mode="box_head")
+            reg_box = res_bh["regressed_boxes_1024"][0].detach().cpu().numpy()
+            peak_pt_bh = res_bh["peak_points_1024"][0].detach().cpu().numpy()
             reg_meter.update(
                 pred_box=reg_box if has_box else None,
                 gt_box=gt_box_1024,
-                peak_point_xy=peak_pt,
+                peak_point_xy=peak_pt_bh,
                 gt_mask=gt_mask_1024,
             )
-            if segmenter is not None and has_mask:
-                img_1024_u8 = (sample["image_1024"].permute(1, 2, 0).numpy() * 255.0).round().astype(np.uint8)
+            if segmenter is not None and has_mask and img_1024_u8 is not None:
                 pred_m_reg = segmenter.segment(img_1024_u8, reg_box)
                 seg_reg_meter.update(pred_m_reg, gt_mask_1024, subclass=sub_name)
 
@@ -288,8 +288,7 @@ def evaluate_auto_prompts(
 
 
 def save_json(path: Path, obj):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    save_json_atomic(path, obj)
 
 
 def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
@@ -372,10 +371,12 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
     history = []
     best_state = None
 
-    if getattr(args, "resume", None) and Path(args.resume).exists():
+    if getattr(args, "resume", None):
         ckpt_path = Path(args.resume)
+        if not ckpt_path.exists():
+            raise FileNotFoundError(f"Không tìm thấy tệp `--resume`: {ckpt_path}")
         print(f"🔄 Nạp lại checkpoint tiếp tục huấn luyện từ: {ckpt_path}")
-        ckpt = torch.load(ckpt_path, map_location=args.device)
+        ckpt = safe_torch_load(ckpt_path, map_location=args.device, allow_unsafe_fallback=True)
         if "model_state_dict" in ckpt:
             model.load_state_dict(ckpt["model_state_dict"], strict=False)
         elif "state_dict" in ckpt:
@@ -390,12 +391,19 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
                 sched.load_state_dict(ckpt["scheduler_state_dict"])
             except Exception as e:
                 print(f"⚠️  Không nạp được scheduler state dict: {e}")
+        if scaler is not None and ckpt.get("scaler_state_dict") is not None:
+            try:
+                scaler.load_state_dict(ckpt["scaler_state_dict"])
+            except Exception as e:
+                print(f"⚠️  Không nạp được scaler state dict: {e}")
         start_epoch = int(ckpt.get("epoch", 0)) + 1
-        best_loss = float(ckpt.get("val_loss", float("inf")))
-        best_score = float(ckpt.get("val_f1", -1.0))
+        best_loss = float(ckpt.get("best_loss", ckpt.get("val_loss", float("inf"))))
+        best_score = float(ckpt.get("best_score", ckpt.get("val_f1", -1.0)))
         best_epoch = int(ckpt.get("best_epoch", ckpt.get("epoch", 0)))
-        best_state = model.trainable_state_dict()
-        print(f"   Tiếp tục từ Epoch {start_epoch}/{args.epochs} (Best val loss: {best_loss:.4f}, Best epoch: {best_epoch})")
+        bad = int(ckpt.get("bad", 0))
+        history = list(ckpt.get("history", []))
+        best_state = ckpt.get("best_state") or model.trainable_state_dict()
+        print(f"   Tiếp tục từ Epoch {start_epoch}/{args.epochs} (Best val loss: {best_loss:.4f}, Best epoch: {best_epoch}, bad={bad})")
 
     t0 = time.time()
     for epoch in range(start_epoch, args.epochs + 1):
@@ -456,31 +464,20 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
             flush=True,
         )
 
-        # Lưu checkpoint latest sau mỗi epoch
-        latest_ckpt = {
-            "epoch": epoch,
-            "best_epoch": best_epoch,
-            "model_state_dict": model.trainable_state_dict(),
-            "optimizer_state_dict": optimizer.state_dict(),
-            "scheduler_state_dict": sched.state_dict(),
-            "train_loss": tr["loss"],
-            "val_loss": va["loss"],
-            "val_f1": va["f1"],
-            "val_acc": va["accuracy"],
-            "config": vars(args),
-        }
-        torch.save(latest_ckpt, out_dir / "loss_latest.pth")
-        if getattr(args, "drive_dir", None):
-            drive_p = Path(args.drive_dir)
-            drive_p.mkdir(parents=True, exist_ok=True)
-            torch.save(latest_ckpt, drive_p / "loss_latest.pth")
-
-        # Cơ chế giám sát Early Stopping
+        # Cập nhật Early Stopping & best_state TRƯỚC khi đóng gói checkpoint để tránh lưu best_epoch cũ
         is_best = False
         early_metric = getattr(args, "early_stop_metric", "loss")
         if early_metric == "loss":
-            if va["loss"] < best_loss - 1e-4:
+            if np.isfinite(va["loss"]) and (va["loss"] < best_loss - 1e-4 or best_state is None):
                 best_loss = va["loss"]
+                best_epoch = epoch
+                bad = 0
+                is_best = True
+            else:
+                bad += 1
+        elif early_metric == "f1":
+            if np.isfinite(va["f1"]) and (va["f1"] > best_score or best_state is None):
+                best_score = va["f1"]
                 best_epoch = epoch
                 bad = 0
                 is_best = True
@@ -488,7 +485,7 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
                 bad += 1
         else:
             score = va["f1"] + (0.2 * val_box_iou if not np.isnan(val_box_iou) else 0.0)
-            if score > best_score:
+            if np.isfinite(score) and (score > best_score or best_state is None):
                 best_score = score
                 best_epoch = epoch
                 bad = 0
@@ -498,11 +495,37 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
 
         if is_best:
             best_state = model.trainable_state_dict()
+
+        latest_ckpt = {
+            "epoch": epoch,
+            "best_epoch": best_epoch,
+            "best_loss": best_loss,
+            "best_score": best_score,
+            "bad": bad,
+            "model_state_dict": model.trainable_state_dict(),
+            "best_state": best_state,
+            "optimizer_state_dict": optimizer.state_dict(),
+            "scheduler_state_dict": sched.state_dict(),
+            "scaler_state_dict": scaler.state_dict() if scaler is not None else None,
+            "history": history,
+            "train_loss": tr["loss"],
+            "val_loss": va["loss"],
+            "val_f1": va["f1"],
+            "val_acc": va["accuracy"],
+            "config": vars(args),
+        }
+        save_torch_atomic(latest_ckpt, out_dir / "loss_latest.pth")
+        if getattr(args, "drive_dir", None):
+            drive_p = Path(args.drive_dir)
+            drive_p.mkdir(parents=True, exist_ok=True)
+            save_torch_atomic(latest_ckpt, drive_p / "loss_latest.pth")
+
+        if is_best:
             save_json(out_dir / "val_best.json", {"epoch": epoch, **va})
-            torch.save(latest_ckpt, out_dir / "loss_best.pth")
+            save_torch_atomic(latest_ckpt, out_dir / "loss_best.pth")
             model.save_lora_checkpoint(out_dir / "best_lora.pt", extra={"epoch": epoch, "val_loss": va["loss"], "val_f1": va["f1"]})
             if getattr(args, "drive_dir", None):
-                torch.save(latest_ckpt, Path(args.drive_dir) / "loss_best.pth")
+                save_torch_atomic(latest_ckpt, Path(args.drive_dir) / "loss_best.pth")
             print(f"   ⭐ [Kỷ lục mới] Epoch {epoch}: val_loss={va['loss']:.4f}, val_f1={va['f1']:.4f} -> Đã lưu loss_best.pth!", flush=True)
 
         if args.patience and bad >= args.patience:
@@ -515,7 +538,26 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
             w.writeheader()
             w.writerows(history)
 
-    model.load_state_dict(best_state, strict=False)
+    if best_state is not None:
+        model.load_state_dict(best_state, strict=False)
+
+    # Tối ưu ngưỡng quyết định τ CHỈ trên tập Validation (chống rò rỉ dữ liệu tập Test)
+    _, best_val_meter = run_epoch(
+        model,
+        val_loader,
+        cls_criterion,
+        box_criterion,
+        args.device,
+        args.task,
+        box_loss_weight=args.box_loss_weight,
+        threshold=args.threshold,
+        amp=amp,
+        desc="[val-best]",
+    )
+    yv_true, yv_prob = best_val_meter.arrays()
+    val_thresh_opt = optimize_detection_threshold(yv_true, yv_prob, target_recall=0.95)
+    selected_tau = float(val_thresh_opt["best"]["threshold"])
+
     test_metrics, test_meter = run_epoch(
         model,
         test_loader,
@@ -529,9 +571,9 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
         desc="[test]",
     )
     y_true, y_prob = test_meter.arrays()
-    thresh_opt = optimize_detection_threshold(y_true, y_prob, target_recall=0.95)
     test_metrics["best_epoch"] = best_epoch
-    test_metrics["threshold_optimization"] = thresh_opt["best"]
+    test_metrics["val_threshold_optimization"] = val_thresh_opt["best"]
+    test_metrics["threshold_optimization"] = detection_metrics(y_true, y_prob, no_tumor_class=0, threshold=selected_tau)
 
     if args.prompt_samples > 0:
         eval_ds = test_ds if test_ds is not None else val_ds
@@ -540,10 +582,9 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
             eval_ds,
             device=args.device,
             max_samples=args.prompt_samples,
-            threshold=args.threshold,
+            threshold=selected_tau,
             box_padding=args.box_padding,
             eval_medsam=args.eval_medsam,
-            offline=args.offline,
         )
 
     save_json(out_dir / "test_metrics.json", test_metrics)
@@ -602,20 +643,46 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--model-name", default="google/vit-base-patch16-224-in21k")
     ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--config", default=None, help="Tệp cấu hình YAML tùy chọn (vd configs/default.yaml)")
     ap.add_argument("--out", "--out-dir", dest="out", required=True)
     args = ap.parse_args(argv)
+    if args.config:
+        cfg_yaml = load_yaml_config(args.config)
+        vl = cfg_yaml.get("vit_lora") or {}
+        if "lora_r" in vl and "--lora-r" not in (argv or []):
+            args.lora_r = int(vl["lora_r"])
+        if "lora_alpha" in vl and "--lora-alpha" not in (argv or []):
+            args.lora_alpha = int(vl["lora_alpha"])
 
+    args.device = validate_device(args.device)
     seed_everything(args.seed)
     out_root = Path(args.out)
 
     if args.cv_5fold or args.fold is not None:
         folds = [args.fold] if args.fold is not None else list(range(5))
         fold_results = []
+        rkey = record_label_key(args.task)
         for f in folds:
             print(f"\n==================== FOLD {f} ====================")
-            train_ds = build_split_dataset(args, exclude_fold=f, train=True)
-            val_ds = build_split_dataset(args, fold=f, train=False)
-            res = train_single_split(args, train_ds, val_ds, None, out_root / f"fold_{f}")
+            outer_train_ds = build_split_dataset(args, exclude_fold=f, train=True)
+            outer_test_ds = build_split_dataset(args, fold=f, train=False)
+            # Tách tập inner-val 15% phân tầng từ outer_train_ds để chọn checkpoint/ngưỡng mà KHÔNG rò rỉ outer_test_ds
+            inner_val_ds = build_split_dataset(args, exclude_fold=f, train=False)
+            rng_f = np.random.RandomState(args.seed + f)
+            tr_recs, va_recs = [], []
+            by_cls: dict[int, list[dict]] = {}
+            for rec in outer_train_ds.records:
+                by_cls.setdefault(int(rec[rkey]), []).append(rec)
+            for cls_k in sorted(by_cls):
+                grp = list(by_cls[cls_k])
+                perm = rng_f.permutation(len(grp))
+                n_va_c = max(1, int(round(0.15 * len(grp)))) if len(grp) >= 2 else 0
+                va_set = set(perm[:n_va_c].tolist())
+                for idx_i, rec in enumerate(grp):
+                    (va_recs if idx_i in va_set else tr_recs).append(rec)
+            outer_train_ds.records = tr_recs
+            inner_val_ds.records = va_recs if va_recs else list(tr_recs)
+            res = train_single_split(args, outer_train_ds, inner_val_ds, outer_test_ds, out_root / f"fold_{f}")
             fold_results.append(res)
         if len(fold_results) > 1:
             summary = {

@@ -12,18 +12,18 @@ def list_images(folder):
     folder = Path(folder)
     if not folder.exists():
         return []
-    return sorted(p for p in folder.iterdir() if p.suffix.lower() in IMG_EXTS)
+    return sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in IMG_EXTS)
 
 
 def ds1_items(root):
-    """DS1: chỉ có nhãn nhị phân. Bỏ thư mục brain_tumor_dataset/ vì là bản sao của yes/ và no/."""
+    """DS1: chỉ có nhãn nhị phân. Giữ nguyên đuôi gốc trong out_name để tránh đè file trùng stem (vd Y92.jpg & Y92.png)."""
     base = Path(root) / "dataset" / "navoneel"
     items = []
     for sub, has_tumor in (("no", 0), ("yes", 1)):
         for p in list_images(base / sub):
             items.append(dict(dataset="navoneel", source="classification", img=p, mask=None,
                               has_tumor=has_tumor, label=-1 if has_tumor else 0, orig_split=None,
-                              out_name=f"{sub}/{p.stem}.png"))
+                              out_name=f"{sub}/{p.name}.png"))
     return items
 
 
@@ -43,7 +43,7 @@ def ds2_segmentation_items(root):
             if mask is None:
                 missing.append(img)
                 continue
-            tag = f"{cls_dir.name.lower().replace(' ', '_')}_{img.stem}"
+            tag = f"{cls_dir.name.lower().replace(' ', '_')}_{img.name}"
             items.append(dict(dataset="indk214", source="segmentation", img=img, mask=mask,
                               has_tumor=1, label=label, orig_split=None, out_name=f"{tag}.png"))
     return items, missing
@@ -62,6 +62,6 @@ def ds2_classification_items(root):
             for img in list_images(cls_dir):
                 items.append(dict(dataset="indk214", source="classification", img=img, mask=None,
                                   has_tumor=int(label > 0), label=label, orig_split=split.lower(),
-                                  out_name=f"{split.lower()}_{cls_dir.name.lower()}_{img.stem}.png"))
+                                  out_name=f"{split.lower()}_{cls_dir.name.lower()}_{img.name}.png"))
     return items
 

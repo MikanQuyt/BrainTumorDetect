@@ -129,30 +129,19 @@ def compute_layercam(
     target_class: torch.Tensor | int | None = None,
     target_layers: Sequence[int] = (-5, -4, -3, -2),
     no_tumor_class: int = 0,
+    include_box_heatmap: bool = False,
 ) -> dict[str, torch.Tensor | list[torch.Tensor] | None]:
-    """Tính bản đồ nhiệt LayerCAM cho ViT (kết hợp Token-level LayerCAM & Attention-level Grad-CAM/LayerCAM).
-
-    Trong kiến trúc ViT, token `[CLS]` ở tầng cuối (L-1) tổng hợp thông tin từ các patch token thông qua
-    ma trận chú ý `A^{(l)}[:, :, 0, 1:]` và hoạt hóa của các tầng ẩn trước đó `F^{(l)}[:, 1:, :]`.
-    Do đó hàm này kết hợp:
-      1. Token LayerCAM trên các tầng ẩn `target_layers`: ReLU(sum_k ReLU(∂y^c / ∂F_{i,k}) * F_{i,k}).
-      2. Attention LayerCAM trên các tầng cuối: mean_h( ReLU(∂y^c / ∂A_{h, 0, i}) * A_{h, 0, i} ).
-      3. Bản đồ chú ý không gian từ `box_head.spatial_heatmap` (nếu mô hình có nhánh `ViTDetBoxHead`).
-    """
+    """Tính bản đồ nhiệt LayerCAM cho ViT (kết hợp Token-level LayerCAM & Attention-level LayerCAM, không xóa `.grad` mô hình)."""
     layers = _get_vit_encoder_layers(model)
     num_layers = len(layers)
     layer_indices = sorted({(idx if idx >= 0 else num_layers + idx) for idx in target_layers if -num_layers <= idx < num_layers})
 
     activations: dict[int, torch.Tensor] = {}
-    gradients: dict[int, torch.Tensor] = {}
     handles = []
 
     def _make_hook(layer_idx: int):
         def _fwd_hook(_module, _inp, out):
             tensor_out = out[0] if isinstance(out, tuple) else out
-            if tensor_out.requires_grad:
-                tensor_out.retain_grad()
-                tensor_out.register_hook(lambda grad: gradients.__setitem__(layer_idx, grad.detach()))
             activations[layer_idx] = tensor_out
 
         return _fwd_hook
@@ -163,29 +152,24 @@ def compute_layercam(
         for idx in layer_indices:
             handles.append(layers[idx].register_forward_hook(_make_hook(idx)))
 
-        with torch.enable_grad():
+        with torch.inference_mode(False), torch.enable_grad():
             x_in = x.detach().clone().requires_grad_(True)
             patch_tokens = None
-            if hasattr(model, "forward"):
-                try:
-                    out = model(x_in, return_dict=True, output_attentions=True)
-                    logits = out["logits"]
-                    pred_boxes = out.get("pred_boxes")
-                    attentions = out.get("attentions")
-                    patch_tokens = out.get("patch_tokens")
-                except TypeError:
-                    x_prep = model._prepare(x_in) if hasattr(model, "_prepare") else x_in
-                    b_out = model.backbone(pixel_values=x_prep, output_attentions=True, return_dict=True)
-                    cls_tok = b_out.last_hidden_state[:, 0]
-                    patch_tokens = b_out.last_hidden_state[:, 1:]
-                    logits = model.head(model.drop(cls_tok))
-                    pred_boxes = None
-                    attentions = b_out.attentions
-
-            if attentions is not None:
-                for a in attentions:
-                    if a is not None and a.requires_grad:
-                        a.retain_grad()
+            pred_boxes = None
+            attentions = None
+            try:
+                out = model(x_in, return_dict=True, output_attentions=True)
+                logits = out["logits"]
+                pred_boxes = out.get("pred_boxes")
+                attentions = out.get("attentions")
+                patch_tokens = out.get("patch_tokens")
+            except TypeError:
+                x_prep = model._prepare(x_in) if hasattr(model, "_prepare") else x_in
+                b_out = model.backbone(pixel_values=x_prep, output_attentions=True, return_dict=True)
+                cls_tok = b_out.last_hidden_state[:, 0]
+                patch_tokens = b_out.last_hidden_state[:, 1:]
+                logits = model.head(model.drop(cls_tok))
+                attentions = b_out.attentions
 
             b, num_classes = logits.shape
             if target_class is None:
@@ -193,7 +177,7 @@ def compute_layercam(
                     cls_idx = torch.ones(b, dtype=torch.long, device=logits.device)
                 else:
                     tumor_logits = logits.clone()
-                    tumor_logits[:, no_tumor_class] = -1e9
+                    tumor_logits[:, no_tumor_class] = float("-inf")
                     cls_idx = tumor_logits.argmax(dim=-1)
             elif isinstance(target_class, int):
                 cls_idx = torch.full((b,), int(target_class), dtype=torch.long, device=logits.device)
@@ -201,48 +185,79 @@ def compute_layercam(
                 cls_idx = target_class.to(device=logits.device, dtype=torch.long).view(b)
 
             selected = logits.gather(1, cls_idx.unsqueeze(1)).sum()
-            model.zero_grad(set_to_none=True)
-            selected.backward()
+
+            grad_targets: list[torch.Tensor] = []
+            act_keys: list[int] = []
+            for idx in layer_indices:
+                t = activations.get(idx)
+                if t is not None and t.requires_grad:
+                    act_keys.append(idx)
+                    grad_targets.append(t)
+
+            att_tail: list[torch.Tensor] = []
+            if attentions is not None:
+                for a in attentions[-4:]:
+                    if a is not None and a.requires_grad:
+                        att_tail.append(a)
+                        grad_targets.append(a)
+
+            grads_out = (
+                torch.autograd.grad(selected, grad_targets, retain_graph=False, allow_unused=True)
+                if grad_targets
+                else ()
+            )
+
+        gradients: dict[int, torch.Tensor] = {}
+        for k_idx, g in zip(act_keys, grads_out[: len(act_keys)]):
+            if g is not None:
+                gradients[k_idx] = g.detach()
+        att_grads = grads_out[len(act_keys) :]
 
         b = x.shape[0]
+        grid_side = int(math.isqrt(patch_tokens.shape[1])) if patch_tokens is not None and patch_tokens.shape[1] > 0 else 14
         layer_maps = []
+
         # 1. Token-level LayerCAM từ các tầng ẩn trước tầng cuối
         for idx in layer_indices:
             if idx not in activations or idx not in gradients:
                 continue
-            act = activations[idx].detach().float()[:, 1:, :]    # (B, 196, D)
-            grad_patch = gradients[idx].float()[:, 1:, :]        # (B, 196, D)
-            weights = F.relu(grad_patch)                         # ReLU(∂y^c / ∂F)
-            cam = F.relu((weights * act).sum(dim=-1))            # (B, 196)
+            act = activations[idx].detach().float()[:, 1:, :]
+            grad_patch = gradients[idx].float()[:, 1:, :]
+            weights = F.relu(grad_patch)
+            cam = F.relu((weights * act).sum(dim=-1))
             side = int(math.isqrt(cam.shape[1]))
+            grid_side = side
             cam_2d = cam.reshape(b, side, side)
-            if float(cam_2d.max()) > 0.0:
+            if bool((cam_2d.amax() > 0.0).item()):
                 layer_maps.append(_minmax_norm(cam_2d))
 
-        # 2. Attention-level LayerCAM trên 4 tầng Self-Attention cuối (bao gồm cả tầng cuối L-1)
-        if attentions is not None:
-            for a in attentions[-4:]:
-                if a is not None and a.grad is not None:
-                    a_cls = a.detach().float()[:, :, 0, 1:]          # (B, H, 196)
-                    g_cls = F.relu(a.grad.detach().float()[:, :, 0, 1:])
-                    att_cam = (g_cls * a_cls).mean(dim=1)            # (B, 196)
-                    side = int(math.isqrt(att_cam.shape[1]))
-                    att_cam_2d = att_cam.reshape(b, side, side)
-                    if float(att_cam_2d.max()) > 0.0:
-                        layer_maps.append(_minmax_norm(att_cam_2d))
+        # 2. Attention-level LayerCAM trên 4 tầng Self-Attention cuối
+        for a, g_a in zip(att_tail, att_grads):
+            if g_a is None:
+                continue
+            a_cls = a.detach().float()[:, :, 0, 1:]
+            g_cls = F.relu(g_a.detach().float()[:, :, 0, 1:])
+            att_cam = (g_cls * a_cls).mean(dim=1)
+            side = int(math.isqrt(att_cam.shape[1]))
+            grid_side = side
+            att_cam_2d = att_cam.reshape(b, side, side)
+            if bool((att_cam_2d.amax() > 0.0).item()):
+                layer_maps.append(_minmax_norm(att_cam_2d))
 
-        # 3. Nếu mô hình có nhánh `box_head` đã huấn luyện, kết hợp thêm bản đồ chú ý không gian SFP
+        # 3. Chỉ kết hợp bản đồ chú ý không gian SFP khi được bật (tránh rò rỉ giám sát vào chế độ weakly_supervised)
         box_head = getattr(model, "box_head", None)
-        if box_head is not None and patch_tokens is not None and hasattr(box_head, "spatial_heatmap"):
+        if include_box_heatmap and box_head is not None and patch_tokens is not None and hasattr(box_head, "spatial_heatmap"):
             with torch.no_grad():
-                sp_map_28 = box_head.spatial_heatmap(patch_tokens.detach())  # (B, 28, 28)
-                sp_map_14 = F.interpolate(sp_map_28.unsqueeze(1), size=(14, 14), mode="bilinear", align_corners=False).squeeze(1)
-                layer_maps.append(_minmax_norm(sp_map_14))
+                sp_map = box_head.spatial_heatmap(patch_tokens.detach())
+                sp_resized = F.interpolate(
+                    sp_map.unsqueeze(1), size=(grid_side, grid_side), mode="bilinear", align_corners=False
+                ).squeeze(1)
+                layer_maps.append(_minmax_norm(sp_resized))
 
         if layer_maps:
             fused_layercam = _minmax_norm(torch.stack(layer_maps, dim=0).mean(dim=0))
         else:
-            fused_layercam = torch.zeros((b, 14, 14), device=x.device, dtype=torch.float32)
+            fused_layercam = torch.zeros((b, grid_side, grid_side), device=x.device, dtype=torch.float32)
 
         return {
             "layercam_grid": fused_layercam,
@@ -254,7 +269,6 @@ def compute_layercam(
     finally:
         for h in handles:
             h.remove()
-        model.zero_grad(set_to_none=True)
         model.train(was_training)
 
 
@@ -330,6 +344,7 @@ def fuse_rollout_and_layercam(
     beta: float = 0.40,
     images_224: torch.Tensor | None = None,
     input_norm: str = "imagenet",
+    saliency_weight: float = 0.0,
 ) -> dict[str, torch.Tensor]:
     """Kết hợp bản đồ nhiệt Attention Rollout và LayerCAM, phóng lên `out_size` và lọc viền hộp sọ.
 
@@ -337,8 +352,6 @@ def fuse_rollout_and_layercam(
         M_linear = α * M_LayerCAM + (1 - α) * M_Rollout
         M_mult   = M_LayerCAM ⊙ M_Rollout
         M_fused  = normalize( ((1 - β) * M_linear + β * M_mult) ⊙ W_parenchyma )
-    Trong đó `W_parenchyma` làm mượt biên mặt nạ nhu mô não bằng biến đổi khoảng cách (Distance Transform)
-    kết hợp đặc trưng bất đối xứng bán cầu não (nếu truyền `images_224`) để triệt tiêu cực đại giả sát vỏ sọ.
     """
     roll_up = F.interpolate(
         rollout_grid.unsqueeze(1).float(),
@@ -361,23 +374,30 @@ def fuse_rollout_and_layercam(
     fused = (1.0 - beta) * linear_comb + beta * mult_comb
 
     if parenchyma_mask is not None:
-        pm = parenchyma_mask.to(device=fused.device, dtype=fused.dtype)
-        if pm.shape[-2:] != out_size:
-            pm = F.interpolate(pm.unsqueeze(1), size=out_size, mode="nearest").squeeze(1)
-        # Làm mượt vùng rìa sát hộp sọ bằng Distance Transform để ngăn các cực đại giả nằm ngay sát mép cắt sọ
-        pm_np = (pm.detach().cpu().numpy() > 0.5)
+        # Tính Distance Transform ở độ phân giải nhỏ (<=224) rồi nội suy lên out_size (nhanh hơn ~20x)
+        work_sz = (min(out_size[0], 224), min(out_size[1], 224))
+        pm_small = parenchyma_mask.to(device=fused.device, dtype=fused.dtype)
+        if pm_small.shape[-2:] != work_sz:
+            pm_small = F.interpolate(pm_small.unsqueeze(1), size=work_sz, mode="nearest").squeeze(1)
+        pm_np = (pm_small.detach().cpu().numpy() > 0.5)
         soft_masks = []
         for i in range(pm_np.shape[0]):
             dist = ndimage.distance_transform_edt(pm_np[i]).astype(np.float32)
             dmax = float(dist.max())
             if dmax > 0:
-                ramp = np.clip(dist / (0.18 * dmax), 0.0, 1.0) ** 1.5
+                ramp = np.clip(dist / (0.12 * dmax), 0.0, 1.0) ** 1.25
             else:
                 ramp = pm_np[i].astype(np.float32)
             soft_masks.append(ramp)
-        soft_pm = torch.from_numpy(np.stack(soft_masks, axis=0)).to(device=fused.device, dtype=fused.dtype)
+        soft_pm_small = torch.from_numpy(np.stack(soft_masks, axis=0)).to(device=fused.device, dtype=fused.dtype)
+        soft_pm = (
+            F.interpolate(soft_pm_small.unsqueeze(1), size=out_size, mode="bilinear", align_corners=False).squeeze(1)
+            if work_sz != out_size
+            else soft_pm_small
+        )
 
-        if images_224 is not None:
+        if images_224 is not None and saliency_weight > 0.0:
+            w_sal = float(np.clip(saliency_weight, 0.0, 1.0))
             img = images_224.detach().to(device=fused.device, dtype=fused.dtype)
             if input_norm == "imagenet":
                 mean = torch.tensor(IMAGENET_MEAN, device=img.device, dtype=img.dtype).view(1, 3, 1, 1)
@@ -385,17 +405,20 @@ def fuse_rollout_and_layercam(
                 img = (img * std + mean).clamp(0.0, 1.0)
             else:
                 img = ((img * 0.5) + 0.5).clamp(0.0, 1.0)
-            gray_up = F.interpolate(img.mean(dim=1, keepdim=True), size=out_size, mode="bilinear", align_corners=False).squeeze(1)
-            # Độ bất đối xứng bán cầu dương (Positive Contralateral Excess) + dị thường cường độ nội sọ
-            pos_asym = (gray_up - torch.flip(gray_up, dims=[-1])).clamp(min=0.0) * soft_pm
-            pm_denom = soft_pm.sum(dim=(-2, -1), keepdim=True).clamp(min=1.0)
-            pm_mean = (gray_up * soft_pm).sum(dim=(-2, -1), keepdim=True) / pm_denom
-            hyper = (gray_up - pm_mean).clamp(min=0.0) * soft_pm
-            sal = _minmax_norm(0.65 * pos_asym + 0.35 * hyper)
-            sal = F.avg_pool2d(sal.unsqueeze(1), kernel_size=31, stride=1, padding=15).squeeze(1)
-            sal = _minmax_norm(sal * soft_pm)
-            fused = (0.55 * fused + 0.45 * sal) * soft_pm
-            cam_up = _minmax_norm((0.65 * cam_up + 0.35 * sal) * soft_pm)
+            gray_small = F.interpolate(img.mean(dim=1, keepdim=True), size=work_sz, mode="bilinear", align_corners=False).squeeze(1)
+            abs_asym = (gray_small - torch.flip(gray_small, dims=[-1])).abs() * soft_pm_small
+            pm_denom = soft_pm_small.sum(dim=(-2, -1), keepdim=True).clamp(min=1.0)
+            pm_mean = (gray_small * soft_pm_small).sum(dim=(-2, -1), keepdim=True) / pm_denom
+            abs_dev = (gray_small - pm_mean).abs() * soft_pm_small
+            sal_small = _minmax_norm(0.65 * abs_asym + 0.35 * abs_dev)
+            sal_small = F.avg_pool2d(sal_small.unsqueeze(1), kernel_size=9, stride=1, padding=4).squeeze(1)
+            sal_small = _minmax_norm(sal_small * soft_pm_small)
+            sal = (
+                F.interpolate(sal_small.unsqueeze(1), size=out_size, mode="bilinear", align_corners=False).squeeze(1)
+                if work_sz != out_size
+                else sal_small
+            )
+            fused = ((1.0 - w_sal) * fused + w_sal * sal) * soft_pm
         else:
             fused = fused * soft_pm
 
@@ -531,7 +554,7 @@ class AutoPromptGenerator(nn.Module):
             - `"hybrid_box"`: kết hợp có trọng số giữa hộp từ `ViTDetBoxHead` và hộp từ Heatmap.
         threshold: ngưỡng xác suất phát hiện khối u P(Tumor) >= τ (mặc định τ = 0.35 để ưu tiên Recall > 95%).
         box_padding: hệ số mở rộng hộp giới hạn δ (mặc định 0.08 = +8%).
-        heatmap_threshold: ngưỡng tương đối để tách vùng nóng trên bản đồ nhiệt (mặc định 0.50).
+        heatmap_threshold: ngưỡng tương đối để tách vùng nóng trên bản đồ nhiệt (mặc định 0.35).
         out_size: kích thước không gian đầu ra của bản đồ nhiệt và tọa độ prompt (mặc định 1024x1024 cho MedSAM).
     """
 
@@ -581,13 +604,11 @@ class AutoPromptGenerator(nn.Module):
             self.model,
             images_224,
             no_tumor_class=self.no_tumor_class,
+            include_box_heatmap=(active_mode != "weakly_supervised"),
         )
         logits = cam_out["logits"]
         probs = F.softmax(logits.float(), dim=-1)
-        if probs.shape[-1] == 2:
-            tumor_prob = probs[:, 1]
-        else:
-            tumor_prob = 1.0 - probs[:, self.no_tumor_class]
+        tumor_prob = 1.0 - probs[:, self.no_tumor_class]
         has_tumor_pred = tumor_prob >= tau
         pred_class = probs.argmax(dim=-1)
 
@@ -671,18 +692,20 @@ class AutoPromptGenerator(nn.Module):
             )
             final_boxes_1024 = final_boxes_norm * scale
 
-        # Tìm tâm điểm dương cực đại (Peak Positive Point) nằm bên trong vùng lõi của hộp giới hạn cuối cùng
+        # Tìm tâm điểm dương cực đại (trong vùng lõi hộp cuối) và đảm bảo điểm âm (label=0) luôn nằm NGOÀI hộp cuối
         point_coords_t = point_coords_t.clone()
         h_out, w_out = self.out_size
+        hm_cpu = fused_heatmap.detach().cpu().numpy()
+        pm_cpu = parenchyma_mask.detach().cpu().numpy()
+        boxes_cpu = final_boxes_1024.detach().cpu().numpy()
         for i in range(b):
-            bx0, by0, bx1, by1 = [float(v) for v in final_boxes_1024[i].detach().cpu()]
+            bx0, by0, bx1, by1 = [float(v) for v in boxes_cpu[i]]
             bw_i, bh_i = max(2.0, bx1 - bx0), max(2.0, by1 - by0)
-            # Thu hẹp 10% biên hộp để điểm dương luôn rơi vào vùng lõi khối u thay vì dính trên cạnh hộp
             ix0 = int(np.clip(round(bx0 + 0.10 * bw_i), 0, w_out - 1))
             iy0 = int(np.clip(round(by0 + 0.10 * bh_i), 0, h_out - 1))
             ix1 = int(np.clip(round(bx1 - 0.10 * bw_i), ix0 + 1, w_out))
             iy1 = int(np.clip(round(by1 - 0.10 * bh_i), iy0 + 1, h_out))
-            sub_hm = fused_heatmap[i, iy0:iy1, ix0:ix1].detach().cpu().numpy()
+            sub_hm = hm_cpu[i, iy0:iy1, ix0:ix1]
             if sub_hm.size > 0:
                 sub_idx = int(np.argmax(sub_hm))
                 sy, sx = divmod(sub_idx, sub_hm.shape[1])
@@ -694,6 +717,26 @@ class AutoPromptGenerator(nn.Module):
             peak_pts_t[i, 1] = py_i
             point_coords_t[i, 0, 0] = px_i
             point_coords_t[i, 0, 1] = py_i
+
+            # Kiểm tra điểm âm (label=0): nếu rơi vào bên trong hộp khối u cuối, chọn lại điểm lạnh nhất ngoài hộp
+            if point_coords_t.shape[1] > 1:
+                nx = float(point_coords_t[i, 1, 0].item())
+                ny = float(point_coords_t[i, 1, 1].item())
+                if bx0 <= nx <= bx1 and by0 <= ny <= by1:
+                    neg_cand = (pm_cpu[i] > 0.5).copy()
+                    bx0_i = max(0, int(math.floor(bx0)))
+                    by0_i = max(0, int(math.floor(by0)))
+                    bx1_i = min(w_out, int(math.ceil(bx1)))
+                    by1_i = min(h_out, int(math.ceil(by1)))
+                    neg_cand[by0_i:by1_i, bx0_i:bx1_i] = False
+                    if not neg_cand.any():
+                        neg_cand = np.ones((h_out, w_out), dtype=bool)
+                        neg_cand[by0_i:by1_i, bx0_i:bx1_i] = False
+                    if neg_cand.any():
+                        masked_hm = np.where(neg_cand, hm_cpu[i], np.inf)
+                        ny_idx, nx_idx = divmod(int(np.argmin(masked_hm)), w_out)
+                        point_coords_t[i, 1, 0] = float(nx_idx)
+                        point_coords_t[i, 1, 1] = float(ny_idx)
 
         return {
             "logits": logits,

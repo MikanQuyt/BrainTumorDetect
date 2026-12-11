@@ -25,6 +25,8 @@ from data.transforms import build_eval_transform, build_train_transform
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
+_IMAGENET_MEAN_ARR = np.array(IMAGENET_MEAN, dtype=np.float32)
+_IMAGENET_STD_ARR = np.array(IMAGENET_STD, dtype=np.float32)
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ANNOTATION_FILES = (
     "dataset/ds1_annotations.json",
@@ -52,8 +54,16 @@ class UnifiedBrainMRIDataset(Dataset):
     """
 
     def __init__(self, annotation_files=None, train=True, transform=None, datasets=None,
-                 split=None, fold=None, exclude_fold=None, root=None):
+                 split=None, fold=None, exclude_fold=None, root=None,
+                 return_224: bool = True, return_1024: bool = True,
+                 sam_norm_mode: str = "div255", mask_dtype: torch.dtype = torch.long):
         self.root = Path(root) if root else PROJECT_ROOT
+        self.return_224 = bool(return_224)
+        self.return_1024 = bool(return_1024)
+        if sam_norm_mode not in ("div255", "minmax"):
+            raise ValueError("sam_norm_mode phải là 'div255' hoặc 'minmax'")
+        self.sam_norm_mode = sam_norm_mode
+        self.mask_dtype = mask_dtype
         if annotation_files is None:
             annotation_files = [
                 f for f in DEFAULT_ANNOTATION_FILES if (self.root / f).exists()
@@ -105,23 +115,26 @@ class UnifiedBrainMRIDataset(Dataset):
         h, w = image.shape[:2]
 
         has_mask = bool(rec.get("has_mask")) and bool(rec.get("mask_path"))
+        mask_resized = False
         if has_mask:
             mask = _read(self._path(rec["mask_path"]), cv2.IMREAD_GRAYSCALE)
             if mask is None:
                 raise FileNotFoundError(f"Không đọc được mask: {rec['mask_path']}")
             if mask.shape != (h, w):
                 mask = cv2.resize(mask, (w, h), interpolation=cv2.INTER_NEAREST)
-            mask = (mask > 0).astype(np.uint8)
+                mask_resized = True
+            thr = 127 if int(mask.max()) > 1 else 0
+            mask = (mask > thr).astype(np.uint8)
         else:
             mask = np.zeros((h, w), dtype=np.uint8)
 
         has_tumor = int(rec["has_tumor"])
         sub_label = int(rec["sub_class_label"])
 
-        box = rec.get("gt_box")
+        box = None if mask_resized else rec.get("gt_box")
         if box is None and has_mask and mask.any():
             ys, xs = np.where(mask > 0)
-            box = [xs.min(), ys.min(), xs.max() + 1, ys.max() + 1]
+            box = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
         bboxes = []
         if has_tumor and box is not None:
             x0, y0, x1, y1 = (float(v) for v in box)
@@ -130,32 +143,48 @@ class UnifiedBrainMRIDataset(Dataset):
             if x1 > x0 and y1 > y0:  # box suy biến làm Albumentations báo lỗi
                 bboxes = [[float(x0), float(y0), float(x1), float(y1)]]
 
+        orig_image, orig_mask = image, mask
         out = self.transform(image=image, mask=mask, bboxes=bboxes, class_labels=[sub_label] * len(bboxes))
         image, mask = out["image"], out["mask"]
+
+        # Nếu phép xoay/cắt làm biến mất hoàn toàn mask khối u -> lùi về ảnh gốc để tránh nhãn dương giả
+        if has_mask and has_tumor and orig_mask.any() and not mask.any():
+            image, mask = orig_image, orig_mask
+
         h, w = image.shape[:2]
 
-        # Box mất sau augmentation -> box rỗng + has_box=False (không dùng lại box cũ sai vị trí)
-        has_box = len(out["bboxes"]) > 0
-        box_px = np.array(out["bboxes"][0][:4], dtype=np.float32) if has_box else np.zeros(4, np.float32)
+        # Nếu có mask sau augmentation -> tính lại hộp bao sát trực tiếp từ mask (tránh phình hộp +50% khi xoay)
+        if has_mask and has_tumor and mask.any():
+            ys, xs = np.where(mask > 0)
+            box_px = np.array([xs.min(), ys.min(), xs.max() + 1, ys.max() + 1], dtype=np.float32)
+            has_box = True
+        else:
+            has_box = len(out["bboxes"]) > 0
+            box_px = np.array(out["bboxes"][0][:4], dtype=np.float32) if has_box else np.zeros(4, np.float32)
         box_norm = box_px / np.array([w, h, w, h], dtype=np.float32)
 
-        # Nhánh ViT: 224x224, chuẩn hóa ImageNet
-        img224 = cv2.resize(image, (224, 224), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255.0
-        img224 = (img224 - np.array(IMAGENET_MEAN, np.float32)) / np.array(IMAGENET_STD, np.float32)
-        # Nhánh MedSAM: 1024x1024, giá trị [0, 1]
-        img1024 = cv2.resize(image, (1024, 1024), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255.0
-        mask1024 = cv2.resize(mask, (1024, 1024), interpolation=cv2.INTER_NEAREST)
-
-        return {
-            "image_224": torch.from_numpy(img224).permute(2, 0, 1).contiguous(),
-            "image_1024": torch.from_numpy(img1024).permute(2, 0, 1).contiguous(),
+        sample = {
             "binary_label": torch.tensor(has_tumor, dtype=torch.long),
             "sub_class_label": torch.tensor(sub_label, dtype=torch.long),
             "gt_box": torch.from_numpy(box_norm * 1024.0),   # pixel hệ 1024 (prompt MedSAM)
             "gt_box_norm": torch.from_numpy(box_norm),       # [0, 1] (nhánh hồi quy box của ViT)
             "has_box": torch.tensor(has_box, dtype=torch.bool),
-            "gt_mask": torch.from_numpy(mask1024).long(),
             "has_mask": torch.tensor(has_mask, dtype=torch.bool),
             "dataset": rec["dataset"],
         }
+        if self.return_224:
+            img224 = cv2.resize(image, (224, 224), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255.0
+            img224 = (img224 - _IMAGENET_MEAN_ARR) / _IMAGENET_STD_ARR
+            sample["image_224"] = torch.from_numpy(img224).permute(2, 0, 1).contiguous()
+        if self.return_1024:
+            if self.sam_norm_mode == "minmax":
+                img1024 = cv2.resize(image, (1024, 1024), interpolation=cv2.INTER_CUBIC).astype(np.float32)
+                mn, mx = float(img1024.min()), float(img1024.max())
+                img1024 = (img1024 - mn) / max(mx - mn, 1e-8)
+            else:
+                img1024 = cv2.resize(image, (1024, 1024), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255.0
+            mask1024 = cv2.resize(mask, (1024, 1024), interpolation=cv2.INTER_NEAREST)
+            sample["image_1024"] = torch.from_numpy(img1024).permute(2, 0, 1).contiguous()
+            sample["gt_mask"] = torch.from_numpy(mask1024).to(dtype=self.mask_dtype)
+        return sample
 

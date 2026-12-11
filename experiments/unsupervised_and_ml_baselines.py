@@ -61,7 +61,19 @@ DATASET_DISPLAY = {
 }
 
 
-def extract_mri_radiomic_features(img_bgr_or_rgb: np.ndarray) -> np.ndarray:
+def _read_bgr_unicode(path: Path) -> Optional[np.ndarray]:
+    if not path.is_file():
+        return None
+    buf = np.fromfile(str(path), dtype=np.uint8)
+    if buf.size == 0:
+        return None
+    return cv2.imdecode(buf, cv2.IMREAD_COLOR)
+
+
+def extract_mri_radiomic_features(
+    img_bgr_or_rgb: np.ndarray,
+    input_color: str = "bgr",
+) -> np.ndarray:
     """Trích xuất vector đặc trưng 682 chiều cho một lát cắt MRI đã cắt hộp sọ.
 
     Thành phần đặc trưng (tổng 682 chiều):
@@ -76,7 +88,8 @@ def extract_mri_radiomic_features(img_bgr_or_rgb: np.ndarray) -> np.ndarray:
         ch_diff_feats = np.zeros(6, dtype=np.float32)
     else:
         img_f = img_bgr_or_rgb.astype(np.float32) / 255.0
-        gray = cv2.cvtColor(img_bgr_or_rgb, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        cvt_code = cv2.COLOR_RGB2GRAY if input_color.lower() == "rgb" else cv2.COLOR_BGR2GRAY
+        gray = cv2.cvtColor(img_bgr_or_rgb, cvt_code).astype(np.float32)
         d01 = img_f[:, :, 0] - img_f[:, :, 1]
         d12 = img_f[:, :, 1] - img_f[:, :, 2]
         d02 = img_f[:, :, 0] - img_f[:, :, 2]
@@ -236,10 +249,10 @@ def extract_features_from_records(
         feats: List[np.ndarray] = []
         for rec in records:
             img_path = repo_root / rec["img_path"]
-            img = cv2.imread(str(img_path), cv2.IMREAD_COLOR)
+            img = _read_bgr_unicode(img_path)
             if img is None:
                 raise FileNotFoundError(f"Không đọc được ảnh MRI: {rec['img_path']}")
-            feats.append(extract_mri_radiomic_features(img))
+            feats.append(extract_mri_radiomic_features(img, input_color="bgr"))
         return np.stack(feats, axis=0)
 
     if feature_mode == "vit_cls":
@@ -255,7 +268,7 @@ def extract_features_from_records(
                 batch_recs = records[start:start + batch_size]
                 imgs_t = []
                 for rec in batch_recs:
-                    img = cv2.imread(str(repo_root / rec["img_path"]), cv2.IMREAD_COLOR)
+                    img = _read_bgr_unicode(repo_root / rec["img_path"])
                     if img is None:
                         raise FileNotFoundError(f"Không đọc được ảnh MRI: {rec['img_path']}")
                     rgb = cv2.cvtColor(cv2.resize(img, (224, 224), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
@@ -293,9 +306,10 @@ def run_unsupervised_core(
     evr = pca_full.explained_variance_ratio_
     cum_evr = np.cumsum(evr)
 
-    def _n_for_threshold(thresh: float) -> int:
-        idx = np.searchsorted(cum_evr, thresh)
-        return int(min(idx + 1, max_comp))
+    def _n_for_threshold(thresh: float) -> Tuple[int, bool]:
+        reached = bool(cum_evr.size > 0 and cum_evr[-1] >= thresh)
+        idx = int(np.searchsorted(cum_evr, thresh))
+        return int(min(idx + 1, max_comp)), reached
 
     pca_dim_cluster = min(64, max_comp)
     X_cluster = X_pca_full[:, :pca_dim_cluster]
@@ -331,7 +345,8 @@ def run_unsupervised_core(
         primary_clusters = km_prim.fit_predict(X_cluster)
 
     tsne_dim_in = min(50, max_comp)
-    eff_perplexity = float(min(tsne_perplexity, max(5.0, (X_scaled.shape[0] - 1) / 3.5)))
+    max_valid_perp = max(1.0, float(X_scaled.shape[0] - 1) - 1e-3)
+    eff_perplexity = float(min(tsne_perplexity, max_valid_perp, max(1.0, (X_scaled.shape[0] - 1) / 3.5)))
     tsne = TSNE(
         n_components=2,
         perplexity=eff_perplexity,
@@ -341,6 +356,9 @@ def run_unsupervised_core(
     )
     X_tsne_2d = tsne.fit_transform(X_pca_full[:, :tsne_dim_in])
 
+    n80, reached80 = _n_for_threshold(0.80)
+    n90, reached90 = _n_for_threshold(0.90)
+    n95, reached95 = _n_for_threshold(0.95)
     return {
         "n_samples": int(X.shape[0]),
         "n_raw_features": int(X.shape[1]),
@@ -351,9 +369,12 @@ def run_unsupervised_core(
         "top32_cum_var": float(cum_evr[min(31, max_comp - 1)]),
         "top64_cum_var": float(cum_evr[min(63, max_comp - 1)]),
         "top128_cum_var": float(cum_evr[min(127, max_comp - 1)]),
-        "n_comp_80pct": _n_for_threshold(0.80),
-        "n_comp_90pct": _n_for_threshold(0.90),
-        "n_comp_95pct": _n_for_threshold(0.95),
+        "n_comp_80pct": n80,
+        "n_comp_80pct_reached": reached80,
+        "n_comp_90pct": n90,
+        "n_comp_90pct_reached": reached90,
+        "n_comp_95pct": n95,
+        "n_comp_95pct_reached": reached95,
         "explained_variance_ratio": evr.tolist(),
         "cumulative_variance_ratio": cum_evr.tolist(),
         "kmeans_sweep": kmeans_rows,
@@ -891,7 +912,7 @@ def plot_unsupervised_figure(
     ax_d.legend(loc="upper right", ncol=1, fontsize=8.5, frameon=True, markerscale=1.4)
     ax_d.set_title("(d) Phân bố Liên Bộ dữ liệu DS1–DS4 trên Không gian t-SNE 2D", fontweight="bold")
 
-    fig.tight_layout(rect=[0, 0, 1, 0.968])
+    fig.subplots_adjust(left=0.06, right=0.98, bottom=0.06, top=0.92, wspace=0.22, hspace=0.28)
     fig.savefig(out_png, dpi=220)
     plt.close(fig)
 
@@ -1255,13 +1276,39 @@ def write_markdown_report(
             f"`{_fmt_pct(r['tumor_f1'])}` | `{_fmt_pct(r['macro_recall'])}` | `{_fmt_pct(r['tumor_auc'])}` |"
         )
 
+    def _find_row(table: Sequence[Dict[str, Any]], key_sub: str) -> Optional[Dict[str, Any]]:
+        for r in table:
+            if key_sub in str(r.get("short_name", "")).lower():
+                return r
+        return None
+
+    ds3_lp = _find_row(ds3_table, "linear probe")
+    ds3_ft = _find_row(ds3_table, "full fine-tune")
+    ds3_lora = _find_row(ds3_table, "vit-lora")
+    ds1_lp = _find_row(ds1_table, "linear probe")
+    ds1_lora = _find_row(ds1_table, "vit-lora")
+
+    lp3_str = _fmt_pct(ds3_lp["accuracy"]) if ds3_lp else "N/A"
+    ft3_str = _fmt_pct(ds3_ft["accuracy"]) if ds3_ft else "N/A"
+    lp1_str = _fmt_pct(ds1_lp["accuracy"]) if ds1_lp else "N/A"
+    lora3_line = (
+        f"`{_fmt_pct(ds3_lora['accuracy'])}` Accuracy, `{_fmt_pct(ds3_lora['macro_recall'])}` Macro Recall, "
+        f"`{_fmt_pct(ds3_lora['macro_f1'])}` Macro F1, `{_fmt_pct(ds3_lora['tumor_recall'])}` Tumor Recall "
+        f"(`Macro ROC-AUC = {_fmt_pct(ds3_lora['macro_auc'])}`)"
+        if ds3_lora else "kết quả ViT-LoRA tham chiếu trên BRISC 2025"
+    )
+    lora1_line = (
+        f"`{_fmt_pct(ds1_lora['tumor_recall'])}` Tumor Recall (`Binary ROC-AUC = {_fmt_pct(ds1_lora['tumor_auc'])}`)"
+        if ds1_lora else "kết quả ViT-LoRA tham chiếu trên DS1"
+    )
+
     lines.extend(
         [
             "",
             "### 4.3. Thảo luận & Kết luận Thực nghiệm (Biểu đồ [fig_classical_ml_vs_vit_comparison.png](../../../image/tuan2/fig_classical_ml_vs_vit_comparison.png))",
-            f"1. **Hiệu quả đáng ghi nhận của Học máy Cổ điển kết hợp giảm chiều (`PCA + SVM RBF`):** Khi kết hợp đặc trưng bức xạ - bất đối xứng bán cầu với `PCA` và hạt nhân phi tuyến `RBF`, `PCA + SVM` đạt **`{_fmt_pct(svm3['accuracy'])}`** Accuracy (`Macro Recall = {_fmt_pct(svm3['macro_recall'])}`, `Tumor Recall = {_fmt_pct(svm3['tumor_recall'])}`) trên tập Test `BRISC 2025 (n = 900)` chỉ sau `{svm3['train_sec']:.2f}` giây huấn luyện CPU — vượt qua `ViT Linear Probing` (`82.75%`) và `ViT Full Fine-tuning` chưa hội tụ ổn định ở Tuần 2 (`72.00%`), đồng thời vượt `ViT Linear Probing` trên `DS1` dữ liệu nhỏ (`{_fmt_pct(svm1['pooled_accuracy'])}` so với `77.47%`).",
+            f"1. **Hiệu quả đáng ghi nhận của Học máy Cổ điển kết hợp giảm chiều (`PCA + SVM RBF`):** Khi kết hợp đặc trưng bức xạ - bất đối xứng bán cầu với `PCA` và hạt nhân phi tuyến `RBF`, `PCA + SVM` đạt **`{_fmt_pct(svm3['accuracy'])}`** Accuracy (`Macro Recall = {_fmt_pct(svm3['macro_recall'])}`, `Tumor Recall = {_fmt_pct(svm3['tumor_recall'])}`) trên tập Test `BRISC 2025 (n = {svm3['n']})` chỉ sau `{svm3['train_sec']:.2f}` giây huấn luyện CPU — so với `ViT Linear Probing` (`{lp3_str}`) và `ViT Full Fine-tuning` (`{ft3_str}`) ở Tuần 2, đồng thời đạt `{_fmt_pct(svm1['pooled_accuracy'])}` trên `DS1` (so với `ViT Linear Probing` `{lp1_str}`).",
             "2. **Giới hạn cấu trúc của `PCA + SVM / Random Forest`:** Các mô hình cổ điển chỉ dự đoán nhãn toàn ảnh (`Image-level Label`) dựa trên thống kê nén toàn cục nên đánh mất tương quan không gian tầm xa giữa các patch và **không thể sinh bản đồ chú ý hay hồi quy hộp giới hạn (`Bounding Box`)** để dẫn đường tự động cho `MedSAM` ở Nhánh 2.",
-            f"3. **Ưu thế toàn diện của `ViT-LoRA (r = 8)`:** Tinh chỉnh `< 1%` tham số trên các tầng Self-Attention giúp `ViT-LoRA` đạt **`98.11%` Accuracy, `98.08%` Macro Recall, `98.10%` Macro F1, `99.58%` Tumor Recall (`Macro ROC-AUC = 99.94%`)** trên `BRISC 2025` và **`95.48%` Tumor Recall (`Binary ROC-AUC = 95.92%`)** trên `DS1 (5-Fold CV)`, đồng thời cung cấp trực tiếp `Hybrid Prompt` (`Mean Box IoU = 71.90%` trên toàn bộ `719` ảnh u tập Test) cho `MedSAM-LoRA`.",
+            f"3. **Ưu thế toàn diện của `ViT-LoRA (r = 8)`:** Tinh chỉnh `< 1%` tham số trên các tầng Self-Attention giúp `ViT-LoRA` đạt **{lora3_line}** trên `BRISC 2025` và **{lora1_line}** trên `DS1 (5-Fold CV)`, đồng thời cung cấp trực tiếp `Hybrid Prompt` cho `MedSAM-LoRA`.",
             "",
         ]
     )

@@ -36,14 +36,17 @@ def load_slice(out_dir, row):
     else:
         png_p = os.path.join(out_dir, row.get("png_path", rel))
         msk_p = os.path.join(out_dir, row["mask_path"])
-        bgr = cv2.imread(png_p, cv2.IMREAD_COLOR)
+        buf_img = np.fromfile(png_p, dtype=np.uint8) if os.path.exists(png_p) else np.empty(0, dtype=np.uint8)
+        bgr = cv2.imdecode(buf_img, cv2.IMREAD_COLOR) if buf_img.size else None
         if bgr is None:
             raise FileNotFoundError(f"Khong doc duoc PNG: {png_p}")
         img = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
-        m_raw = cv2.imread(msk_p, cv2.IMREAD_GRAYSCALE)
+        buf_m = np.fromfile(msk_p, dtype=np.uint8) if os.path.exists(msk_p) else np.empty(0, dtype=np.uint8)
+        m_raw = cv2.imdecode(buf_m, cv2.IMREAD_GRAYSCALE) if buf_m.size else None
         if m_raw is None:
             raise FileNotFoundError(f"Khong doc duoc mask PNG: {msk_p}")
-        mask = (m_raw > 0).astype(np.uint8)
+        thr = 127 if int(m_raw.max()) > 1 else 0
+        mask = (m_raw > thr).astype(np.uint8)
     return img, mask, has_npz
 
 

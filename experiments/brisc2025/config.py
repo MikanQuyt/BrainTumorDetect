@@ -31,8 +31,10 @@ SEG_RESULTS    = RESULTS_ROOT / "segmentation"
 SAM_RESULTS    = RESULTS_ROOT / "sam_everything"
 CKPT_DIR       = PROJECT_ROOT / "checkpoints"
 
-for d in [CLS_RESULTS, SEG_RESULTS, SAM_RESULTS, CKPT_DIR]:
-    d.mkdir(parents=True, exist_ok=True)
+def ensure_output_dirs() -> None:
+    """Create BRISC 2025 output & checkpoint directories explicitly (never on import)."""
+    for d in [CLS_RESULTS, SEG_RESULTS, SAM_RESULTS, CKPT_DIR]:
+        d.mkdir(parents=True, exist_ok=True)
 
 # ─────────────────────────── Classes ─────────────────────────────────────────
 CLASS_NAMES    = ["glioma", "meningioma", "no_tumor", "pituitary"]

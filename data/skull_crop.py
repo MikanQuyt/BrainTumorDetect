@@ -44,7 +44,22 @@ def skull_crop_box(image, thresh=45, iterations=2, min_area_frac=0.2):
     Trả về ((x0, y0, x1, y1), fallback). Khung có biên x1/y1 loại trừ. fallback=True nghĩa là không
     tìm được đường bao hợp lý (hoặc khung quá nhỏ, < min_area_frac diện tích ảnh) nên dùng toàn ảnh.
     """
-    gray = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    arr = np.asarray(image)
+    if arr.dtype != np.uint8:
+        f = arr.astype(np.float32, copy=False)
+        mn, mx = (float(f.min()), float(f.max())) if f.size else (0.0, 0.0)
+        if np.issubdtype(arr.dtype, np.floating) and mn >= 0.0 and mx <= 1.0:
+            arr = np.clip(f * 255.0, 0.0, 255.0).astype(np.uint8)
+        elif mx > mn:
+            arr = np.clip((f - mn) / (mx - mn) * 255.0, 0.0, 255.0).astype(np.uint8)
+        else:
+            arr = np.zeros(arr.shape, dtype=np.uint8)
+    if arr.ndim == 2:
+        gray = arr
+    elif arr.ndim == 3 and arr.shape[2] == 4:
+        gray = cv2.cvtColor(arr, cv2.COLOR_BGRA2GRAY)
+    else:
+        gray = cv2.cvtColor(arr, cv2.COLOR_BGR2GRAY)
     h, w = gray.shape[:2]
     blur = cv2.GaussianBlur(gray, (5, 5), 0)
     binary = cv2.threshold(blur, thresh, 255, cv2.THRESH_BINARY)[1]
@@ -64,11 +79,20 @@ def skull_crop_box(image, thresh=45, iterations=2, min_area_frac=0.2):
 
 
 def apply_clahe(image, clip_limit=2.0, tile_grid_size=(8, 8)):
-    """CLAHE áp lên từng kênh của ảnh uint8 (ảnh xám hoặc 3 kênh)."""
+    """CLAHE áp lên từng kênh màu của ảnh uint8 (ảnh xám, 3 kênh hoặc 4 kênh giữ nguyên alpha)."""
+    arr = np.asarray(image)
+    if arr.dtype != np.uint8:
+        arr = np.clip(arr, 0, 255).astype(np.uint8)
     clahe = cv2.createCLAHE(clipLimit=clip_limit, tileGridSize=tile_grid_size)
-    if image.ndim == 2:
-        return clahe.apply(image)
-    return np.stack([clahe.apply(image[..., i]) for i in range(image.shape[2])], axis=-1)
+    if arr.ndim == 2:
+        return clahe.apply(arr)
+    if arr.shape[2] == 4:
+        rgb_eq = [clahe.apply(arr[..., i]) for i in range(3)]
+        return np.stack(rgb_eq + [arr[..., 3]], axis=-1)
+    if arr.shape[2] == 3 and np.array_equal(arr[..., 0], arr[..., 1]) and np.array_equal(arr[..., 0], arr[..., 2]):
+        eq = clahe.apply(arr[..., 0])
+        return np.stack([eq, eq, eq], axis=-1)
+    return np.stack([clahe.apply(arr[..., i]) for i in range(arr.shape[2])], axis=-1)
 
 
 def crop_with_mask(image, mask=None, **kwargs):

@@ -27,6 +27,12 @@ def _read_csv(path: Path) -> List[Dict[str, str]]:
         return list(csv.DictReader(fh))
 
 
+def _parse_bool(val: Any) -> bool:
+    if isinstance(val, bool):
+        return val
+    return str(val).strip().lower() in ("true", "1", "yes", "y")
+
+
 def _f(v: Any) -> float:
     if v is None or v == "" or str(v).lower() in ("nan", "none"):
         return float("nan")
@@ -152,11 +158,11 @@ def extract_failure_cases_across_datasets(repo_root: Path, top_k_per_dataset: in
         # Hybrid chứa đầy đủ 900 dòng (gồm 181 no_tumor); box chứa 719 dòng có u
         hyb_notum = [r for r in rows if r["prompt_mode"] == "hybrid" and int(r["has_tumor_gt"]) == 0]
         box_tum = [r for r in rows if r["prompt_mode"] == "box" and int(r["has_tumor_gt"]) == 1]
-        fn_c, fp_c, low_d = 0, 0, 0
+        fn_c, fp_c, low_d, high_hd95_c = 0, 0, 0, 0
         ds3_fails: List[Dict[str, Any]] = []
 
         for r in hyb_notum:
-            if r["early_exit"] != "True":
+            if not _parse_bool(r["early_exit"]):
                 fp_c += 1
                 ds3_fails.append({
                     "dataset": "DS3_BRISC2025", "sample_id": r["file"], "true_class": "no_tumor",
@@ -168,7 +174,7 @@ def extract_failure_cases_across_datasets(repo_root: Path, top_k_per_dataset: in
             dice_v = _f(r["post_dice"])
             biou = _f(r["box_iou"])
             hd95 = _f(r["post_hd95"])
-            if r["early_exit"] == "True":
+            if _parse_bool(r["early_exit"]):
                 fn_c += 1
                 ds3_fails.append({
                     "dataset": "DS3_BRISC2025", "sample_id": r["file"], "true_class": r["true_class"],
@@ -178,8 +184,13 @@ def extract_failure_cases_across_datasets(repo_root: Path, top_k_per_dataset: in
             else:
                 if not np.isnan(biou) and not np.isnan(dice_v):
                     scatter_box_vs_dice.append({"dataset": "DS3_BRISC2025", "box_iou": biou, "mask_dice": dice_v})
-                if (not np.isnan(dice_v) and dice_v < 0.65) or (not np.isnan(hd95) and hd95 > 50.0):
+                is_low_dice = (not np.isnan(dice_v)) and (dice_v < 0.65)
+                is_high_hd95 = (not np.isnan(hd95)) and (hd95 > 50.0)
+                if is_low_dice:
                     low_d += 1
+                if is_high_hd95:
+                    high_hd95_c += 1
+                if is_low_dice or is_high_hd95:
                     ds3_fails.append({
                         "dataset": "DS3_BRISC2025", "sample_id": r["file"], "true_class": r["true_class"],
                         "failure_category": "LOCALIZATION_OR_BOUNDARY_ERROR",
@@ -192,7 +203,8 @@ def extract_failure_cases_across_datasets(repo_root: Path, top_k_per_dataset: in
 
         dataset_stats["DS3_BRISC2025"] = {
             "n_total": len(hyb_notum) + len(box_tum), "n_seg_eval": len(box_tum),
-            "fn_missed_tumor": fn_c, "fp_false_alarm": fp_c, "low_dice_lt65": low_d,
+            "fn_missed_tumor": fn_c, "fp_false_alarm": fp_c,
+            "low_dice_lt65": low_d, "high_hd95_gt50": high_hd95_c,
         }
         ds3_fails.sort(key=lambda x: (x["mask_dice"] if x["mask_dice"] is not None else 0.5))
         all_failures.extend(ds3_fails[:top_k_per_dataset])
@@ -296,7 +308,8 @@ def plot_failure_overview(res: Dict[str, Any], out_png: Path) -> None:
             ax0.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.6, f"{b.get_height():.1f}%", ha="center", va="bottom", fontsize=8.2, fontweight="bold")
     ax0.set_xticks(x)
     ax0.set_xticklabels(labels, fontweight="bold")
-    y_max = max(max(fn_rates + fp_rates + lowd_rates), 10.0)
+    all_rates = fn_rates + fp_rates + lowd_rates
+    y_max = max(max(all_rates) if all_rates else 0.0, 10.0)
     ax0.set_ylim(0, y_max * 1.32)
     ax0.set_ylabel("Tỷ lệ Ca lỗi (%)")
     ax0.grid(axis="y", ls="--", alpha=0.3)

@@ -3,6 +3,7 @@ Shared utility functions for BRISC 2025 experiments.
 """
 
 import random
+import hashlib
 import json
 import csv
 import logging
@@ -13,12 +14,26 @@ from datetime import datetime
 import numpy as np
 from PIL import Image
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    handlers=[logging.StreamHandler(sys.stdout)],
-)
 log = logging.getLogger("brisc2025")
+
+
+def setup_logging(level: int = logging.INFO) -> None:
+    """Configure stdout logging explicitly (avoid mutating root logger on import)."""
+    root_logger = logging.getLogger()
+    if not root_logger.handlers:
+        logging.basicConfig(
+            level=level,
+            format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+            handlers=[logging.StreamHandler(sys.stdout)],
+        )
+
+
+def file_md5(path: Path, chunk_size: int = 1 << 20) -> str:
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        while chunk := f.read(chunk_size):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def seed_everything(seed: int = 42):

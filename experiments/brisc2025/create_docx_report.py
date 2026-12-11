@@ -3,6 +3,7 @@ Generate high quality Microsoft Word (.docx) report for BRISC 2025 Experiments.
 Embeds all tables, formatted metrics, and qualitative images.
 """
 
+import json
 import os
 from pathlib import Path
 import docx
@@ -10,14 +11,22 @@ from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.oxml import parse_xml, OxmlElement
-from docx.oxml.ns import nsdecls, qn
+from docx.oxml import parse_xml
+from docx.oxml.ns import nsdecls
 
 REPO_ROOT    = Path(__file__).resolve().parents[2]
 ARTIFACT_DIR = Path(os.environ.get("BRISC_REPORT_DIR", str(REPO_ROOT / "reports" / "tuan2" / "brisc2025")))
 FIGURES_DIR  = Path(os.environ.get("BRISC_FIGURES_DIR", str(REPO_ROOT / "image" / "tuan2")))
 PROJECT_DIR  = REPO_ROOT
 RESULTS_DIR  = ARTIFACT_DIR
+
+
+def _load_consolidated() -> dict:
+    p = RESULTS_DIR / "consolidated_report.json"
+    if p.exists():
+        with open(p, encoding="utf-8-sig") as f:
+            return json.load(f)
+    return {}
 
 def set_cell_background(cell, fill_hex):
     tcPr = cell._element.get_or_add_tcPr()
@@ -81,6 +90,14 @@ def format_row(row, is_header=False, bg_hex="F1F5F9"):
                     run.font.size = Pt(9.5)
 
 def build_word_report():
+    data = _load_consolidated()
+    lp = data.get("classification", {}).get("linear_probing", {})
+    ft = data.get("classification", {}).get("full_finetuning", {})
+    seg = data.get("segmentation", {})
+    sam = data.get("sam_everything", {})
+    sam_ov = sam.get("overall", {})
+    sam_src = sam.get("by_source", {})
+
     doc = Document()
 
     # Page Margins (0.75 in)
@@ -158,12 +175,26 @@ def build_word_report():
         t1.cell(0, i).text = h
     format_row(t1.rows[0], is_header=True, bg_hex="E2E8F0")
 
-    row_lp = ["Linear Probing (Frozen ViT)", "82.75%", "82.63%", "82.74%", "82.75%", "0.3978", "340.3s"]
+    lp_acc = lp.get("test_acc", 0.8275) * 100
+    lp_f1 = lp.get("macro_f1", 0.8263) * 100
+    lp_prec = lp.get("macro_precision", 0.8274) * 100
+    lp_rec = lp.get("macro_recall", 0.8275) * 100
+    lp_loss = lp.get("test_loss", 0.3978)
+    lp_sec = lp.get("elapsed_sec", 340.3)
+
+    ft_acc = ft.get("test_acc", 0.7200) * 100
+    ft_f1 = ft.get("macro_f1", 0.6839) * 100
+    ft_prec = ft.get("macro_precision", 0.7409) * 100
+    ft_rec = ft.get("macro_recall", 0.7200) * 100
+    ft_loss = ft.get("test_loss", 0.6869)
+    ft_sec = ft.get("elapsed_sec", 224.3)
+
+    row_lp = ["Linear Probing (Frozen ViT)", f"{lp_acc:.2f}%", f"{lp_f1:.2f}%", f"{lp_prec:.2f}%", f"{lp_rec:.2f}%", f"{lp_loss:.4f}", f"{lp_sec:.1f}s"]
     for i, val in enumerate(row_lp):
         t1.cell(1, i).text = val
     format_row(t1.rows[1], is_header=False)
 
-    row_ft = ["Full Fine-Tuning (All Layers)", "72.00%", "68.39%", "74.09%", "72.00%", "0.6869", "224.3s"]
+    row_ft = ["Full Fine-Tuning (All Layers)", f"{ft_acc:.2f}%", f"{ft_f1:.2f}%", f"{ft_prec:.2f}%", f"{ft_rec:.2f}%", f"{ft_loss:.4f}", f"{ft_sec:.1f}s"]
     for i, val in enumerate(row_ft):
         t1.cell(2, i).text = val
     format_row(t1.rows[2], is_header=False)
@@ -241,7 +272,12 @@ def build_word_report():
         t3.cell(0, i).text = h
     format_row(t3.rows[0], is_header=True, bg_hex="E2E8F0")
 
-    row_med = ["87.87%", "81.57%", "88.88%", "89.52%", "9.61 giây (CPU Pentium)"]
+    seg_dice = seg.get("mean_dice", 0.8787) * 100
+    seg_iou = seg.get("mean_iou", 0.8157) * 100
+    seg_prec = seg.get("mean_precision", 0.8888) * 100
+    seg_rec = seg.get("mean_recall", 0.8952) * 100
+    seg_sec = seg.get("avg_time_per_slice_sec", 9.61)
+    row_med = [f"{seg_dice:.2f}%", f"{seg_iou:.2f}%", f"{seg_prec:.2f}%", f"{seg_rec:.2f}%", f"{seg_sec:.2f} giây / lát cắt"]
     for i, val in enumerate(row_med):
         t3.cell(1, i).text = val
     format_row(t3.rows[1], is_header=False)
@@ -277,7 +313,7 @@ def build_word_report():
     med_grid = FIGURES_DIR / "medsam_qualitative_grid.png"
     if med_grid.exists():
         doc.add_heading("Lưới đối sánh định tính phân vùng MedSAM Zero-shot (4 cột chẩn đoán):", level=3)
-        doc.add_paragraph("4 Cột: (1) MRI gốc + Oracle Box; (2) Ground Truth Mask; (3) Predicted Mask; (4) Bản đồ lỗi (Lục: TP, Lam: FP, Đỏ: FN).")
+        doc.add_paragraph("4 Cột: (1) MRI gốc + Oracle Box; (2) Ground Truth Mask; (3) Predicted Mask; (4) Bản đồ lỗi (Lục: TP, Đỏ: FP, Cam: FN).")
         doc.add_picture(str(med_grid), width=Inches(6.5))
 
     add_callout(
@@ -312,10 +348,30 @@ def build_word_report():
         t5.cell(0, i).text = h
     format_row(t5.rows[0], is_header=True, bg_hex="E2E8F0")
 
+    br_s = sam_src.get("BRISC_2025", {})
+    d1_s = sam_src.get("Dataset_1", {})
     sam_stats_rows = [
-        ["BRISC 2025 (Dataset 3)", "25", "3.48 masks", "78.15%", "61.42% (Max 87.7%)"],
-        ["Dataset 1 (BrainTumorDetect)", "25", "5.12 masks", "75.35%", "39.14% (Max 19.4%)"],
-        ["TOÀN BỘ MẪU ĐỐI CHỨNG", "50", "4.30 ± 2.05 masks", "76.75%", "50.28%"],
+        [
+            "BRISC 2025 (Dataset 3)",
+            str(br_s.get("n", 25)),
+            f"{br_s.get('avg_masks', 3.48):.2f} masks",
+            f"{br_s.get('avg_pct_large', 78.15):.2f}%",
+            f"{br_s.get('avg_max_coverage_pct', 61.42):.2f}% (Max {br_s.get('max_coverage_pct', 87.7):.1f}%)",
+        ],
+        [
+            "Dataset 1 (Navoneel)",
+            str(d1_s.get("n", 25)),
+            f"{d1_s.get('avg_masks', 5.12):.2f} masks",
+            f"{d1_s.get('avg_pct_large', 75.35):.2f}%",
+            f"{d1_s.get('avg_max_coverage_pct', 39.14):.2f}% (Max {d1_s.get('max_coverage_pct', 71.2):.1f}%)",
+        ],
+        [
+            "TOÀN BỘ MẪU ĐỐI CHỨNG",
+            str(sam.get("total_images_tested", 50)),
+            f"{sam_ov.get('avg_masks_per_slice', 4.30):.2f} ± {sam_ov.get('std_masks_per_slice', 2.05):.2f} masks",
+            f"{sam_ov.get('avg_pct_large_masks', 76.75):.2f}%",
+            f"{sam_ov.get('avg_max_mask_coverage_pct', 50.28):.2f}%",
+        ],
     ]
     for r_idx, r_data in enumerate(sam_stats_rows, start=1):
         for c_idx, val in enumerate(r_data):
@@ -342,7 +398,8 @@ def build_word_report():
     for img_name, caption in sample_overlays:
         img_p = FIGURES_DIR / img_name
         if img_p.exists():
-            doc.add_paragraph(caption).bold = True
+            p_cap = doc.add_paragraph()
+            p_cap.add_run(caption).bold = True
             doc.add_picture(str(img_p), width=Inches(6.0))
 
     add_callout(
@@ -372,10 +429,10 @@ def build_word_report():
     format_row(t_final.rows[0], is_header=True, bg_hex="E2E8F0")
 
     final_rows = [
-        ["ViT Baseline (Linear Probing)", "Phân loại 4 lớp", "Toàn bộ ảnh MRI T1", "82.75% Acc (F1: 82.63%)", "Rất cao: Nhanh, ổn định, u tuyến yên F1 89.69%, não lành F1 91.71%."],
-        ["ViT Baseline (Full Fine-Tuning)", "Phân loại 4 lớp", "Toàn bộ ảnh MRI T1", "72.00% Acc (F1: 68.39%)", "Khá: Nhạy với Glioma (92% recall) nhưng nhầm lẫn u màng não khi ít mẫu."],
-        ["MedSAM (Oracle Box Prompt)", "Phân vùng u não", "Bounding Box từ GT", "87.87% Dice (IoU: 81.57%)", "Rất xuất sắc: Đạt chuẩn y khoa khi kết hợp với bác sĩ hoặc mô hình YOLO."],
-        ["SAM Everything Mode", "Tự động phân đoạn", "Không có Prompt", "76.75% Bắt nhầm xương sọ", "Không thể dùng độc lập: Bắt nhầm xương sọ và nhu mô lành lên tới 87.7%."],
+        ["ViT Baseline (Linear Probing)", "Phân loại 4 lớp", "Toàn bộ ảnh MRI T1", f"{lp_acc:.2f}% Acc (F1: {lp_f1:.2f}%)", "Rất cao: Nhanh, ổn định, phân biệt tốt não lành và u tuyến yên."],
+        ["ViT Baseline (Full Fine-Tuning)", "Phân loại 4 lớp", "Toàn bộ ảnh MRI T1", f"{ft_acc:.2f}% Acc (F1: {ft_f1:.2f}%)", "Khá: Thích ứng đặc trưng MRI nhưng dễ quá khớp khi ít mẫu."],
+        ["MedSAM (Oracle Box Prompt)", "Phân vùng u não", "Bounding Box từ GT", f"{seg_dice:.2f}% Dice (IoU: {seg_iou:.2f}%)", "Rất xuất sắc: Đạt chuẩn y khoa khi kết hợp với bác sĩ hoặc nhánh định vị ViT-LoRA / AutoPrompt."],
+        ["SAM Everything Mode", "Tự động phân đoạn", "Không có Prompt", f"{sam_ov.get('avg_pct_large_masks', 76.75):.2f}% Bắt nhầm xương sọ", "Không thể dùng độc lập: Bắt nhầm xương sọ và nhu mô lành."],
     ]
     for r_idx, r_data in enumerate(final_rows, start=1):
         for c_idx, val in enumerate(r_data):
@@ -384,12 +441,16 @@ def build_word_report():
 
     doc.add_paragraph().paragraph_format.space_after = Pt(10)
 
-    # Save to both locations
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     out1 = ARTIFACT_DIR / "BRISC2025_Experiments.docx"
-    out2 = RESULTS_DIR / "BRISC2025_Experiments.docx"
     doc.save(str(out1))
-    doc.save(str(out2))
-    print(f"Successfully generated Word document:\n -> {out1}\n -> {out2}")
+    saved_paths = [out1]
+    if RESULTS_DIR.resolve() != ARTIFACT_DIR.resolve():
+        RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+        out2 = RESULTS_DIR / "BRISC2025_Experiments.docx"
+        doc.save(str(out2))
+        saved_paths.append(out2)
+    print("Successfully generated Word document:\n" + "\n".join(f" -> {p}" for p in saved_paths))
 
 if __name__ == "__main__":
     build_word_report()

@@ -15,12 +15,10 @@ import argparse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from config import RESULTS_ROOT, CLS_RESULTS, SEG_RESULTS, SAM_RESULTS
-from utils import save_json, timestamp
+from config import RESULTS_ROOT, CLS_RESULTS, SEG_RESULTS, SAM_RESULTS, ensure_output_dirs
+from utils import save_json, setup_logging, timestamp
 
 log = logging.getLogger("master_runner")
-logging.basicConfig(level=logging.INFO,
-                    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
 
 def generate_consolidated_report():
@@ -78,11 +76,28 @@ def generate_consolidated_report():
     if ft:
         lines.append(f"| **Full Fine-Tuning (All Layers)** | **{ft.get('test_acc',0)*100:.2f}%** | {ft.get('macro_f1',0)*100:.2f}% | {ft.get('macro_precision',0)*100:.2f}% | {ft.get('macro_recall',0)*100:.2f}% | {ft.get('elapsed_sec',0):.1f}s |")
 
+    lp_acc = lp.get("test_acc", 0.0) * 100
+    ft_acc = ft.get("test_acc", 0.0) * 100
+    if lp and ft and lp_acc >= ft_acc:
+        cls_note = (
+            f"- **So sánh trực tiếp**: Trên cấu hình hiện tại, Linear Probing ({lp_acc:.2f}%) "
+            f"đạt độ chính xác kiểm thử cao hơn hoặc bằng Full Fine-Tuning ({ft_acc:.2f}%), "
+            "cho thấy việc đóng băng backbone hạn chế quá khớp khi số mẫu/epoch tinh chỉnh còn nhỏ."
+        )
+    elif lp and ft:
+        cls_note = (
+            f"- **So sánh trực tiếp**: Full Fine-Tuning ({ft_acc:.2f}%) vượt Linear Probing ({lp_acc:.2f}%), "
+            "cho thấy mở khóa toàn bộ tầng attention giúp thích ứng tốt hơn với tương phản MRI."
+        )
+    else:
+        cls_note = "- **So sánh trực tiếp**: Chưa đủ cả hai chế độ Linear Probing và Full Fine-Tuning để đối sánh."
+
     lines += [
         "",
         "### Nhận xét chuyên sâu:",
-        "- **Linear Probing**: Giữ nguyên đặc trưng không gian học từ pre-training giúp mô hình đạt độ chính xác nền tảng vững chắc với chi phí tính toán cực thấp.",
-        "- **Full Fine-Tuning**: Điều chỉnh toàn bộ trọng số self-attention thích ứng trực tiếp với độ tương phản lát cắt MRI não T1, nâng cao khả năng phân biệt giữa u tuyến yên (pituitary) và u màng não (meningioma).",
+        "- **Linear Probing**: Giữ nguyên đặc trưng không gian học từ pre-training giúp mô hình đạt độ chính xác nền tảng vững chắc với chi phí tính toán thấp.",
+        "- **Full Fine-Tuning**: Điều chỉnh toàn bộ trọng số self-attention theo miền ảnh MRI não.",
+        cls_note,
         "",
         "---",
         "",
@@ -154,6 +169,8 @@ def generate_consolidated_report():
 
 
 def main():
+    setup_logging()
+    ensure_output_dirs()
     p = argparse.ArgumentParser()
     p.add_argument("--exp", choices=["1", "2", "3", "all"], default="all")
     args = p.parse_args()

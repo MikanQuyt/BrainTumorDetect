@@ -16,6 +16,7 @@ import argparse
 import csv
 import json
 import math
+import os
 import random
 import sys
 import time
@@ -40,17 +41,18 @@ from torch.utils.data import DataLoader, Dataset  # noqa: E402
 
 from data.skull_crop import binarize_mask, read_image  # noqa: E402
 from data.unified_dataset import UnifiedBrainMRIDataset  # noqa: E402
+from engine._common import (  # noqa: E402
+    make_worker_init_fn,
+    safe_torch_load,
+    save_json_atomic,
+    save_torch_atomic,
+    seed_everything,
+    validate_device,
+)
 from models.medsam_lora import MedSamLoRA, jitter_boxes  # noqa: E402
 from utils.checkpoints import CHECKPOINTS, checkpoint_path, md5sum  # noqa: E402
 from utils.losses import SegmentationLoss  # noqa: E402
 from utils.metrics import dice_score, hd95, iou_score  # noqa: E402
-
-
-def seed_everything(seed: int) -> None:
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
 
 
 def extract_case_id(record: dict) -> str:
@@ -167,7 +169,9 @@ def build_tumor_dataset(
     root: str | None = None,
 ) -> IndexedSegDataset:
     ds_filter = None if (datasets and "all" in [d.lower() for d in datasets]) else datasets
-    ds = UnifiedBrainMRIDataset(ann_files, train=train, datasets=ds_filter, split=split, root=root)
+    ds = UnifiedBrainMRIDataset(
+        ann_files, train=train, datasets=ds_filter, split=split, root=root, return_224=False
+    )
     ds.records = [
         r
         for r in ds.records
@@ -202,9 +206,9 @@ def load_zeroshot_sam(
             f"Thiếu checkpoint MedSAM tại {path}. Chạy `python -m utils.checkpoints --only medsam` "
             "hoặc truyền `--medsam-ckpt`."
         )
-    if verify and medsam_ckpt is None and md5sum(path) != CHECKPOINTS["medsam"]["md5"]:
+    if verify and md5sum(path) != CHECKPOINTS["medsam"]["md5"]:
         raise RuntimeError(f"MD5 của {path.name} không khớp bản chuẩn MedSAM.")
-    sam.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+    sam.load_state_dict(safe_torch_load(path, map_location="cpu", weights_only=True))
     return sam
 
 
@@ -267,9 +271,24 @@ def train_one_epoch(
     model.train()
     optimizer.zero_grad(set_to_none=True)
 
+    grad_accum = max(int(grad_accum), 1)
     loss_sum, dice_loss_sum, pixel_loss_sum, dice_sum, n = 0.0, 0.0, 0.0, 0.0, 0
+    accum_steps = 0
     trainable_params = [p for p in model.parameters() if p.requires_grad]
     t0 = time.time()
+
+    def _optimizer_step() -> None:
+        if scaler is not None and scaler.is_enabled():
+            scaler.unscale_(optimizer)
+            if grad_clip > 0:
+                torch.nn.utils.clip_grad_norm_(trainable_params, grad_clip)
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            if grad_clip > 0:
+                torch.nn.utils.clip_grad_norm_(trainable_params, grad_clip)
+            optimizer.step()
+        optimizer.zero_grad(set_to_none=True)
 
     for step, batch in enumerate(loader, start=1):
         img = batch["image_1024"].to(device, non_blocking=True)
@@ -291,26 +310,17 @@ def train_one_epoch(
                 model.sam, img, boxes, grad_checkpoint=grad_checkpoint, training_mode=True
             )
             loss_dict = criterion(logits[:, 0], gt_mask)
-            loss = loss_dict["loss"] / max(grad_accum, 1)
+            loss = loss_dict["loss"] / grad_accum
 
         if scaler is not None and scaler.is_enabled():
             scaler.scale(loss).backward()
         else:
             loss.backward()
 
-        is_step = (step % grad_accum == 0) or (step == len(loader))
-        if is_step:
-            if scaler is not None and scaler.is_enabled():
-                scaler.unscale_(optimizer)
-                if grad_clip > 0:
-                    torch.nn.utils.clip_grad_norm_(trainable_params, grad_clip)
-                scaler.step(optimizer)
-                scaler.update()
-            else:
-                if grad_clip > 0:
-                    torch.nn.utils.clip_grad_norm_(trainable_params, grad_clip)
-                optimizer.step()
-            optimizer.zero_grad(set_to_none=True)
+        accum_steps += 1
+        if accum_steps >= grad_accum:
+            _optimizer_step()
+            accum_steps = 0
 
         bsz = int(img.shape[0])
         loss_sum += float(loss_dict["loss"].item()) * bsz
@@ -327,6 +337,9 @@ def train_one_epoch(
                 f"| dice={dice_sum / max(n, 1):.4f} | {time.time() - t0:.1f}s",
                 flush=True,
             )
+
+    if accum_steps > 0:
+        _optimizer_step()
 
     return {
         "loss": loss_sum / max(n, 1),
@@ -457,19 +470,27 @@ def evaluate_sam_module(
     return summary
 
 
-def save_per_sample_csv(rows: list[dict], path: Path) -> None:
+def _save_csv_atomic(rows: list[dict], path: Path, fieldnames: list[str] | None = None) -> None:
     if not rows:
         return
-    fieldnames = ["sample_idx", "case_id", "slice", "img_path", "dice", "iou", "hd95", "pred_empty", "gt_empty"]
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fieldnames, lineterminator="\n")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cols = fieldnames if fieldnames is not None else list(rows[0].keys())
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
+    os.replace(tmp, path)
+
+
+def save_per_sample_csv(rows: list[dict], path: Path) -> None:
+    fieldnames = ["sample_idx", "case_id", "slice", "img_path", "dice", "iou", "hd95", "pred_empty", "gt_empty"]
+    _save_csv_atomic(rows, path, fieldnames=fieldnames)
 
 
 def load_per_sample_csv(path: Path) -> list[dict]:
     rows: list[dict] = []
-    with open(path, "r", newline="", encoding="utf-8") as f:
+    with open(path, "r", newline="", encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
             rows.append(
                 {
@@ -485,6 +506,15 @@ def load_per_sample_csv(path: Path) -> list[dict]:
                 }
             )
     return rows
+
+
+def _cache_matches_dataset(rows: list[dict], eval_ds: IndexedSegDataset) -> bool:
+    if len(rows) != len(eval_ds):
+        return False
+    for row, rec in zip(rows, eval_ds.records):
+        if str(row.get("img_path", "")) != str(rec.get("img_path", "")):
+            return False
+    return True
 
 
 def _bootstrap_ci(deltas: np.ndarray, n_boot: int = 5000, seed: int = 42) -> tuple[float, float]:
@@ -510,7 +540,7 @@ def _paired_stat_block(
     ci_low, ci_high = _bootstrap_ci(delta, n_boot=n_boot, seed=seed)
     try:
         _, p_val = stats.wilcoxon(lr_ok, zs_ok) if len(delta) >= 5 and np.any(delta != 0) else (0.0, 1.0)
-    except Exception:
+    except ValueError:
         p_val = float("nan")
     wins = (delta > 0) if higher_is_better else (delta < 0)
     return {
@@ -572,10 +602,7 @@ def compare_week2_vs_week4(
         paired_rows.append(row)
         by_case[case_id].append(row)
 
-    with open(out_dir / "per_image_comparison.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(paired_rows[0].keys()), lineterminator="\n")
-        w.writeheader()
-        w.writerows(paired_rows)
+    _save_csv_atomic(paired_rows, out_dir / "per_image_comparison.csv")
 
     case_rows = []
     for case_id in sorted(by_case.keys()):
@@ -584,14 +611,19 @@ def compare_week2_vs_week4(
         lr_d = float(np.mean([x["lora_dice"] for x in items]))
         zs_i = float(np.mean([x["zs_iou"] for x in items]))
         lr_i = float(np.mean([x["lora_iou"] for x in items]))
-        zs_h_vals = [x["zs_hd95"] for x in items if not np.isnan(x["zs_hd95"])]
-        lr_h_vals = [x["lora_hd95"] for x in items if not np.isnan(x["lora_hd95"])]
-        zs_h = float(np.mean(zs_h_vals)) if zs_h_vals else float("nan")
-        lr_h = float(np.mean(lr_h_vals)) if lr_h_vals else float("nan")
+        # Pair HD95 strictly on mutually-finite slices within each case so delta_hd95 is truly paired
+        paired_h = [
+            (x["zs_hd95"], x["lora_hd95"])
+            for x in items
+            if not np.isnan(x["zs_hd95"]) and not np.isnan(x["lora_hd95"])
+        ]
+        zs_h = float(np.mean([p[0] for p in paired_h])) if paired_h else float("nan")
+        lr_h = float(np.mean([p[1] for p in paired_h])) if paired_h else float("nan")
         case_rows.append(
             {
                 "case_id": case_id,
                 "n_slices": len(items),
+                "n_hd95_paired_slices": len(paired_h),
                 "zs_dice": zs_d,
                 "lora_dice": lr_d,
                 "delta_dice": lr_d - zs_d,
@@ -604,10 +636,7 @@ def compare_week2_vs_week4(
             }
         )
 
-    with open(out_dir / "per_case_comparison.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(case_rows[0].keys()), lineterminator="\n")
-        w.writeheader()
-        w.writerows(case_rows)
+    _save_csv_atomic(case_rows, out_dir / "per_case_comparison.csv")
 
     def _build_level(rows_src: list[dict]) -> dict:
         out = {}
@@ -669,9 +698,7 @@ def compare_week2_vs_week4(
                     ]
                 )
 
-    (out_dir / "comparison_week2_vs_week4.json").write_text(
-        json.dumps(comp, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    save_json_atomic(out_dir / "comparison_week2_vs_week4.json", comp)
     plot_week4_comparison(case_rows, comp, out_dir / "week4_dice_hd95_comparison.png")
     return comp
 
@@ -723,19 +750,33 @@ def save_qualitative_comparison_grid(
     if n_rows == 1:
         axes = np.expand_dims(axes, axis=0)
 
+    # Sequential model placement avoids holding 2x ViT-B SAM instances on GPU simultaneously.
+    cached_items = [eval_ds[int(row["sample_idx"])] for row in chosen]
+    zs_masks: list[np.ndarray] = []
+    lr_masks: list[np.ndarray] = []
+
     with torch.inference_mode():
-        for r_i, row in enumerate(chosen):
-            sid = int(row["sample_idx"])
-            item = eval_ds[sid]
+        zs_sam.to(device)
+        for item in cached_items:
             img_t = item["image_1024"].unsqueeze(0).to(device)
             box_t = item["gt_box"].unsqueeze(0).to(device)
-            gt_np = (item["gt_mask"].numpy() > 0)
-
             with torch.amp.autocast("cuda", enabled=amp and device.startswith("cuda")):
                 zs_lg = forward_sam_boxes(zs_sam, img_t, box_t, grad_checkpoint=False, training_mode=False)
+            zs_masks.append((torch.sigmoid(zs_lg[0, 0].float()) > threshold).cpu().numpy())
+        if device.startswith("cuda"):
+            zs_sam.to("cpu")
+            torch.cuda.empty_cache()
+
+        lora_sam.to(device)
+        for item in cached_items:
+            img_t = item["image_1024"].unsqueeze(0).to(device)
+            box_t = item["gt_box"].unsqueeze(0).to(device)
+            with torch.amp.autocast("cuda", enabled=amp and device.startswith("cuda")):
                 lr_lg = forward_sam_boxes(lora_sam, img_t, box_t, grad_checkpoint=False, training_mode=False)
-            zs_m = (torch.sigmoid(zs_lg[0, 0].float()) > threshold).cpu().numpy()
-            lr_m = (torch.sigmoid(lr_lg[0, 0].float()) > threshold).cpu().numpy()
+            lr_masks.append((torch.sigmoid(lr_lg[0, 0].float()) > threshold).cpu().numpy())
+
+        for r_i, (row, item, zs_m, lr_m) in enumerate(zip(chosen, cached_items, zs_masks, lr_masks)):
+            gt_np = (item["gt_mask"].numpy() > 0)
 
             rgb = (item["image_1024"].permute(1, 2, 0).numpy() * 255.0).clip(0, 255).astype(np.uint8)
             rgb_s = cv2.resize(rgb, (256, 256), interpolation=cv2.INTER_AREA)
@@ -771,6 +812,8 @@ def render_week4_bao_report(
     history: list[dict],
     args_dict: dict,
     out_path: Path,
+    param_counts: dict | None = None,
+    split_counts: dict | None = None,
 ) -> None:
     """Tự động sinh file BAO_CAO_TUAN4.md hoàn chỉnh trực tiếp từ số liệu thực nghiệm JSON/CSV."""
     cs = comp["case_level"]
@@ -794,17 +837,31 @@ def render_week4_bao_report(
     def _dpct(v: float) -> str:
         return f"{v * 100:+.2f}%"
 
+    pc = param_counts or {}
+    lora_p = int(pc.get("lora_params", 294_912))
+    dec_p = int(pc.get("mask_decoder_params", 4_058_340))
+    tr_p = int(pc.get("trainable", lora_p + dec_p))
+    tot_p = int(pc.get("total", 94_030_384))
+    enc_p = int(pc.get("image_encoder_frozen_params", 89_670_912))
+    tr_pct = 100.0 * tr_p / max(tot_p, 1)
+
+    sc = split_counts or {}
+    tr_desc = f"`{sc['train_slices']:,}` lát (`{sc['train_cases']}` ca) Train" if "train_slices" in sc else "`16.128` lát (`259` ca) Train"
+    va_desc = f"`{sc['val_slices']:,}` lát (`{sc['val_cases']}` ca) Validation" if "val_slices" in sc else "`3.313` lát (`55` ca) Validation"
+    lora_r_val = args_dict.get("lora_r", 8)
+    lora_a_val = args_dict.get("lora_alpha", 16)
+
     md = f"""# BÁO CÁO THỰC NGHIỆM TUẦN 4 — Lâm Gia Bảo (Dataset 4: BraTS2020)
 
 **Nhiệm vụ Tuần 4:**
-1. Huấn luyện và kiểm thử **`MedSAM-LoRA (r = 8, α = 16)`** trên **Dataset 4 (BraTS2020)** với lát cắt đa xung `[FLAIR, T1ce, T2]`.
+1. Huấn luyện và kiểm thử **`MedSAM-LoRA (r = {lora_r_val}, α = {lora_a_val})`** trên **Dataset 4 (BraTS2020)** với lát cắt đa xung `[FLAIR, T1ce, T2]`.
 2. Đo mức cải thiện chỉ số phân vùng **`Dice`** và sai số biên **`HD95`** trên cùng tập kiểm thử BraTS2020 so với mốc **MedSAM Zero-shot ở Tuần 2**.
 
 ---
 
 ## 1. Kiến trúc & Cấu hình Huấn luyện (`engine/train_medsam_lora_bao.py`)
-- **Dữ liệu phân vùng BraTS2020 (`BraTS20_Training_XXX`, `has_tumor = 1, has_mask = True`):** `16.128` lát (`259` ca) Train / `3.313` lát (`55` ca) Validation / `{n_slices}` lát (`{n_cases}` ca) Test.
-- **Kiến trúc `MedSamLoRA` (`models/medsam_lora.py`):** Đóng băng `Image Encoder (ViT-B, 89.670.912 tham số)` và `Prompt Encoder`; chèn LoRA (`r = {args_dict.get('lora_r', 8)}`, `α = {args_dict.get('lora_alpha', 16)}`, `dropout = {args_dict.get('lora_dropout', 0.05)}`, `294.912` tham số) vào `Query` và `Value` của 12 khối Attention; mở khóa `Mask Decoder` (`4.058.340` tham số) → tổng khả huấn **`4.353.252 / 94.030.384` (`4,63%`)**.
+- **Dữ liệu phân vùng BraTS2020 (`BraTS20_Training_XXX`, `has_tumor = 1, has_mask = True`):** {tr_desc} / {va_desc} / `{n_slices}` lát (`{n_cases}` ca) Test.
+- **Kiến trúc `MedSamLoRA` (`models/medsam_lora.py`):** Đóng băng `Image Encoder (ViT-B, {enc_p:,} tham số)` và `Prompt Encoder`; chèn LoRA (`r = {lora_r_val}`, `α = {lora_a_val}`, `dropout = {args_dict.get('lora_dropout', 0.05)}`, `{lora_p:,}` tham số) vào `Query` và `Value` của 12 khối Attention; mở khóa `Mask Decoder` (`{dec_p:,}` tham số) → tổng khả huấn **`{tr_p:,} / {tot_p:,}` (`{tr_pct:.2f}%`)**.
 - **Hàm mất mát & tối ưu:** $L_{{\\text{{Seg}}}} = 0.5\\,L_{{\\text{{Dice}}}} + 0.5\\,L_{{\\text{{Focal}}}}$ + **`Box Jittering ±{args_dict.get('box_jitter', 10.0):.0f}px`** (hệ `1024×1024`), `AdamW` (`lr = {args_dict.get('lr_lora', 1e-4)}`), `CosineAnnealingLR`, `AMP FP16`. {train_line}
 - **Giao thức đánh giá đối sánh công bằng:** Cả `MedSAM Zero-shot (Tuần 2)` và `MedSAM-LoRA (Tuần 4)` dùng chung chuẩn hóa min-max `[0, 1]`, nội suy logit `256×256 → 1024×1024` trước sigmoid (`threshold = {args_dict.get('threshold', 0.5)}`), và đánh giá ghép cặp trên đúng `{n_cases}` ca (`{n_slices}` lát) tập `test`.
 
@@ -900,10 +957,13 @@ def plot_week4_comparison(case_rows: list[dict], comp: dict, out_path: Path) -> 
 
     zs_hd = [r["zs_hd95"] for r in case_rows if not np.isnan(r["zs_hd95"])]
     lr_hd = [r["lora_hd95"] for r in case_rows if not np.isnan(r["lora_hd95"])]
-    bp2 = axes[1].boxplot([zs_hd, lr_hd], patch_artist=True, widths=0.45)
-    axes[1].set_xticklabels(["MedSAM Zero-shot\n(Tuần 2)", "MedSAM-LoRA\n(Tuần 4)"])
-    for patch, color in zip(bp2["boxes"], ["#94A3B8", "#1B365D"]):
-        patch.set_facecolor(color)
+    if zs_hd and lr_hd:
+        bp2 = axes[1].boxplot([zs_hd, lr_hd], patch_artist=True, widths=0.45)
+        axes[1].set_xticklabels(["MedSAM Zero-shot\n(Tuần 2)", "MedSAM-LoRA\n(Tuần 4)"])
+        for patch, color in zip(bp2["boxes"], ["#94A3B8", "#1B365D"]):
+            patch.set_facecolor(color)
+    else:
+        axes[1].text(0.5, 0.5, "Không có mẫu HD95 hữu hạn", ha="center", va="center", transform=axes[1].transAxes)
     axes[1].set_title(
         f"HD95 theo ca bệnh (n={cs['hd95']['n_valid']}, ↓ tốt hơn, px @1024)\n"
         f"ZS={cs['hd95']['zeroshot_mean']:.2f} → LoRA={cs['hd95']['lora_mean']:.2f} "
@@ -921,10 +981,7 @@ def plot_week4_comparison(case_rows: list[dict], comp: dict, out_path: Path) -> 
 def _save_history_and_curves(history: list[dict], out_dir: Path) -> None:
     if not history:
         return
-    with open(out_dir / "history.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(history[0].keys()), lineterminator="\n")
-        w.writeheader()
-        w.writerows(history)
+    _save_csv_atomic(history, out_dir / "history.csv")
     plot_training_curves(history, out_dir / "training_curves.png")
 
 
@@ -972,11 +1029,14 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out", "--out-dir", dest="out", required=True)
     args = ap.parse_args(argv)
+    validate_device(args.device)
+    if args.epochs < 1 or args.batch_size < 1 or args.eval_batch_size < 1 or args.grad_accum < 1:
+        ap.error("--epochs, --batch-size, --eval-batch-size, --grad-accum phải >= 1.")
 
     seed_everything(args.seed)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "config.json").write_text(json.dumps(vars(args), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    save_json_atomic(out_dir / "config.json", vars(args))
 
     base_sam = load_zeroshot_sam(
         medsam_ckpt=args.medsam_ckpt,
@@ -990,11 +1050,20 @@ def main(argv: list[str] | None = None) -> None:
         lora_alpha=args.lora_alpha,
         lora_dropout=args.lora_dropout,
     ).to(args.device)
-    print("Thông số MedSAM-LoRA:", json.dumps(model.param_counts(), ensure_ascii=False))
+    p_counts = model.param_counts()
+    print("Thông số MedSAM-LoRA:", json.dumps(p_counts, ensure_ascii=False))
 
     if args.resume_weights:
         model.load_checkpoint(args.resume_weights, map_location=args.device)
         print(f"Đã nạp trọng số từ {args.resume_weights}")
+    elif args.eval_only:
+        default_best = out_dir / "best_medsam_lora.pt"
+        if not default_best.exists():
+            raise FileNotFoundError(
+                f"Chế độ --eval-only yêu cầu --resume-weights hoặc checkpoint đã huấn luyện tại {default_best}."
+            )
+        model.load_checkpoint(default_best, map_location=args.device)
+        print(f"Đã tự động nạp trọng số đánh giá từ {default_best}")
 
     criterion = SegmentationLoss(
         mode=args.loss_mode,
@@ -1003,15 +1072,23 @@ def main(argv: list[str] | None = None) -> None:
     )
     use_grad_ckpt = not args.no_grad_checkpoint
     history: list[dict] = []
+    split_counts: dict[str, int] = {}
 
     if not args.eval_only:
         train_ds = build_tumor_dataset(args.ann, args.datasets, "train", train=True, limit=args.limit, seed=args.seed, root=args.root)
         val_ds = build_tumor_dataset(args.ann, args.datasets, "val", train=False, limit=args.limit, seed=args.seed, root=args.root)
+        split_counts = {
+            "train_slices": len(train_ds),
+            "train_cases": len({extract_case_id(r) for r in train_ds.records}),
+            "val_slices": len(val_ds),
+            "val_cases": len({extract_case_id(r) for r in val_ds.records}),
+        }
         print(f"Dữ liệu BraTS2020 có u: train={len(train_ds)} | val={len(val_ds)}")
 
         pin = args.device.startswith("cuda")
-        train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=args.workers, pin_memory=pin)
-        val_loader = DataLoader(val_ds, batch_size=args.eval_batch_size, shuffle=False, num_workers=args.workers, pin_memory=pin)
+        w_init = make_worker_init_fn(args.seed)
+        train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=args.workers, pin_memory=pin, worker_init_fn=w_init)
+        val_loader = DataLoader(val_ds, batch_size=args.eval_batch_size, shuffle=False, num_workers=args.workers, pin_memory=pin, worker_init_fn=w_init)
 
         optimizer = torch.optim.AdamW(
             model.param_groups(lr_lora=args.lr_lora, lr_decoder=args.lr_decoder, weight_decay=args.weight_decay)
@@ -1025,7 +1102,7 @@ def main(argv: list[str] | None = None) -> None:
 
         ckpt_file = out_dir / "training_checkpoint.pt"
         if ckpt_file.exists():
-            state = torch.load(ckpt_file, map_location=args.device, weights_only=False)
+            state = safe_torch_load(ckpt_file, map_location=args.device, weights_only=False)
             model.load_state_dict(state["model_trainable"], strict=False)
             optimizer.load_state_dict(state["optimizer"])
             scheduler.load_state_dict(state["scheduler"])
@@ -1090,7 +1167,8 @@ def main(argv: list[str] | None = None) -> None:
                 patience_cnt += 1
 
             model.save_checkpoint(out_dir / "latest_medsam_lora.pt", extra={"epoch": ep, "val_dice": val_dice})
-            torch.save(
+            save_torch_atomic(
+                ckpt_file,
                 {
                     "epoch": ep,
                     "best_dice": best_dice,
@@ -1101,7 +1179,6 @@ def main(argv: list[str] | None = None) -> None:
                     "scheduler": scheduler.state_dict(),
                     "scaler": scaler.state_dict() if scaler.is_enabled() else None,
                 },
-                ckpt_file,
             )
             _save_history_and_curves(history, out_dir)
 
@@ -1120,10 +1197,10 @@ def main(argv: list[str] | None = None) -> None:
     else:
         hist_csv = out_dir / "history.csv"
         if hist_csv.exists():
-            with open(hist_csv, "r", newline="", encoding="utf-8") as f:
+            with open(hist_csv, "r", newline="", encoding="utf-8-sig") as f:
                 history = list(csv.DictReader(f))
         elif (out_dir / "training_checkpoint.pt").exists():
-            state = torch.load(out_dir / "training_checkpoint.pt", map_location="cpu", weights_only=False)
+            state = safe_torch_load(out_dir / "training_checkpoint.pt", map_location="cpu", weights_only=False)
             history = list(state.get("history", []))
             _save_history_and_curves(history, out_dir)
 
@@ -1136,14 +1213,20 @@ def main(argv: list[str] | None = None) -> None:
         shuffle=False,
         num_workers=args.workers,
         pin_memory=args.device.startswith("cuda"),
+        worker_init_fn=make_worker_init_fn(args.seed),
     )
 
     lora_cache = out_dir / f"medsam_lora_{args.eval_split}_per_sample.csv"
+    lora_rows: list[dict] | None = None
     if lora_cache.exists() and not args.overwrite_eval:
-        lora_rows = load_per_sample_csv(lora_cache)
-        lora_res = summarize_per_sample_rows(lora_rows)
-        print(f"\nNạp cache đánh giá MedSAM-LoRA từ {lora_cache} (n={len(lora_rows)}).")
-    else:
+        cand_rows = load_per_sample_csv(lora_cache)
+        if _cache_matches_dataset(cand_rows, eval_ds):
+            lora_rows = cand_rows
+            lora_res = summarize_per_sample_rows(lora_rows)
+            print(f"\nNạp cache đánh giá MedSAM-LoRA từ {lora_cache} (n={len(lora_rows)}).")
+        else:
+            print(f"\n[Warn] Cache {lora_cache} không khớp tập eval hiện tại (n={len(cand_rows)} vs {len(eval_ds)}), chạy lại.")
+    if lora_rows is None:
         print(f"\nĐánh giá MedSAM-LoRA trên split={args.eval_split} (n={len(eval_ds)})...")
         lora_res = evaluate_sam_module(
             model.sam,
@@ -1161,18 +1244,25 @@ def main(argv: list[str] | None = None) -> None:
         f"  MedSAM-LoRA (Tuần 4): Dice={lora_res['dice']['mean']:.4f}±{lora_res['dice']['sd']:.4f} | "
         f"IoU={lora_res['iou']['mean']:.4f} | HD95={lora_res['hd95']['mean']:.2f}px (undef={lora_res['hd95_n_undefined']})"
     )
-    (out_dir / f"medsam_lora_{args.eval_split}_metrics.json").write_text(
-        json.dumps(lora_res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    save_json_atomic(out_dir / f"medsam_lora_{args.eval_split}_metrics.json", lora_res)
 
     if not args.skip_zeroshot:
+        if args.device.startswith("cuda"):
+            model.to("cpu")
+            torch.cuda.empty_cache()
+
         zs_sam = None
         zs_cache = out_dir / f"medsam_zeroshot_{args.eval_split}_per_sample.csv"
+        zs_rows: list[dict] | None = None
         if zs_cache.exists() and not args.overwrite_eval:
-            zs_rows = load_per_sample_csv(zs_cache)
-            zs_res = summarize_per_sample_rows(zs_rows)
-            print(f"Nạp cache đánh giá MedSAM Zero-shot từ {zs_cache} (n={len(zs_rows)}).")
-        else:
+            cand_zs = load_per_sample_csv(zs_cache)
+            if _cache_matches_dataset(cand_zs, eval_ds):
+                zs_rows = cand_zs
+                zs_res = summarize_per_sample_rows(zs_rows)
+                print(f"Nạp cache đánh giá MedSAM Zero-shot từ {zs_cache} (n={len(zs_rows)}).")
+            else:
+                print(f"[Warn] Cache {zs_cache} không khớp tập eval hiện tại (n={len(cand_zs)} vs {len(eval_ds)}), chạy lại.")
+        if zs_rows is None:
             print(f"Đánh giá MedSAM Zero-shot (Tuần 2) trên cùng split={args.eval_split} (n={len(eval_ds)})...")
             zs_sam = load_zeroshot_sam(
                 medsam_ckpt=args.medsam_ckpt,
@@ -1191,14 +1281,15 @@ def main(argv: list[str] | None = None) -> None:
             )
             zs_rows = zs_res.pop("per_sample")
             save_per_sample_csv(zs_rows, zs_cache)
+            if args.device.startswith("cuda"):
+                zs_sam.to("cpu")
+                torch.cuda.empty_cache()
 
         print(
             f"  MedSAM Zero-shot (Tuần 2): Dice={zs_res['dice']['mean']:.4f}±{zs_res['dice']['sd']:.4f} | "
             f"IoU={zs_res['iou']['mean']:.4f} | HD95={zs_res['hd95']['mean']:.2f}px (undef={zs_res['hd95_n_undefined']})"
         )
-        (out_dir / f"medsam_zeroshot_{args.eval_split}_metrics.json").write_text(
-            json.dumps(zs_res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
+        save_json_atomic(out_dir / f"medsam_zeroshot_{args.eval_split}_metrics.json", zs_res)
 
         comp = compare_week2_vs_week4(zs_rows, lora_rows, out_dir, n_boot=args.n_boot, seed=args.seed)
         if zs_sam is None:
@@ -1207,7 +1298,7 @@ def main(argv: list[str] | None = None) -> None:
                 ckpt_dir=args.ckpt_dir,
                 pretrained=not args.no_pretrained,
                 verify=not args.no_verify,
-            ).to(args.device)
+            )
         save_qualitative_comparison_grid(
             lora_sam=model.sam,
             zs_sam=zs_sam,
@@ -1218,7 +1309,14 @@ def main(argv: list[str] | None = None) -> None:
             amp=args.amp,
             threshold=args.threshold,
         )
-        render_week4_bao_report(comp, history, vars(args), out_dir / "BAO_CAO_TUAN4.md")
+        render_week4_bao_report(
+            comp,
+            history,
+            vars(args),
+            out_dir / "BAO_CAO_TUAN4.md",
+            param_counts=p_counts,
+            split_counts=split_counts or None,
+        )
 
         cs = comp["case_level"]
         sl = comp["slice_level"]

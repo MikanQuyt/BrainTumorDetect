@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -44,40 +45,63 @@ def md5sum(path, chunk=1 << 20):
     return h.hexdigest()
 
 
+def sha256sum(path, chunk=1 << 20):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(chunk), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _get_checkpoint_info(name: str) -> dict:
+    if name not in CHECKPOINTS:
+        raise ValueError(f"Tên checkpoint không hợp lệ: {name!r}. Chọn một trong {sorted(CHECKPOINTS)}.")
+    return CHECKPOINTS[name]
+
+
 def checkpoint_path(name, ckpt_dir=None):
-    return Path(ckpt_dir or CKPT_DIR) / CHECKPOINTS[name]["file"]
+    return Path(ckpt_dir or CKPT_DIR) / _get_checkpoint_info(name)["file"]
 
 
 def verify_checkpoint(name, ckpt_dir=None):
-    """True nếu file tồn tại và MD5 khớp giá trị chuẩn."""
+    """True nếu file tồn tại và checksum (MD5, kèm SHA-256 nếu có) khớp giá trị chuẩn."""
+    info = _get_checkpoint_info(name)
     path = checkpoint_path(name, ckpt_dir)
-    return path.exists() and md5sum(path) == CHECKPOINTS[name]["md5"]
-
-
-_last_pct = {"v": -1}
-
-
-def _progress(block_num, block_size, total):
-    """In tiến độ mỗi 10% để log gọn."""
-    if total <= 0:
-        return
-    pct = int(min(block_num * block_size, total) * 100 / total) // 10 * 10
-    if pct != _last_pct["v"]:
-        _last_pct["v"] = pct
-        print(f"  {pct}% ({total / 1e6:.0f} MB)", flush=True)
+    if not path.exists():
+        return False
+    if md5sum(path) != info["md5"]:
+        return False
+    if info.get("sha256") and sha256sum(path) != info["sha256"]:
+        return False
+    return True
 
 
 def download_checkpoint(name, ckpt_dir=None, max_retries=8):
-    info = CHECKPOINTS[name]
+    info = _get_checkpoint_info(name)
     path = checkpoint_path(name, ckpt_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     if verify_checkpoint(name, ckpt_dir):
-        print(f"[OK] {path.name} đã có và đúng MD5.")
+        print(f"[OK] {path.name} đã có và đúng checksum.")
         return path
     tmp = path.with_suffix(path.suffix + ".part")
     expected = info["bytes"]
     print(f"Tải {info['url']}")
-    _last_pct["v"] = -1
+    last_pct = -1
+
+    def _report_progress(n_bytes: int) -> None:
+        nonlocal last_pct
+        if expected <= 0:
+            return
+        pct = int(min(n_bytes, expected) * 100 / expected) // 10 * 10
+        if pct != last_pct:
+            last_pct = pct
+            print(f"  {pct}% ({expected / 1e6:.0f} MB)", flush=True)
+
+    # Nếu file .part cũ lớn hơn kích thước chuẩn (hoặc đã bằng nhưng sai MD5), xóa tải lại từ đầu
+    if tmp.exists():
+        part_size = tmp.stat().st_size
+        if part_size > expected or (part_size == expected and md5sum(tmp) != info["md5"]):
+            tmp.unlink(missing_ok=True)
 
     for attempt in range(1, max_retries + 1):
         downloaded = tmp.stat().st_size if tmp.exists() else 0
@@ -94,7 +118,6 @@ def download_checkpoint(name, ckpt_dir=None, max_retries=8):
             with urllib.request.urlopen(req, timeout=60) as resp:
                 status = getattr(resp, "status", 200)
                 if downloaded > 0 and status == 200:
-                    # Server không hỗ trợ Range, ghi đè lại từ đầu
                     downloaded = 0
                     mode = "wb"
                 with open(tmp, mode) as out:
@@ -104,12 +127,22 @@ def download_checkpoint(name, ckpt_dir=None, max_retries=8):
                             break
                         out.write(chunk)
                         downloaded += len(chunk)
-                        _progress(downloaded, 1, expected)
+                        _report_progress(downloaded)
             if downloaded >= expected:
                 break
+        except urllib.error.HTTPError as exc:
+            if exc.code == 416:
+                tmp.unlink(missing_ok=True)
+                continue
+            if 400 <= exc.code < 500 and exc.code not in (408, 429):
+                raise RuntimeError(f"Lỗi HTTP {exc.code} khi tải {info['url']}: {exc}") from exc
+            print(f"  [Cảnh báo lần {attempt}/{max_retries}] HTTP {exc.code}: {exc}", flush=True)
+            if attempt < max_retries:
+                time.sleep(min(2 * attempt, 10))
         except Exception as exc:
             print(f"  [Cảnh báo lần {attempt}/{max_retries}] Gián đoạn mạng: {exc}", flush=True)
-            time.sleep(min(2 * attempt, 10))
+            if attempt < max_retries:
+                time.sleep(min(2 * attempt, 10))
 
     got = md5sum(tmp) if tmp.exists() else "<missing>"
     if got != info["md5"]:

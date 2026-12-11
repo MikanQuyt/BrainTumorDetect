@@ -195,7 +195,12 @@ class TestThresholdAndLocalization(unittest.TestCase):
 class TestTrainingResume(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls._prev_threads = torch.get_num_threads()
         torch.set_num_threads(1)
+
+    @classmethod
+    def tearDownClass(cls):
+        torch.set_num_threads(cls._prev_threads)
 
     def make_fixture(self, root, multiclass=False):
         records = []

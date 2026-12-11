@@ -42,7 +42,9 @@ def _load_model(name: str, ckpt_dir=None, device: str = "cpu", verify: bool = Tr
 
 def _clip_box(box, h, w):
     x0, y0, x1, y1 = (float(v) for v in box)
-    return np.array([np.clip(x0, 0, w), np.clip(y0, 0, h), np.clip(x1, 0, w), np.clip(y1, 0, h)], dtype=np.float32)
+    xa, xb = min(x0, x1), max(x0, x1)
+    ya, yb = min(y0, y1), max(y0, y1)
+    return np.array([np.clip(xa, 0, w), np.clip(ya, 0, h), np.clip(xb, 0, w), np.clip(yb, 0, h)], dtype=np.float32)
 
 
 class SamBoxSegmenter:
@@ -88,7 +90,14 @@ class MedSamBoxSegmenter:
 
     @staticmethod
     def preprocess(image_rgb: np.ndarray) -> torch.Tensor:
-        img = cv2.resize(image_rgb, (1024, 1024), interpolation=cv2.INTER_CUBIC).astype(np.float32)
+        arr = np.asarray(image_rgb)
+        if arr.ndim == 2:
+            arr = np.repeat(arr[:, :, None], 3, axis=2)
+        elif arr.ndim == 3 and arr.shape[2] == 1:
+            arr = np.repeat(arr, 3, axis=2)
+        elif arr.ndim == 3 and arr.shape[2] == 4:
+            arr = arr[:, :, :3]
+        img = cv2.resize(arr, (1024, 1024), interpolation=cv2.INTER_CUBIC).astype(np.float32)
         img = (img - img.min()) / np.clip(img.max() - img.min(), a_min=1e-8, a_max=None)
         return torch.from_numpy(img).permute(2, 0, 1).unsqueeze(0)
 
@@ -122,7 +131,7 @@ class MedSamBoxSegmenter:
         points = None
         if use_points and point_coords is not None and point_labels is not None:
             pts = np.asarray(point_coords, dtype=np.float32).reshape(-1, 2)
-            pts_1024 = pts / np.array([w, h], dtype=np.float32) * 1024.0
+            pts_1024 = np.clip(pts / np.array([w, h], dtype=np.float32) * 1024.0, 0.0, 1024.0)
             coords_t = torch.as_tensor(pts_1024[None, :, :], dtype=torch.float, device=self.device)
             labels_t = torch.as_tensor(np.asarray(point_labels, dtype=np.int64).reshape(1, -1), device=self.device)
             points = (coords_t, labels_t)
@@ -131,7 +140,7 @@ class MedSamBoxSegmenter:
             image_embeddings=embed, image_pe=self.model.prompt_encoder.get_dense_pe(),
             sparse_prompt_embeddings=sparse, dense_prompt_embeddings=dense, multimask_output=False)
         prob = F.interpolate(torch.sigmoid(logits), size=(h, w), mode="bilinear", align_corners=False)
-        return (prob.squeeze().cpu().numpy() > self.threshold)
+        return (prob[0, 0].cpu().numpy() > self.threshold)
 
 
 def load_segmenter(name: str, ckpt_dir=None, device: str = "cpu", verify: bool = True):

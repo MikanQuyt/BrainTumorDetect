@@ -59,10 +59,10 @@ def classify_file(fname):
     if not NII_RE.search(fname):
         return None
     s = NII_RE.sub("", fname).lower()
-    if "seg" in s:
+    if s.endswith("_seg") or s.endswith("-seg") or s.endswith("_segm") or s == "seg":
         return "seg"
     for key in ("flair", "t1ce", "t1", "t2"):
-        if s.endswith(key):
+        if s.endswith("_" + key) or s.endswith("-" + key) or s == key:
             return key
     return None
 
@@ -83,7 +83,10 @@ def find_cases(data_dir, need_seg=True):
             if kind and kind not in found:
                 found[kind] = os.path.join(root, f)
         if all(k in found for k in CHANNELS) and (not need_seg or "seg" in found):
-            nii_cases[os.path.basename(root)] = {"format": "nii", "paths": found}
+            cid = os.path.basename(root)
+            if cid in nii_cases:
+                cid = Path(root).relative_to(data_dir).as_posix().replace("/", "_")
+            nii_cases[cid] = {"format": "nii", "paths": found}
 
     if nii_cases:
         return dict(sorted(nii_cases.items()))
@@ -134,9 +137,20 @@ def load_h5_case(slice_paths):
     return vols, seg, "LPS"
 
 
-def zscore_brain(vol):
-    """Z-score tren voxel nao (vol > 0); nen giu bang 0."""
-    m = vol > 0
+def detect_h5_brain_mask(vol: np.ndarray, tol: float = 1e-5) -> np.ndarray:
+    """Phát hiện mask nhu mô não cho lát cắt BraTS2020 `.h5` đã tiền chuẩn hóa (nền là hằng số âm ở 4 góc)."""
+    if vol.ndim != 3:
+        bg = float(np.median([vol[0, 0], vol[0, -1], vol[-1, 0], vol[-1, -1]]))
+        return np.abs(vol - bg) > tol
+    # Mỗi lát z trong file Kaggle BraTS2020 .h5 có thể có hằng số nền âm riêng theo từng lát
+    corners = np.stack([vol[0, 0, :], vol[0, -1, :], vol[-1, 0, :], vol[-1, -1, :]], axis=0)
+    bg_z = np.median(corners, axis=0)  # (Z,)
+    return np.abs(vol - bg_z[None, None, :]) > tol
+
+
+def zscore_brain(vol, brain_mask=None):
+    """Z-score trên voxel não (`brain_mask` nếu cung cấp, ngược lại `vol > 0`); nền giữ bằng 0."""
+    m = (vol > 0) if brain_mask is None else np.asarray(brain_mask, dtype=bool)
     out = np.zeros_like(vol, dtype=np.float32)
     if not m.any():
         return out, 0.0, 0.0
@@ -159,7 +173,16 @@ def zscore_slice_to_uint8_png(slice_zscore, brain_mask_2d, clip_sigma=3.0):
 
 def bbox_of(mask2d):
     ys, xs = np.where(mask2d > 0)
+    if xs.size == 0:
+        return None
     return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+
+
+def _write_png_unicode(path: str, img: np.ndarray) -> None:
+    ok, enc = cv2.imencode(".png", img)
+    if not ok:
+        raise IOError(f"Khong ma hoa duoc PNG: {path}")
+    enc.tofile(path)
 
 
 def process_case(case_id, case_entry, split, args, out_root, rng):
@@ -169,20 +192,25 @@ def process_case(case_id, case_entry, split, args, out_root, rng):
     if case_entry["format"] == "h5":
         vols_dict, seg, orient = load_h5_case(case_entry["slices"])
         orients.add(orient)
+        ch_masks = {ch: detect_h5_brain_mask(vols_dict[ch]) for ch in CHANNELS}
+        for ch in CHANNELS:
+            brain = ch_masks[ch] if brain is None else (brain | ch_masks[ch])
         for ch in CHANNELS:
             vol = vols_dict[ch]
-            brain = (vol != 0) if brain is None else (brain | (vol != 0))
-            z, mean, std = zscore_brain(np.abs(vol) if (vol < 0).any() else vol)
+            z, mean, std = zscore_brain(vol, brain_mask=brain)
             zs.append(z)
             raw_stats[f"{ch}_mean_raw"] = mean
             raw_stats[f"{ch}_std_raw"] = std
     else:
         paths = case_entry["paths"]
+        vols_loaded = {}
         for ch in CHANNELS:
             vol, orient = load_oriented(paths[ch])
             orients.add(orient)
+            vols_loaded[ch] = vol
             brain = (vol > 0) if brain is None else (brain | (vol > 0))
-            z, mean, std = zscore_brain(vol)
+        for ch in CHANNELS:
+            z, mean, std = zscore_brain(vols_loaded[ch], brain_mask=brain)
             zs.append(z)
             raw_stats[f"{ch}_mean_raw"] = mean
             raw_stats[f"{ch}_std_raw"] = std
@@ -248,8 +276,8 @@ def process_case(case_id, case_entry, split, args, out_root, rng):
         rel_msk = f"masks/{stem}.png"
         abs_png = os.path.join(out_root, rel_png)
         abs_msk = os.path.join(out_root, rel_msk)
-        cv2.imwrite(abs_png, cv2.cvtColor(rgb_png, cv2.COLOR_RGB2BGR))
-        cv2.imwrite(abs_msk, mask2d * 255)
+        _write_png_unicode(abs_png, cv2.cvtColor(rgb_png, cv2.COLOR_RGB2BGR))
+        _write_png_unicode(abs_msk, mask2d * 255)
         nbytes += os.path.getsize(abs_png) + os.path.getsize(abs_msk)
 
         # 2. Luu them file .npz chua Z-score float16 (mac dinh bat de check_dataset.py kiem tra Z-score)
@@ -271,11 +299,13 @@ def process_case(case_id, case_entry, split, args, out_root, rng):
                    yolo_cx=np.nan, yolo_cy=np.nan, yolo_w=np.nan, yolo_h=np.nan)
         gt_box = None
         if has_tumor:
-            x0, y0, x1, y1 = bbox_of(mask2d)
-            row.update(x_min=x0, y_min=y0, x_max=x1, y_max=y1,
-                       yolo_cx=(x0 + x1 + 1) / 2.0 / W, yolo_cy=(y0 + y1 + 1) / 2.0 / H,
-                       yolo_w=(x1 - x0 + 1) / W, yolo_h=(y1 - y0 + 1) / H)
-            gt_box = [int(x0), int(y0), int(x1) + 1, int(y1) + 1]
+            bb = bbox_of(mask2d)
+            if bb is not None:
+                x0, y0, x1, y1 = bb
+                row.update(x_min=x0, y_min=y0, x_max=x1, y_max=y1,
+                           yolo_cx=(x0 + x1 + 1) / 2.0 / W, yolo_cy=(y0 + y1 + 1) / 2.0 / H,
+                           yolo_w=(x1 - x0 + 1) / W, yolo_h=(y1 - y0 + 1) / H)
+                gt_box = [int(x0), int(y0), int(x1) + 1, int(y1) + 1]
         meta.append(row)
 
         try:
@@ -285,9 +315,11 @@ def process_case(case_id, case_entry, split, args, out_root, rng):
             img_rel_proj = Path(abs_png).resolve().as_posix()
             msk_rel_proj = Path(abs_msk).resolve().as_posix()
 
+        vol_num = case_entry.get("volume_id", case_id)
         json_records.append({
             "dataset": "brats2020",
             "case_id": case_id,
+            "volume": vol_num,
             "slice": int(z),
             "img_path": img_rel_proj,
             "mask_path": msk_rel_proj,
@@ -337,11 +369,11 @@ def main():
                     help="Chi giu lat co dien tich u >= 50 pixels theo dung yeu cau de bai")
     ap.add_argument("--neg_ratio", type=float, default=1.0,
                     help="So lat lanh giu lai / so lat u (cho moi ca, o split can bang)")
-    ap.add_argument("--balance_splits", nargs="*", default=["train", "val", "test"],
-                    help="Cac split se duoc can bang lat lanh (mac dinh: train val test)")
+    ap.add_argument("--balance_splits", nargs="*", default=["train"],
+                    help="Cac split se duoc can bang lat lanh (mac dinh: chi train; val/test giu ty le tu nhien)")
     ap.add_argument("--dtype", choices=["float16", "float32"], default="float16")
-    ap.add_argument("--save_npz", action="store_true", default=True,
-                    help="Luu kem file .npz chua Z-score float16 ben canh file .png")
+    ap.add_argument("--save_npz", action=argparse.BooleanOptionalAction, default=True,
+                    help="Luu kem file .npz chua Z-score float16 ben canh file .png (--no-save-npz de tat)")
     args = ap.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)

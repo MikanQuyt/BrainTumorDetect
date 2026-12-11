@@ -59,6 +59,7 @@ def atomic_csv(path, rows):
     if not rows:
         return
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
     with temporary.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
@@ -195,7 +196,9 @@ def fit(model, train_ds, val_ds, args, out, identity):
     cls_loss = build_classification_loss(args.loss, class_weights=weights,
                                          label_smoothing=args.label_smoothing).to(args.device)
     box_loss = BoxRegressionLoss().to(args.device) if model.box_head is not None else None
-    start, best_loss, best_epoch, bad, history, best_state = 1, float("inf"), 0, 0, [], None
+    start, best_loss, patience_best_loss, best_epoch, bad, history, best_state = (
+        1, float("inf"), float("inf"), 0, 0, [], None
+    )
     if latest_path.exists():
         latest = torch.load(latest_path, map_location="cpu", weights_only=False)
         validate_checkpoint(latest, identity, base_hash)
@@ -207,6 +210,7 @@ def fit(model, train_ds, val_ds, args, out, identity):
         restore_rng(latest["rng"])
         start = latest["epoch"] + 1
         best_loss, best_epoch, bad = latest["best_loss"], latest["best_epoch"], latest["bad_epochs"]
+        patience_best_loss = latest.get("patience_best_loss", best_loss)
         history, best_state = latest["history"], latest["best_state"]
         atomic_checkpoint(best_path, best_payload(latest))
         print(f"RESUME {out}: next epoch {start}; best={best_epoch}; bad_epochs={bad}", flush=True)
@@ -224,10 +228,14 @@ def fit(model, train_ds, val_ds, args, out, identity):
         if not (math.isfinite(tr["loss"]) and math.isfinite(va["loss"])):
             raise ValueError("Non-finite loss; the previous complete checkpoint was preserved")
         scheduler.step(va["loss"])
-        # The BEST file is the true minimum validation loss; min_delta controls only patience.
-        significant = va["loss"] < best_loss - args.min_delta
+        # BEST tracks true min val loss; patience_best_loss updates only on >= min_delta gains.
+        significant = va["loss"] < patience_best_loss - args.min_delta
         improved = va["loss"] < best_loss
-        bad = 0 if significant else bad + 1
+        if significant:
+            patience_best_loss = va["loss"]
+            bad = 0
+        else:
+            bad += 1
         if improved:
             best_loss, best_epoch = va["loss"], epoch
             best_state = model.trainable_state_dict()
@@ -242,7 +250,8 @@ def fit(model, train_ds, val_ds, args, out, identity):
                   "epoch": epoch, "model_state": model.trainable_state_dict(),
                   "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(),
                   "scaler": scaler.state_dict() if scaler else None, "rng": rng_state(),
-                  "best_loss": best_loss, "best_epoch": best_epoch, "bad_epochs": bad,
+                  "best_loss": best_loss, "patience_best_loss": patience_best_loss,
+                  "best_epoch": best_epoch, "bad_epochs": bad,
                   "best_state": best_state, "history": history}
         atomic_checkpoint(latest_path, latest)
         if improved:
@@ -329,10 +338,11 @@ def evaluate_localization(model, dataset, args, threshold, out):
                "pred_box_1024": json.dumps(box.tolist()), "gt_box_1024": json.dumps(gt.tolist()),
                "peak_point_1024": json.dumps(point.tolist())}
         rows.append(row)
-        # Incremental evidence is useful if Colab disconnects during the slower CAM evaluation.
-        atomic_csv(out / "localization_predictions.csv", rows)
+        # Flush periodically instead of O(N^2) rewriting the CSV on every image.
         if (i + 1) % 25 == 0:
+            atomic_csv(out / "localization_predictions.csv", rows)
             print(f"DS2 localization: {i + 1}/{len(dataset)}", flush=True)
+    atomic_csv(out / "localization_predictions.csv", rows)
     summary = {"scope": "all held-out DS2 segmentation samples; no GT prompts",
                "box_method": "shared AutoPromptGenerator mode=box_head, padding=0.08",
                "point_method": "predicted Rollout/LayerCAM peak inside GT mask (1024 coordinates)",
@@ -382,7 +392,7 @@ def plot_history(out):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    with (out / "history.csv").open() as file:
+    with (out / "history.csv").open(encoding="utf-8-sig") as file:
         rows = list(csv.DictReader(file))
     epochs = [int(r['epoch']) for r in rows]
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
@@ -404,7 +414,7 @@ def run_split(args, dataset, records, split):
     preflight(records, split, args.root, dataset)
     finished_path = out / "test_metrics.json"
     if finished_path.exists():
-        finished = json.loads(finished_path.read_text())
+        finished = json.loads(finished_path.read_text(encoding="utf-8-sig"))
         if finished["identity"] != identity or args.resume == "never":
             raise ValueError(f"Existing completed run has a different config: {out}")
         print(f"Already complete: {out}", flush=True)
@@ -465,10 +475,10 @@ def aggregate_ds1(out):
     paths = [out / 'ds1' / f'fold_{f:02d}' / 'test_metrics.json' for f in range(1, 6)]
     if not all(path.exists() for path in paths):
         return
-    results = [json.loads(path.read_text()) for path in paths]
+    results = [json.loads(path.read_text(encoding="utf-8-sig")) for path in paths]
     rows = []
     for path in paths:
-        with path.with_name('test_predictions.csv').open() as file:
+        with path.with_name('test_predictions.csv').open(encoding="utf-8-sig") as file:
             rows.extend(csv.DictReader(file))
     if len(rows) != 253 or len({r['sample_id'] for r in rows}) != 253:
         raise ValueError("DS1 OOF must contain exactly 253 DISTINCT source images")
@@ -534,9 +544,9 @@ def main(argv=None):
     args.root = args.root.resolve()
     args.data = args.data if args.data.is_absolute() else args.root / args.data
     args.out = args.out.resolve()
-    plans = json.loads((args.data / 'splits.json').read_text())
+    plans = json.loads((args.data / 'splits.json').read_text(encoding="utf-8-sig"))
     for dataset in (['ds1', 'ds2'] if args.dataset == 'all' else [args.dataset]):
-        records = json.loads((args.data / f'{dataset}_annotations.json').read_text())
+        records = json.loads((args.data / f'{dataset}_annotations.json').read_text(encoding="utf-8-sig"))
         for split in plans[dataset]:
             if args.fold is None or split['fold'] == args.fold:
                 run_split(args, dataset, records, split)

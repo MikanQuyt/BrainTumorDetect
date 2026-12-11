@@ -12,9 +12,10 @@ Ví dụ sử dụng trên Google Colab:
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
 import csv
+import heapq
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Sequence
@@ -31,7 +32,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
-from data.skull_crop import binarize_mask, read_image  # noqa: E402
+from data.skull_crop import binarize_mask, mask_to_box, read_image  # noqa: E402
+from engine._common import save_json_atomic, validate_device  # noqa: E402
 from engine.infer_pipeline import save_pipeline_visual  # noqa: E402
 from models.cascaded_pipeline import BrainTumorCascadedPipeline, PipelineConfig  # noqa: E402
 from utils.metrics import (  # noqa: E402
@@ -39,9 +41,6 @@ from utils.metrics import (  # noqa: E402
     SegmentationMeter,
     box_iou_score,
     detection_metrics,
-    dice_score,
-    hd95,
-    iou_score,
 )
 from utils.postprocess import PostProcessConfig  # noqa: E402
 
@@ -51,8 +50,7 @@ DEFAULT_THRESHOLDS = (0.35, 0.50, 0.65, 0.80)
 
 
 def _save_json(path: Path, obj: dict | list) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    save_json_atomic(path, obj)
 
 
 def _save_csv(path: Path, rows: list[dict], fieldnames: Sequence[str] | None = None) -> None:
@@ -60,16 +58,22 @@ def _save_csv(path: Path, rows: list[dict], fieldnames: Sequence[str] | None = N
     if not rows:
         return
     cols = list(fieldnames) if fieldnames is not None else list(rows[0].keys())
-    with open(path, "w", newline="", encoding="utf-8") as f:
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
+    os.replace(tmp, path)
 
 
-def _scale_gt_box_to_orig(gt_box: Sequence[float] | None) -> np.ndarray | None:
-    if gt_box is None or len(gt_box) != 4:
-        return None
-    return np.asarray(gt_box, dtype=np.float32)
+def _scale_gt_box_to_orig(gt_box: Sequence[float] | None, gt_mask: np.ndarray | None = None) -> np.ndarray | None:
+    if gt_box is not None and len(gt_box) == 4:
+        return np.asarray(gt_box, dtype=np.float32)
+    if gt_mask is not None and gt_mask.any():
+        derived = mask_to_box(gt_mask)
+        if derived is not None:
+            return np.asarray(derived, dtype=np.float32)
+    return None
 
 
 def load_records(
@@ -78,6 +82,7 @@ def load_records(
     split: str | None = "test",
     only_no_tumor: bool = False,
     limit: int = 0,
+    seed: int = 42,
 ) -> list[dict]:
     """Đọc danh sách mẫu từ file JSON annotation, lọc theo split/nhãn và nạp sẵn đường dẫn tuyệt đối."""
     raw = json.loads(ann_path.read_text(encoding="utf-8-sig"))
@@ -103,8 +108,34 @@ def load_records(
             "has_tumor": has_tumor,
             "sub_class_label": sub_lbl,
         })
-        if limit > 0 and len(out) >= limit:
-            break
+    if limit > 0 and len(out) > limit:
+        rng = np.random.RandomState(seed)
+        if only_no_tumor:
+            keep = sorted(rng.choice(len(out), limit, replace=False))
+            out = [out[i] for i in keep]
+        else:
+            # Stratified subsampling preserves class mix when --e2e-limit < dataset size.
+            by_cls: dict[int, list[int]] = {}
+            for idx_r, rec in enumerate(out):
+                by_cls.setdefault(int(rec["sub_class_label"]), []).append(idx_r)
+            selected: list[int] = []
+            remaining = limit
+            classes = sorted(by_cls.keys())
+            for ci, c in enumerate(classes):
+                pool = by_cls[c]
+                if ci == len(classes) - 1:
+                    quota = min(len(pool), remaining)
+                else:
+                    quota = min(len(pool), max(1, int(round(limit * len(pool) / len(out)))))
+                    quota = min(quota, max(remaining - (len(classes) - 1 - ci), 0))
+                if quota > 0:
+                    picks = rng.choice(pool, quota, replace=False).tolist()
+                    selected.extend(picks)
+                    remaining -= quota
+            if remaining > 0:
+                leftover = sorted(set(range(len(out))) - set(selected))
+                selected.extend(rng.choice(leftover, min(remaining, len(leftover)), replace=False).tolist())
+            out = [out[i] for i in sorted(selected)]
     return out
 
 
@@ -168,7 +199,7 @@ def evaluate_end_to_end(
         y_cls = int(rec["sub_class_label"])
         has_tumor_gt = int(rec["has_tumor"])
         cname = CLASS_NAMES[y_cls] if 0 <= y_cls < len(CLASS_NAMES) else f"class_{y_cls}"
-        gt_box = _scale_gt_box_to_orig(rec.get("gt_box"))
+        gt_box = _scale_gt_box_to_orig(rec.get("gt_box"), gt_mask=gt_mask)
         img_key = f"brisc_e2e_{idx}_{Path(rec['img_path']).name}"
 
         cls_recorded = False
@@ -302,8 +333,14 @@ def evaluate_end_to_end(
         biou_tp = np.asarray(box_ious_tp[pmode], dtype=float)
         lat_rows = lat_by_mode[pmode]
         all_totals = [r["total"] for r in lat_rows]
-        tumor_totals = [r["total"] for r in lat_rows if r["early_exit"] == 0.0]
+        tumor_rows_lat = [r for r in lat_rows if r["early_exit"] == 0.0]
+        tumor_totals = [r["total"] for r in tumor_rows_lat]
+        tumor_cold_totals = [r["total"] for r in tumor_rows_lat if r["cache_hit"] == 0.0]
+        tumor_cached_totals = [r["total"] for r in tumor_rows_lat if r["cache_hit"] == 1.0]
         ee_totals = [r["total"] for r in lat_rows if r["early_exit"] == 1.0]
+        cache_hit_rate = (
+            float(len(tumor_cached_totals) / len(tumor_rows_lat)) if tumor_rows_lat else 0.0
+        )
 
         per_cls_out = {}
         for c in TUMOR_CLASSES:
@@ -340,6 +377,9 @@ def evaluate_end_to_end(
                 "mean_all": round(float(np.mean(all_totals)), 3) if all_totals else 0.0,
                 "fps_all": round(1000.0 / max(float(np.mean(all_totals)), 1e-6), 2) if all_totals else 0.0,
                 "mean_tumor": round(float(np.mean(tumor_totals)), 3) if tumor_totals else 0.0,
+                "mean_tumor_cold": round(float(np.mean(tumor_cold_totals)), 3) if tumor_cold_totals else None,
+                "mean_tumor_cached": round(float(np.mean(tumor_cached_totals)), 3) if tumor_cached_totals else None,
+                "cache_hit_rate_tumor": round(cache_hit_rate, 4),
                 "mean_early_exit": round(float(np.mean(ee_totals)), 3) if ee_totals else 0.0,
                 "stage_means": {
                     k: round(float(np.mean([r[k] for r in lat_rows])), 3)
@@ -370,6 +410,7 @@ def evaluate_false_positives(
     no_gate_limit: int = 50,
     save_fp_visuals_dir: Path | None = None,
     max_fp_visuals: int = 8,
+    seed: int = 42,
 ) -> dict:
     """Kiểm thử False Positive trên tập ảnh No Tumor (không có u).
 
@@ -386,7 +427,9 @@ def evaluate_false_positives(
     min_tau = float(min(thresholds))
     orig_tau = pipeline.config.detection_threshold
     sample_records: list[dict] = []
-    fp_candidates: list[tuple[float, np.ndarray, object, str]] = []
+    keep_visuals = save_fp_visuals_dir is not None and max_fp_visuals > 0
+    # Bounded min-heap retains only the top `max_fp_visuals` FP samples in memory.
+    fp_heap: list[tuple[float, int, np.ndarray, object, str]] = []
 
     try:
         # Chạy 1 lượt ở ngưỡng min(thresholds) để vừa lấy P(Tumor) mọi ảnh, vừa chạy Stage 2 cho các ca nghi ngờ FP
@@ -401,7 +444,7 @@ def evaluate_false_positives(
                 image_key=img_key,
                 prompt_mode=prompt_mode,
                 bypass_cache=True,
-                return_cropped=True,
+                return_cropped=keep_visuals,
             )
             raw_px = int(res.raw_mask_orig.sum())
             post_px = int(res.final_mask_orig.sum())
@@ -418,16 +461,20 @@ def evaluate_false_positives(
                 "post_mask_area_pct": round(100.0 * post_px / max(img_area, 1), 4),
                 "total_ms": round(float(res.timings_ms["total"]), 3),
             })
-            if res.tumor_prob >= min_tau:
-                fp_candidates.append((float(res.tumor_prob), rgb, res, Path(rec["img_path"]).name))
+            if keep_visuals and res.tumor_prob >= min_tau:
+                entry = (float(res.tumor_prob), idx, rgb, res, Path(rec["img_path"]).name)
+                if len(fp_heap) < max_fp_visuals:
+                    heapq.heappush(fp_heap, entry)
+                elif entry[0] > fp_heap[0][0]:
+                    heapq.heapreplace(fp_heap, entry)
 
             if (idx + 1) % 250 == 0 or (idx + 1) == len(records):
                 print(f"  [FP Test: {dataset_label}] Đã kiểm tra {idx + 1}/{len(records)} ảnh No Tumor...", flush=True)
 
         # Lưu ảnh trực quan các ca False Positive có xác suất tumor_prob cao nhất
-        if save_fp_visuals_dir is not None and fp_candidates:
-            fp_candidates.sort(key=lambda x: x[0], reverse=True)
-            for rank, (_prob, rgb_fp, res_fp, fname) in enumerate(fp_candidates[:max_fp_visuals]):
+        if keep_visuals and fp_heap:
+            top_fps = sorted(fp_heap, key=lambda x: x[0], reverse=True)
+            for rank, (_prob, _idx, rgb_fp, res_fp, fname) in enumerate(top_fps):
                 save_pipeline_visual(
                     rgb_fp,
                     res_fp,
@@ -474,7 +521,12 @@ def evaluate_false_positives(
         no_gate_summary = None
         if no_gate_limit > 0:
             pipeline.config.detection_threshold = 0.0
-            sub_ng = records[: min(no_gate_limit, len(records))]
+            if len(records) > no_gate_limit:
+                rng = np.random.RandomState(seed)
+                keep_ng = sorted(rng.choice(len(records), no_gate_limit, replace=False))
+                sub_ng = [records[i] for i in keep_ng]
+            else:
+                sub_ng = list(records)
             ng_raw_px, ng_post_px, ng_area_pct, ng_lats = [], [], [], []
             for idx, rec in enumerate(sub_ng):
                 rgb, _ = _read_rgb_and_mask(rec)
@@ -523,13 +575,16 @@ def _plot_week5_figures(e2e_res: dict | None, fp_results: list[dict], img_dir: P
         seg_modes = e2e_res["segmentation_by_prompt_mode"]
         modes = [m for m in ("hybrid", "box") if m in seg_modes] or list(seg_modes.keys())
 
-        # Fig 1: Tổng quan End-to-End (All 719 vs TP-only; Raw vs Postprocess; Hybrid vs Box)
+        # Fig 1: Tổng quan End-to-End (All vs TP-only; Raw vs Postprocess; Hybrid vs Box)
         fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8))
         x = np.arange(len(modes))
         w = 0.25
-        all_raw = [seg_modes[m]["all_tumor_slices"]["raw"]["dice"]["mean"] * 100 for m in modes]
-        all_post = [seg_modes[m]["all_tumor_slices"]["postprocess"]["dice"]["mean"] * 100 for m in modes]
-        tp_post = [seg_modes[m]["detected_tp_slices"]["postprocess"]["dice"]["mean"] * 100 for m in modes]
+        all_raw = [seg_modes[m]["all_tumor_slices"]["raw"].get("dice", {}).get("mean", 0.0) * 100 for m in modes]
+        all_post = [seg_modes[m]["all_tumor_slices"]["postprocess"].get("dice", {}).get("mean", 0.0) * 100 for m in modes]
+        tp_post = [seg_modes[m]["detected_tp_slices"]["postprocess"].get("dice", {}).get("mean", 0.0) * 100 for m in modes]
+        all_raw = [0.0 if np.isnan(v) else v for v in all_raw]
+        all_post = [0.0 if np.isnan(v) else v for v in all_post]
+        tp_post = [0.0 if np.isnan(v) else v for v in tp_post]
 
         b1 = axes[0].bar(x - w, all_raw, w, label="E2E All Tumor (Raw)", color="#60A5FA")
         b2 = axes[0].bar(x, all_post, w, label="E2E All Tumor (Postprocess)", color="#2563EB")
@@ -537,7 +592,8 @@ def _plot_week5_figures(e2e_res: dict | None, fp_results: list[dict], img_dir: P
         axes[0].set_xticks(x)
         axes[0].set_xticklabels([f"Prompt: {m.upper()}" for m in modes], fontsize=10.5)
         axes[0].set_ylabel("Dice Score (%)")
-        axes[0].set_ylim(max(0.0, min(all_raw + all_post + tp_post) - 10.0), 100.0)
+        vals_bar = all_raw + all_post + tp_post
+        axes[0].set_ylim(max(0.0, (min(vals_bar) if vals_bar else 0.0) - 10.0), 100.0)
         axes[0].set_title(f"End-to-End Dice trên BRISC 2025 Test (n={e2e_res['n_tumor']} có u)")
         axes[0].grid(axis="y", alpha=0.3)
         axes[0].legend(fontsize=8.5)
@@ -646,10 +702,11 @@ def _build_markdown_report(
     cfg: PipelineConfig,
     report_path: Path,
 ) -> str:
+    e2e_n_str = f"`n = {e2e_res['n_total']}`" if e2e_res is not None else "tập kiểm thử"
     lines = [
         "# BÁO CÁO THỰC NGHIỆM TUẦN 5 — Nguyễn Thanh Hải (`Nguyen_Thanh_Hai_tuan5`)\n",
         "**Nội dung thực hiện:**",
-        "1. **Kiểm thử End-to-End** trên toàn bộ tập **Test BRISC 2025 (`n = 900`)** bằng `BrainTumorCascadedPipeline` (`ViT-LoRA` + `AutoPrompt/ViTDetBoxHead` + `MedSAM-LoRA` + `Morphological Postprocess`).",
+        f"1. **Kiểm thử End-to-End** trên tập **Test BRISC 2025 ({e2e_n_str})** bằng `BrainTumorCascadedPipeline` (`ViT-LoRA` + `AutoPrompt/ViTDetBoxHead` + `MedSAM-LoRA` + `Morphological Postprocess`).",
         "2. **False Positive Test** trên nhóm ảnh lành **`no_tumor`** của **BRISC 2025** và **BRAIN TUMOR DATASET: SEGMENTATION & CLASSIFICATION (`DS2: indk214`)**.\n",
         "---\n",
         "## 1. Cấu hình Pipeline & Tiền xử lý Kiểm thử",
@@ -741,6 +798,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--vit-ckpt", required=True, help="Checkpoint ViT-LoRA (Tuần 3: loss_best.pth hoặc best_lora.pt)")
     ap.add_argument("--medsam-ckpt", default="checkpoints/medsam_vit_b.pth", help="Đường dẫn medsam_vit_b.pth gốc")
     ap.add_argument("--medsam-lora-ckpt", required=True, help="Checkpoint MedSAM-LoRA (Tuần 4: best_medsam_lora.pt)")
+    ap.add_argument("--vit-lora-r", type=int, default=8)
+    ap.add_argument("--vit-lora-alpha", type=float, default=16.0)
+    ap.add_argument("--medsam-lora-r", type=int, default=8)
+    ap.add_argument("--medsam-lora-alpha", type=float, default=16.0)
     ap.add_argument("--ds3-ann", default="dataset/ds3_annotations.json", help="Annotation JSON của BRISC 2025")
     ap.add_argument("--ds2-ann", default="dataset/ds2_annotations.json", help="Annotation JSON của Indk214 (DS2)")
     ap.add_argument("--root", default=".", help="Thư mục gốc dự án chứa dataset/")
@@ -759,10 +820,12 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--fp-ds2-all", action="store_true", help="Ngoài DS2 Test (282 ảnh), chạy thêm toàn bộ 2.000 ảnh no_tumor DS2")
     ap.add_argument("--fp-limit", type=int, default=0, help="Giới hạn số ảnh mỗi tập FP (0 = chạy hết)")
     ap.add_argument("--no-gate-limit", type=int, default=50, help="Số ảnh đối chứng khi tắt Early Exit (τ=0.0)")
+    ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--out", required=True, help="Thư mục lưu báo cáo & biểu đồ (VD: reports/tuan5/hai)")
     ap.add_argument("--fig-dir", default=None, help="Thư mục lưu biểu đồ riêng (mặc định <out>/figures)")
     args = ap.parse_args(argv)
+    validate_device(args.device)
 
     root = Path(args.root)
     out_dir = Path(args.out)
@@ -788,13 +851,19 @@ def main(argv: list[str] | None = None) -> None:
         vit_ckpt=args.vit_ckpt,
         medsam_base_ckpt=args.medsam_ckpt,
         medsam_lora_ckpt=args.medsam_lora_ckpt,
+        vit_lora_r=args.vit_lora_r,
+        vit_lora_alpha=args.vit_lora_alpha,
+        medsam_lora_r=args.medsam_lora_r,
+        medsam_lora_alpha=args.medsam_lora_alpha,
         config=cfg,
         device=args.device,
     )
 
     e2e_res = None
     if not args.skip_e2e:
-        ds3_test = load_records(Path(args.ds3_ann), root=root, split="test", only_no_tumor=False, limit=args.e2e_limit)
+        ds3_test = load_records(
+            Path(args.ds3_ann), root=root, split="test", only_no_tumor=False, limit=args.e2e_limit, seed=args.seed
+        )
         print(f"\n=== 1. KIỂM THỬ END-TO-END TRÊN BRISC 2025 TEST (n={len(ds3_test)}) ===", flush=True)
         e2e_res = evaluate_end_to_end(
             pipeline,
@@ -840,7 +909,7 @@ def main(argv: list[str] | None = None) -> None:
             if not ann_p.is_file():
                 print(f"[Cảnh báo] Không tìm thấy {ann_p}, bỏ qua {ds_lbl}.")
                 continue
-            nt_recs = load_records(ann_p, root=root, split=sp, only_no_tumor=True, limit=args.fp_limit)
+            nt_recs = load_records(ann_p, root=root, split=sp, only_no_tumor=True, limit=args.fp_limit, seed=args.seed)
             if not nt_recs:
                 print(f"[Cảnh báo] Không có mẫu no_tumor trong {ds_lbl}.")
                 continue
@@ -853,6 +922,7 @@ def main(argv: list[str] | None = None) -> None:
                 prompt_mode=args.prompt_modes[0],
                 no_gate_limit=args.no_gate_limit,
                 save_fp_visuals_dir=fig_dir / "fp_cases",
+                seed=args.seed,
             )
             all_fp_sweep.extend(fp_out["threshold_sweep"])
             all_fp_samples.extend(fp_out.pop("per_sample_rows"))

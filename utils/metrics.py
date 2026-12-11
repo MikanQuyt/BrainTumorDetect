@@ -14,6 +14,7 @@ Quy ước (ghi rõ để so sánh công bằng giữa các tuần):
 """
 from __future__ import annotations
 
+import math
 from typing import Sequence
 
 import numpy as np
@@ -70,11 +71,20 @@ def classification_metrics(y_true, y_prob, class_names: Sequence[str] | None = N
 
     pred = probs.argmax(axis=1)
     average = "binary" if n_classes == 2 else "macro"
-    p, r, f, _ = precision_recall_fscore_support(
-        y_true, pred, labels=labels, average=average, zero_division=0,
-        **({"pos_label": 1} if average == "binary" else {}))
     pc, rc, fc, sc = precision_recall_fscore_support(y_true, pred, labels=labels, zero_division=0)
     auc, missing = _auc(y_true, probs, labels)
+    if average == "binary":
+        p, r, f, _ = precision_recall_fscore_support(
+            y_true, pred, labels=labels, average="binary", pos_label=1, zero_division=0
+        )
+    else:
+        present_idx = [i for i in range(n_classes) if sc[i] > 0]
+        if present_idx:
+            p = float(np.mean(pc[present_idx]))
+            r = float(np.mean(rc[present_idx]))
+            f = float(np.mean(fc[present_idx]))
+        else:
+            p, r, f = 0.0, 0.0, 0.0
     return {
         "n": int(len(y_true)),
         "accuracy": float((pred == y_true).mean()),
@@ -84,6 +94,7 @@ def classification_metrics(y_true, y_prob, class_names: Sequence[str] | None = N
         "auc": auc,
         "average": average,
         "auc_classes_missing": missing,
+        "macro_classes_missing": missing,
         "per_class": {names[i]: {"precision": float(pc[i]), "recall": float(rc[i]),
                                  "f1": float(fc[i]), "support": int(sc[i])} for i in range(n_classes)},
         "confusion_matrix": confusion_matrix(y_true, pred, labels=labels).tolist(),
@@ -107,12 +118,15 @@ def detection_metrics(y_true, y_prob, no_tumor_class: int = 0, threshold: float 
     fn = int(((pred == 0) & (t == 1)).sum())
     div = lambda a, b: float(a / b) if b else float("nan")  # noqa: E731
     precision, recall = div(tp, tp + fp), div(tp, tp + fn)
+    fin = np.isfinite(p_tumor)
+    t_fin = t[fin]
+    p_fin = p_tumor[fin]
     return {
         "threshold": threshold, "tp": tp, "tn": tn, "fp": fp, "fn": fn,
         "accuracy": div(tp + tn, len(t)),
         "recall": recall, "specificity": div(tn, tn + fp), "precision": precision,
         "f1": div(2 * tp, 2 * tp + fp + fn),
-        "auc": float(roc_auc_score(t, p_tumor)) if 0 < t.sum() < len(t) else float("nan"),
+        "auc": float(roc_auc_score(t_fin, p_fin)) if 0 < t_fin.sum() < len(t_fin) else float("nan"),
     }
 
 
@@ -126,13 +140,20 @@ def optimize_detection_threshold(
     """Quét ngưỡng quyết định τ (Threshold Moving) để đạt Recall >= target_recall với F1 cao nhất."""
     if thresholds is None:
         thresholds = [round(t, 2) for t in np.arange(0.20, 0.81, 0.05)]
+    thresholds = list(thresholds)
+    if not thresholds:
+        raise ValueError("thresholds không được rỗng")
+
+    def _safe(v: float) -> float:
+        return -1.0 if (v is None or math.isnan(float(v))) else float(v)
+
     candidates = [detection_metrics(y_true, y_prob, no_tumor_class=no_tumor_class, threshold=float(t))
                   for t in thresholds]
     feasible = [c for c in candidates if not np.isnan(c["recall"]) and c["recall"] >= target_recall]
     if feasible:
-        best = max(feasible, key=lambda c: (c["f1"], c["specificity"], -c["threshold"]))
+        best = max(feasible, key=lambda c: (_safe(c["f1"]), _safe(c["specificity"]), -float(c["threshold"])))
     else:
-        best = max(candidates, key=lambda c: (c["recall"] if not np.isnan(c["recall"]) else -1.0, c["f1"]))
+        best = max(candidates, key=lambda c: (_safe(c["recall"]), _safe(c["f1"]), _safe(c["specificity"])))
     return {"best": best, "target_recall": target_recall, "curve": candidates}
 
 
@@ -147,14 +168,23 @@ class ClassificationMeter:
         self._y.append(np.asarray(y_true).reshape(-1))
         self._p.append(_as_probs(y_prob))
 
-    def compute(self, with_detection: bool = False) -> dict:
+    def compute(
+        self,
+        with_detection: bool = False,
+        no_tumor_class: int = 0,
+        threshold: float = 0.5,
+    ) -> dict:
+        if not self._y:
+            raise ValueError("Chưa có mẫu nào để tính chỉ số phân loại")
         y, p = np.concatenate(self._y), np.concatenate(self._p)
         out = classification_metrics(y, p, self.class_names)
         if with_detection:
-            out["detection"] = detection_metrics(y, p)
+            out["detection"] = detection_metrics(y, p, no_tumor_class=no_tumor_class, threshold=threshold)
         return out
 
     def arrays(self):
+        if not self._y:
+            raise ValueError("Chưa có mẫu nào trong ClassificationMeter")
         return np.concatenate(self._y), np.concatenate(self._p)
 
 
@@ -166,14 +196,21 @@ def _bin(mask):
     return m.astype(bool)
 
 
-def dice_score(pred, gt) -> float:
+def _bin_pair(pred, gt):
     p, g = _bin(pred), _bin(gt)
+    if p.shape != g.shape:
+        raise ValueError(f"Kích thước mask dự đoán {p.shape} không khớp ground-truth {g.shape}")
+    return p, g
+
+
+def dice_score(pred, gt) -> float:
+    p, g = _bin_pair(pred, gt)
     s = p.sum() + g.sum()
     return 1.0 if s == 0 else float(2.0 * (p & g).sum() / s)
 
 
 def iou_score(pred, gt) -> float:
-    p, g = _bin(pred), _bin(gt)
+    p, g = _bin_pair(pred, gt)
     union = (p | g).sum()
     return 1.0 if union == 0 else float((p & g).sum() / union)
 
@@ -184,7 +221,7 @@ def _surface(mask):
 
 def hd95(pred, gt, spacing: float | Sequence[float] = 1.0) -> float:
     """Hausdorff Distance phân vị 95 giữa hai biên mask (đối xứng: lấy max của hai chiều)."""
-    p, g = _bin(pred), _bin(gt)
+    p, g = _bin_pair(pred, gt)
     if not p.any() and not g.any():
         return 0.0
     if not p.any() or not g.any():
@@ -219,8 +256,9 @@ class SegmentationMeter:
     def ious(self) -> list[float]:
         return [float(r["iou"]) for r in self.rows if "iou" in r]
 
-    def update(self, pred, gt, **extra):
-        r = segmentation_metrics(pred, gt, self.spacing)
+    def update(self, pred, gt, spacing=None, **extra):
+        sp = self.spacing if spacing is None else spacing
+        r = segmentation_metrics(pred, gt, sp)
         r["pred_empty"] = bool(not _bin(pred).any())
         r["gt_empty"] = bool(not _bin(gt).any())
         r.update(extra)
@@ -228,13 +266,17 @@ class SegmentationMeter:
         return r
 
     def update_batch(self, preds, gts):
-        for p, g in zip(preds, gts):
+        for p, g in zip(preds, gts, strict=True):
             self.update(p, g)
 
     def summary(self) -> dict:
         if not self.rows:
             raise ValueError("Chưa có mẫu nào")
-        out = {"n": len(self.rows), "n_pred_empty": int(sum(r["pred_empty"] for r in self.rows))}
+        out = {
+            "n": len(self.rows),
+            "n_pred_empty": int(sum(r["pred_empty"] for r in self.rows)),
+            "n_gt_empty": int(sum(r["gt_empty"] for r in self.rows)),
+        }
         for k in ("dice", "iou", "hd95"):
             v = np.array([r[k] for r in self.rows], dtype=float)
             ok = v[~np.isnan(v)]
@@ -272,13 +314,18 @@ def pointing_game_hit(
     """Kiểm tra tâm điểm cực đại (x, y) có rơi trúng vào trong khối u (gt_mask > 0 hoặc trong gt_box) hay không."""
     pt = np.asarray(point_xy, dtype=np.float64).reshape(2)
     x, y = float(pt[0]), float(pt[1])
+    if not (math.isfinite(x) and math.isfinite(y)):
+        return False
     if gt_mask is not None:
         m = _bin(gt_mask)
-        if m.any():
-            h, w = m.shape[:2]
-            xi = int(np.clip( round(x), 0, w - 1))
-            yi = int(np.clip(round(y), 0, h - 1))
-            return bool(m[yi, xi])
+        if not m.any():
+            return False
+        h, w = m.shape[:2]
+        xi = int(math.floor(x))
+        yi = int(math.floor(y))
+        if not (0 <= xi < w and 0 <= yi < h):
+            return False
+        return bool(m[yi, xi])
     if gt_box is not None:
         g = np.asarray(gt_box, dtype=np.float64).reshape(4)
         gx1, gy1, gx2, gy2 = min(g[0], g[2]), min(g[1], g[3]), max(g[0], g[2]), max(g[1], g[3])

@@ -53,16 +53,35 @@ def compute_pixel_sha256_and_dhash(img_bgr: np.ndarray) -> Tuple[str, str]:
     return raw_sha, dhash_hex
 
 
+def _read_img_unicode(path: Path) -> Optional[np.ndarray]:
+    if not path.exists():
+        return None
+    buf = np.fromfile(str(path), dtype=np.uint8)
+    if buf.size == 0:
+        return None
+    return cv2.imdecode(buf, cv2.IMREAD_COLOR)
+
+
+def _parse_bool(val: Any) -> bool:
+    if isinstance(val, bool):
+        return val
+    return str(val).strip().lower() in ("true", "1", "yes", "y")
+
+
+def _iou_mean_pct(row: Dict[str, Any]) -> Any:
+    return row.get("Mask IoU Mean (%)", row.get("IoU Mean (%)"))
+
+
 def audit_dataset_splits(repo_root: Path) -> Dict[str, Any]:
     """Kiểm định tính toàn vẹn chia tập & không rò rỉ bệnh nhân trên cả 4 tệp annotation."""
     specs = [
         ("ds1_navoneel", "dataset/ds1_annotations.json", None),
         ("ds2_indk214", "dataset/ds2_annotations.json", None),
-        ("ds3_brisc2025", "dataset/ds3_annotations.json", "patient_id"),
-        ("ds4_brats2020", "dataset/brats2020_annotations.json", "volume"),
+        ("ds3_brisc2025", "dataset/ds3_annotations.json", ("patient_id",)),
+        ("ds4_brats2020", "dataset/brats2020_annotations.json", ("volume", "case_id")),
     ]
     out: Dict[str, Any] = {}
-    for key, rel, group_field in specs:
+    for key, rel, group_fields in specs:
         p = repo_root / rel
         if not p.exists():
             out[key] = {"status": "MISSING", "path": rel}
@@ -71,38 +90,44 @@ def audit_dataset_splits(repo_root: Path) -> Dict[str, Any]:
         split_paths: Dict[str, set] = defaultdict(set)
         split_groups: Dict[str, set] = defaultdict(set)
         split_counts: Dict[str, int] = defaultdict(int)
+        used_group_field: Optional[str] = None
         for r in rows:
-            sp = str(r.get("split", "unknown"))
+            sp = str(r.get("split", "unknown")).strip().lower()
             split_counts[sp] += 1
             split_paths[sp].add(str(r.get("img_path", "")))
-            if group_field and r.get(group_field) is not None:
-                split_groups[sp].add(str(r[group_field]))
+            if group_fields:
+                for gf in group_fields:
+                    if r.get(gf) is not None:
+                        used_group_field = used_group_field or gf
+                        split_groups[sp].add(str(r[gf]))
+                        break
 
-        path_overlap = (
-            len(split_paths["train"] & split_paths["val"])
-            + len(split_paths["train"] & split_paths["test"])
-            + len(split_paths["val"] & split_paths["test"])
-        )
+        split_keys = sorted(split_paths.keys())
+        path_overlap = 0
         group_overlap = 0
-        if group_field:
-            group_overlap = (
-                len(split_groups["train"] & split_groups["val"])
-                + len(split_groups["train"] & split_groups["test"])
-                + len(split_groups["val"] & split_groups["test"])
-            )
+        for i in range(len(split_keys)):
+            for j in range(i + 1, len(split_keys)):
+                k1, k2 = split_keys[i], split_keys[j]
+                path_overlap += len(split_paths[k1] & split_paths[k2])
+                if group_fields:
+                    group_overlap += len(split_groups[k1] & split_groups[k2])
 
         out[key] = {
             "status": "PASS" if (path_overlap == 0 and group_overlap == 0) else "FAIL",
             "total_records": len(rows),
             "split_counts": dict(sorted(split_counts.items())),
             "cross_split_path_overlap": int(path_overlap),
-            "group_field": group_field,
+            "group_field": used_group_field or (group_fields[0] if group_fields else None),
             "cross_split_group_overlap": int(group_overlap),
         }
     return out
 
 
-def audit_cross_dataset_overlap(repo_root: Path, scan_images: bool = True) -> Dict[str, Any]:
+def audit_cross_dataset_overlap(
+    repo_root: Path,
+    scan_images: bool = True,
+    dhash_max_hamming: int = 0,
+) -> Dict[str, Any]:
     """Kiểm tra rò rỉ ảnh trùng giữa (DS2 + DS3) và DS1 phục vụ Kịch bản chéo A."""
     ds1_p = repo_root / "dataset/ds1_annotations.json"
     ds2_p = repo_root / "dataset/ds2_annotations.json"
@@ -113,8 +138,15 @@ def audit_cross_dataset_overlap(repo_root: Path, scan_images: bool = True) -> Di
     ds1_rows = _read_json(ds1_p)
     ds2_rows = _read_json(ds2_p)
     ds3_rows = _read_json(ds3_p)
+    if not (ds1_rows and ds2_rows and ds3_rows):
+        return {
+            "status": "INCOMPLETE",
+            "reason": "Một trong các tệp annotation DS1/DS2/DS3 rỗng.",
+            "ds1_count": len(ds1_rows),
+            "ds2_count": len(ds2_rows),
+            "ds3_count": len(ds3_rows),
+        }
 
-    # Kiểm tra xem ảnh đã tiền xử lý có sẵn trên đĩa hay không
     sample_exists = (repo_root / ds1_rows[0]["img_path"]).exists()
     if not scan_images or not sample_exists:
         return {
@@ -126,42 +158,68 @@ def audit_cross_dataset_overlap(repo_root: Path, scan_images: bool = True) -> Di
 
     ds1_sha: Dict[str, List[str]] = defaultdict(list)
     ds1_dhash: Dict[str, List[str]] = defaultdict(list)
+    ds1_dhash_ints: List[Tuple[int, str]] = []
+    ds1_loaded = 0
     for r in ds1_rows:
-        img = cv2.imread(str(repo_root / r["img_path"]), cv2.IMREAD_COLOR)
+        img = _read_img_unicode(repo_root / r["img_path"])
         if img is None:
             continue
+        ds1_loaded += 1
         sha, dh = compute_pixel_sha256_and_dhash(img)
         ds1_sha[sha].append(r["img_path"])
         ds1_dhash[dh].append(r["img_path"])
+        if dhash_max_hamming > 0:
+            ds1_dhash_ints.append((int(dh, 16), r["img_path"]))
+
+    ds1_arr = np.array([x[0] for x in ds1_dhash_ints], dtype=np.uint64) if ds1_dhash_ints else None
 
     exact_matches: List[Dict[str, Any]] = []
     near_matches: List[Dict[str, Any]] = []
     excluded_train_paths: List[str] = []
+    loaded_counts = {"ds2_indk214": 0, "ds3_brisc2025": 0}
 
     for src_name, pool in (("ds2_indk214", ds2_rows), ("ds3_brisc2025", ds3_rows)):
         for r in pool:
-            img_p = repo_root / r["img_path"]
-            if not img_p.exists():
-                continue
-            img = cv2.imread(str(img_p), cv2.IMREAD_COLOR)
+            img = _read_img_unicode(repo_root / r["img_path"])
             if img is None:
                 continue
+            loaded_counts[src_name] += 1
             sha, dh = compute_pixel_sha256_and_dhash(img)
             if sha in ds1_sha:
                 exact_matches.append({"source": src_name, "train_img": r["img_path"], "ds1_matches": ds1_sha[sha]})
                 excluded_train_paths.append(r["img_path"])
             elif dh in ds1_dhash:
-                near_matches.append({"source": src_name, "train_img": r["img_path"], "ds1_matches": ds1_dhash[dh]})
+                near_matches.append({"source": src_name, "train_img": r["img_path"], "ds1_matches": ds1_dhash[dh], "hamming": 0})
                 excluded_train_paths.append(r["img_path"])
+            elif dhash_max_hamming > 0 and ds1_arr is not None:
+                dh_int = np.uint64(int(dh, 16))
+                xor_vals = np.bitwise_xor(ds1_arr, dh_int)
+                dists = [int(v).bit_count() for v in xor_vals.tolist()]
+                hits = [ds1_dhash_ints[idx][1] for idx, d in enumerate(dists) if d <= dhash_max_hamming]
+                if hits:
+                    near_matches.append({"source": src_name, "train_img": r["img_path"], "ds1_matches": hits, "hamming": min(d for d in dists if d <= dhash_max_hamming)})
+                    excluded_train_paths.append(r["img_path"])
 
     excluded_unique = sorted(set(excluded_train_paths))
+    incomplete = (ds1_loaded < len(ds1_rows)) or (loaded_counts["ds2_indk214"] < len(ds2_rows)) or (loaded_counts["ds3_brisc2025"] < len(ds3_rows))
+    if incomplete:
+        status = "INCOMPLETE"
+    elif len(exact_matches) == 0 and len(near_matches) == 0:
+        status = "PASS"
+    else:
+        status = "WARN_OVERLAP_DETECTED"
+
     return {
-        "status": "PASS" if len(exact_matches) == 0 else "WARN_OVERLAP_DETECTED",
-        "ds1_scanned": len(ds1_rows),
-        "ds2_scanned": len(ds2_rows),
-        "ds3_scanned": len(ds3_rows),
+        "status": status,
+        "ds1_scanned": ds1_loaded,
+        "ds1_expected": len(ds1_rows),
+        "ds2_scanned": loaded_counts["ds2_indk214"],
+        "ds2_expected": len(ds2_rows),
+        "ds3_scanned": loaded_counts["ds3_brisc2025"],
+        "ds3_expected": len(ds3_rows),
         "exact_pixel_overlap_count": len(exact_matches),
         "perceptual_dhash_overlap_count": len(near_matches),
+        "dhash_max_hamming": int(dhash_max_hamming),
         "recommended_exclude_from_scenario_a_train": excluded_unique,
         "exact_matches_preview": exact_matches[:15],
         "near_matches_preview": near_matches[:15],
@@ -262,10 +320,10 @@ def audit_recalculations(repo_root: Path) -> Tuple[List[Dict[str, Any]], List[Di
         box_tum = [r for r in rows if r["prompt_mode"] == "box" and int(r["has_tumor_gt"]) == 1]
         hyb_all = [r for r in rows if r["prompt_mode"] == "hybrid"]
         yt = np.array([int(r["has_tumor_gt"]) for r in hyb_all])
-        yp = np.array([0 if r["early_exit"] == "True" else 1 for r in hyb_all])
+        yp = np.array([0 if _parse_bool(r["early_exit"]) else 1 for r in hyb_all])
         tp = int(np.sum((yt == 1) & (yp == 1)))
         fn = int(np.sum((yt == 1) & (yp == 0)))
-        checks.append(_check_close("DS3_W5_Tumor_Recall", tp / (tp + fn), s["detection_active"]["recall"], tol=1e-4, note=f"TP={tp}/{tp+fn}"))
+        checks.append(_check_close("DS3_W5_Tumor_Recall", tp / max(tp + fn, 1), s["detection_active"]["recall"], tol=1e-4, note=f"TP={tp}/{tp+fn}"))
         box_all_dice = float(np.mean([float(r["post_dice"]) for r in box_tum]))
         checks.append(_check_close("DS3_W5_E2E_Box_Post_Dice", box_all_dice, s["segmentation_by_prompt_mode"]["box"]["all_tumor_slices"]["postprocess"]["dice"]["mean"], tol=1e-3, note=f"n={len(box_tum)}"))
 
@@ -304,8 +362,8 @@ def audit_recalculations(repo_root: Path) -> Tuple[List[Dict[str, Any]], List[Di
         fn = int(np.sum((yt == 1) & (yp == 0)))
         tn = int(np.sum((yt == 0) & (yp == 0)))
         fp = int(np.sum((yt == 0) & (yp == 1)))
-        checks.append(_check_close("DS4_W5_Tumor_Recall", tp / (tp + fn), s["stage1_detection"]["recall"], tol=1e-4, note=f"TP={tp}/{tp+fn}"))
-        checks.append(_check_close("DS4_W5_Specificity", tn / (tn + fp), s["stage1_detection"]["specificity"], tol=1e-4, note=f"TN={tn}/{tn+fp}"))
+        checks.append(_check_close("DS4_W5_Tumor_Recall", tp / max(tp + fn, 1), s["stage1_detection"]["recall"], tol=1e-4, note=f"TP={tp}/{tp+fn}"))
+        checks.append(_check_close("DS4_W5_Specificity", tn / max(tn + fp, 1), s["stage1_detection"]["specificity"], tol=1e-4, note=f"TN={tn}/{tn+fp}"))
         tp_case_dice = float(np.mean([float(r["tp_post_dice"]) for r in c_rows]))
         all_case_dice = float(np.mean([float(r["all_post_dice"]) for r in c_rows]))
         checks.append(_check_close("DS4_W5_E2E_Case_TP_Dice", tp_case_dice, s["case_level_detected_tp"]["post_dice"]["mean"], tol=1e-4, note="n=55 cases"))
@@ -409,7 +467,7 @@ def build_master_tables(repo_root: Path) -> Tuple[List[Dict[str, Any]], List[Dic
             "specificity": None,
             "macro_f1": None,
             "mask_dice": hai_w4_lora["Dice Mean (%)"],
-            "mask_iou": hai_w4_lora["IoU Mean (%)"],
+            "mask_iou": _iou_mean_pct(hai_w4_lora),
             "hd95_px": hai_w4_lora["HD95 Mean (px)"],
             "prompt_protocol": "Oracle GT Box (Box-only)",
         },
@@ -463,8 +521,8 @@ def build_master_tables(repo_root: Path) -> Tuple[List[Dict[str, Any]], List[Dic
         {"dataset": "DS2: indk214", "method": "3b. ViTSAM + LoRA (End-to-End Tự động, Tuần 5)", "eval_n": "329 test", "mask_dice_pct": round(w5_huy_ds2["segmentation"]["dice_final"]["mean"] * 100, 2), "mask_iou_pct": round(w5_huy_ds2["segmentation"]["iou_final"]["mean"] * 100, 2), "hd95_px": round(huy_w4_lora_auto["hd95_pixels"]["mean"], 2) if huy_w4_lora_auto else 21.58, "auto_prompt": "Yes (100% Auto)"},
         # DS3
         {"dataset": "DS3: BRISC 2025", "method": "1. SAM gốc (Everything Mode — không Prompt)", "eval_n": "50 ảnh (18 có GT)", "mask_dice_pct": 43.61, "mask_iou_pct": None, "hd95_px": None, "auto_prompt": "No Prompt (89.77% bắt nhầm sọ/mô lành)"},
-        {"dataset": "DS3: BRISC 2025", "method": "2. MedSAM (Zero-shot Oracle Box)", "eval_n": "719 test", "mask_dice_pct": hai_w4_zs["Dice Mean (%)"], "mask_iou_pct": hai_w4_zs["IoU Mean (%)"], "hd95_px": hai_w4_zs["HD95 Mean (px)"], "auto_prompt": f"No (Oracle; 50-slice W2={w2_brisc['mean_dice']*100:.2f}%)"},
-        {"dataset": "DS3: BRISC 2025", "method": "3a. ViTSAM + LoRA (Oracle Box, Tuần 4)", "eval_n": "719 test", "mask_dice_pct": hai_w4_lora["Dice Mean (%)"], "mask_iou_pct": hai_w4_lora["IoU Mean (%)"], "hd95_px": hai_w4_lora["HD95 Mean (px)"], "auto_prompt": "No (Oracle Upper-bound)"},
+        {"dataset": "DS3: BRISC 2025", "method": "2. MedSAM (Zero-shot Oracle Box)", "eval_n": "719 test", "mask_dice_pct": hai_w4_zs["Dice Mean (%)"], "mask_iou_pct": _iou_mean_pct(hai_w4_zs), "hd95_px": hai_w4_zs["HD95 Mean (px)"], "auto_prompt": f"No (Oracle; 50-slice W2={w2_brisc['mean_dice']*100:.2f}%)"},
+        {"dataset": "DS3: BRISC 2025", "method": "3a. ViTSAM + LoRA (Oracle Box, Tuần 4)", "eval_n": "719 test", "mask_dice_pct": hai_w4_lora["Dice Mean (%)"], "mask_iou_pct": _iou_mean_pct(hai_w4_lora), "hd95_px": hai_w4_lora["HD95 Mean (px)"], "auto_prompt": "No (Oracle Upper-bound)"},
         {"dataset": "DS3: BRISC 2025", "method": "3b. ViTSAM + LoRA (End-to-End Tự động, Tuần 5)", "eval_n": "719 test", "mask_dice_pct": round(hai_w5_box["all_tumor_slices"]["postprocess"]["dice"]["mean"] * 100, 2), "mask_iou_pct": round(hai_w5_box["all_tumor_slices"]["postprocess"]["iou"]["mean"] * 100, 2), "hd95_px": round(hai_w5_box["all_tumor_slices"]["postprocess"]["hd95"]["mean"], 2), "auto_prompt": "Yes (100% Auto, Box)"},
         # DS4
         {"dataset": "DS4: BraTS2020", "method": "1. SAM gốc (Zero-shot Oracle Box, Case-level)", "eval_n": "55 ca val (3.313 lát)", "mask_dice_pct": round(_w2_val("ds4", "SAM", "DICE") * 100, 2), "mask_iou_pct": round(_w2_val("ds4", "SAM", "IOU") * 100, 2), "hd95_px": None, "auto_prompt": "No (Oracle)"},
@@ -479,6 +537,7 @@ def plot_master_progression(
     three_methods: Sequence[Dict[str, Any]],
     master_rows: Sequence[Dict[str, Any]],
     out_png: Path,
+    repo_root: Optional[Path] = None,
 ) -> None:
     """Xuất biểu đồ 2x2 tổng quan tiến trình kiểm toán toàn bộ hệ thống Tuần 2 -> Tuần 5."""
     out_png.parent.mkdir(parents=True, exist_ok=True)
@@ -570,11 +629,37 @@ def plot_master_progression(
     ax2.legend(loc="upper left", fontsize=8.4, frameon=True)
     ax2.set_title("(c) Sai số Đường viền HD95 theo Từng Mốc Tinh chỉnh", fontweight="bold")
 
-    # Panel (d): Hồ sơ Hiệu năng FP16 vs FP32 (VRAM & Thời gian quét 1 ca 3D 155 lát — BraTS2020)
+    # Panel (d): Hồ sơ Hiệu năng FP16 vs FP32 (đọc trực tiếp từ hardware_profiling_fp16.json nếu có)
     ax3 = axes[1, 1]
     modes = ["FP32\nBaseline", "AMP FP16\n(Tumor)", "Pure FP16\n(.half+Merge)", "FP16 Mix\n(+Early Exit)", "FP16\nEarly Exit"]
     vrams = [3101, 1919, 1595, 1919, 698]
     times_3d = [61.87, 49.87, 53.15, 32.94, 6.90]
+    if repo_root is not None:
+        hw_p = repo_root / "reports/tuan5/bao/hardware_profiling_fp16.json"
+        if hw_p.exists():
+            try:
+                hw = _read_json(hw_p)
+                bmarks = hw.get("benchmarks") or hw.get("modes") or []
+                if isinstance(bmarks, list) and len(bmarks) >= 5:
+                    def _pick_hw(substr: str, fb_v: float, fb_t: float) -> Tuple[float, float]:
+                        for row in bmarks:
+                            lbl = str(row.get("mode", "")).lower()
+                            if substr in lbl:
+                                v = float(row.get("peak_allocated_vram_mb") or fb_v)
+                                t = float(row.get("est_volume_155_slices_s") or fb_t)
+                                return v, t
+                        return fb_v, fb_t
+                    specs_hw = [
+                        ("fp32", 3101, 61.87),
+                        ("amp fp16", 1919, 49.87),
+                        ("pure fp16", 1595, 53.15),
+                        ("clinical mix", 1919, 32.94),
+                        ("early exit only", 698, 6.90),
+                    ]
+                    vrams = [int(round(_pick_hw(s, fv, ft)[0])) for s, fv, ft in specs_hw]
+                    times_3d = [round(_pick_hw(s, fv, ft)[1], 2) for s, fv, ft in specs_hw]
+            except Exception:
+                pass
     x3 = np.arange(len(modes))
     bars_v = ax3.bar(x3 - 0.18, vrams, width=0.36, color="#8250df", alpha=0.88, label="Peak VRAM (MB)")
     ax3.set_ylabel("Peak Allocated VRAM (MB)", color="#6639ba", fontweight="bold")
@@ -654,7 +739,7 @@ def run_consistency_audit(
         json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
-    plot_master_progression(three_methods, master_rows, fig_path)
+    plot_master_progression(three_methods, master_rows, fig_path, repo_root=repo_root)
     return summary
 
 

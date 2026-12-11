@@ -64,9 +64,8 @@ def compute_class_weights(
 class WeightedLabelSmoothingCrossEntropy(nn.Module):
     """Weighted Cross-Entropy Loss kết hợp Label Smoothing (mặc định ε = 0.05).
 
-    Công thức:
-        q_c = (1 - ε) * 1[c == y] + ε / C
-        L(x, y) = - sum_{c=1..C} w_c * q_c * log softmax(x)_c
+    Ủy quyền trực tiếp cho `F.cross_entropy(..., weight=w, label_smoothing=ε)` (chuẩn hóa theo tổng trọng số
+    của các mẫu trong batch khi `reduction="mean"`).
     """
 
     def __init__(
@@ -102,10 +101,8 @@ class WeightedLabelSmoothingCrossEntropy(nn.Module):
 class FocalLossWithLabelSmoothing(nn.Module):
     """Focal Loss kết hợp Trọng số Lớp (Class Weights) và Label Smoothing (ε = 0.05).
 
-    Công thức:
-        q_c = (1 - ε) * 1[c == y] + ε / C
-        p_c = softmax(logits)_c
-        L(x, y) = - sum_{c=1..C} w_c * q_c * (1 - p_c)^γ * log(p_c)
+    Hệ số điều biến `(1 - p_t)^γ` và trọng số lớp `w_y` được áp dụng theo lớp đích thật `y` để bảo toàn
+    hiệu chuẩn xác suất (tránh khuếch đại phần nhãn trơn của lớp sai lên mức cực đại).
     """
 
     def __init__(
@@ -133,23 +130,28 @@ class FocalLossWithLabelSmoothing(nn.Module):
 
     def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
         num_classes = logits.shape[-1]
+        tgt = targets.long()
         log_probs = F.log_softmax(logits.float(), dim=-1)
         probs = log_probs.exp()
 
-        targets_one_hot = F.one_hot(targets.long(), num_classes=num_classes).to(dtype=log_probs.dtype)
+        targets_one_hot = F.one_hot(tgt, num_classes=num_classes).to(dtype=log_probs.dtype)
         if self.label_smoothing > 0.0:
             smooth_targets = (1.0 - self.label_smoothing) * targets_one_hot + (self.label_smoothing / num_classes)
         else:
             smooth_targets = targets_one_hot
 
-        focal_weight = (1.0 - probs).clamp(min=0.0) ** self.gamma
-        loss_per_class = -smooth_targets * focal_weight * log_probs
+        ce = -(smooth_targets * log_probs).sum(dim=-1)
+        if self.gamma > 0.0:
+            p_t = probs.gather(-1, tgt.unsqueeze(-1)).squeeze(-1)
+            mod = (1.0 - p_t).clamp(min=1e-7 if self.gamma < 1.0 else 0.0) ** self.gamma
+            loss = mod * ce
+        else:
+            loss = ce
 
         if self.class_weights is not None:
-            w = self.class_weights.to(device=logits.device, dtype=log_probs.dtype).view(1, -1)
-            loss_per_class = loss_per_class * w
+            w = self.class_weights.to(device=logits.device, dtype=log_probs.dtype)
+            loss = loss * w[tgt]
 
-        loss = loss_per_class.sum(dim=-1)
         if self.reduction == "mean":
             return loss.mean()
         if self.reduction == "sum":
@@ -190,10 +192,9 @@ def _canonical_boxes(boxes: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, t
     return xa, ya, xb, yb
 
 
-def box_iou_tensor(boxes1: torch.Tensor, boxes2: torch.Tensor, eps: float = 1e-7) -> torch.Tensor:
-    """Tính IoU theo từng cặp (elementwise) giữa boxes1 (..., 4) và boxes2 (..., 4) dạng [xmin, ymin, xmax, ymax]."""
-    x1_a, y1_a, x2_a, y2_a = _canonical_boxes(boxes1)
-    x1_b, y1_b, x2_b, y2_b = _canonical_boxes(boxes2)
+def _iou_and_giou(boxes1: torch.Tensor, boxes2: torch.Tensor, eps: float = 1e-7) -> tuple[torch.Tensor, torch.Tensor]:
+    x1_a, y1_a, x2_a, y2_a = _canonical_boxes(boxes1.float())
+    x1_b, y1_b, x2_b, y2_b = _canonical_boxes(boxes2.float())
 
     inter_w = (torch.minimum(x2_a, x2_b) - torch.maximum(x1_a, x1_b)).clamp(min=0.0)
     inter_h = (torch.minimum(y2_a, y2_b) - torch.maximum(y1_a, y1_b)).clamp(min=0.0)
@@ -202,28 +203,25 @@ def box_iou_tensor(boxes1: torch.Tensor, boxes2: torch.Tensor, eps: float = 1e-7
     area_a = (x2_a - x1_a).clamp(min=0.0) * (y2_a - y1_a).clamp(min=0.0)
     area_b = (x2_b - x1_b).clamp(min=0.0) * (y2_b - y1_b).clamp(min=0.0)
     union = area_a + area_b - inter
-    return inter / (union + eps)
-
-
-def generalized_box_iou_tensor(boxes1: torch.Tensor, boxes2: torch.Tensor, eps: float = 1e-7) -> torch.Tensor:
-    """Tính Generalized IoU (Rezatofighi et al., CVPR 2019) theo từng cặp giữa boxes1 (..., 4) và boxes2 (..., 4)."""
-    x1_a, y1_a, x2_a, y2_a = _canonical_boxes(boxes1)
-    x1_b, y1_b, x2_b, y2_b = _canonical_boxes(boxes2)
-
-    inter_w = (torch.minimum(x2_a, x2_b) - torch.maximum(x1_a, x1_b)).clamp(min=0.0)
-    inter_h = (torch.minimum(y2_a, y2_b) - torch.maximum(y1_a, y1_b)).clamp(min=0.0)
-    inter = inter_w * inter_h
-
-    area_a = (x2_a - x1_a).clamp(min=0.0) * (y2_a - y1_a).clamp(min=0.0)
-    area_b = (x2_b - x1_b).clamp(min=0.0) * (y2_b - y1_b).clamp(min=0.0)
-    union = area_a + area_b - inter
-    iou = inter / (union + eps)
+    iou = (inter / (union + eps)).clamp(0.0, 1.0)
 
     enclose_w = (torch.maximum(x2_a, x2_b) - torch.minimum(x1_a, x1_b)).clamp(min=0.0)
     enclose_h = (torch.maximum(y2_a, y2_b) - torch.minimum(y1_a, y1_b)).clamp(min=0.0)
     enclose_area = enclose_w * enclose_h
+    giou = (iou - (enclose_area - union) / (enclose_area + eps)).clamp(-1.0, 1.0)
+    return iou, giou
 
-    return iou - (enclose_area - union) / (enclose_area + eps)
+
+def box_iou_tensor(boxes1: torch.Tensor, boxes2: torch.Tensor, eps: float = 1e-7) -> torch.Tensor:
+    """Tính IoU theo từng cặp (elementwise) giữa boxes1 (..., 4) và boxes2 (..., 4) dạng [xmin, ymin, xmax, ymax]."""
+    iou, _ = _iou_and_giou(boxes1, boxes2, eps=eps)
+    return iou
+
+
+def generalized_box_iou_tensor(boxes1: torch.Tensor, boxes2: torch.Tensor, eps: float = 1e-7) -> torch.Tensor:
+    """Tính Generalized IoU (Rezatofighi et al., CVPR 2019) theo từng cặp giữa boxes1 (..., 4) và boxes2 (..., 4)."""
+    _, giou = _iou_and_giou(boxes1, boxes2, eps=eps)
+    return giou
 
 
 class GIoULoss(nn.Module):
@@ -282,8 +280,7 @@ class BoxRegressionLoss(nn.Module):
                 "n_boxes": torch.tensor(0, device=pred_boxes.device),
             }
 
-        iou = box_iou_tensor(pred, gt)
-        giou = generalized_box_iou_tensor(pred, gt)
+        iou, giou = _iou_and_giou(pred, gt)
         giou_loss = (1.0 - giou).mean()
         l1_loss = F.l1_loss(pred, gt, reduction="mean")
         total = self.giou_weight * giou_loss + self.l1_weight * l1_loss
@@ -335,9 +332,17 @@ class BinaryFocalLoss(nn.Module):
 
     def forward(self, logits: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
         x, t = logits.float(), targets.float()
+        if x.ndim == 4 and x.shape[1] == 1 and t.ndim == 3:
+            t = t.unsqueeze(1)
+        elif t.ndim == 4 and t.shape[1] == 1 and x.ndim == 3:
+            x = x.unsqueeze(1)
         bce = F.binary_cross_entropy_with_logits(x, t, reduction="none")
-        p_t = torch.exp(-bce)
-        loss = (1.0 - p_t) ** self.gamma * bce
+        if self.gamma > 0.0:
+            p_t = torch.exp(-bce)
+            base = (1.0 - p_t).clamp(min=1e-7 if self.gamma < 1.0 else 0.0)
+            loss = (base ** self.gamma) * bce
+        else:
+            loss = bce
         if self.alpha is not None:
             loss = (self.alpha * t + (1.0 - self.alpha) * (1.0 - t)) * loss
         if self.reduction == "mean":

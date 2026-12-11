@@ -15,6 +15,7 @@ from sklearn.metrics import confusion_matrix, roc_auc_score
 from data.medsam_huy_week4 import file_digest, json_digest
 from data.prepare_huy_week3 import image_digest, validate_split
 from data.skull_crop import read_image, write_png
+from engine._common import validate_device
 from engine.train_vit_lora_huy import atomic_csv, atomic_json, frozen_digest, load_trainable
 from experiments.vit_data import pixel_digest
 from models.cascaded_pipeline import BrainTumorCascadedPipeline, PipelineConfig
@@ -51,9 +52,9 @@ def load_vit(checkpoint, records, plan, dataset, backbone_path):
     return model
 
 
-def load_medsam(args):
+def load_medsam(args, week4_dir: Path = WEEK4):
     ck = torch.load(args.assets / "medsam_lora_ds2.pth", map_location="cpu", weights_only=True)
-    selected = read_json(WEEK4 / "padding_selection.json")
+    selected = read_json(Path(week4_dir) / "padding_selection.json")
     identity = ck["identity"]
     if (ck["format_version"] != 1 or ck["epoch"] != selected["best_epoch"]
             or identity != selected["identity"] or identity["medsam_sha256"] != file_digest(args.medsam)):
@@ -92,8 +93,18 @@ def read_truth(path, shape, positive):
 
 
 def masks_at(out, sample_id):
-    relative = Path(sample_id).with_name(Path(sample_id).name + ".png")
-    return {kind: out / "masks" / kind / relative for kind in ("raw", "final")}
+    rel_src = Path(sample_id)
+    if rel_src.is_absolute() or ".." in rel_src.parts:
+        raise ValueError(f"Unsafe sample_id path: {sample_id!r}")
+    relative = rel_src.with_name(rel_src.name + ".png")
+    base = (Path(out) / "masks").resolve()
+    paths = {}
+    for kind in ("raw", "final"):
+        candidate = (base / kind / relative).resolve()
+        if not candidate.is_relative_to(base / kind):
+            raise ValueError(f"Path traversal blocked for sample_id={sample_id!r}")
+        paths[kind] = candidate
+    return paths
 
 
 def mask_scores(raw, final, truth):
@@ -170,6 +181,13 @@ def evaluate_fold(args, dataset, fold, records, plan, medsam, padding, threshold
 
 
 def detector_summary(rows):
+    if not rows:
+        return {
+            "n": 0, "tp": 0, "tn": 0, "fp": 0, "fn": 0,
+            "accuracy": None, "recall": None, "specificity": None,
+            "precision": None, "f1": None, "roc_auc": None,
+            "early_exit": 0, "n_final_nonempty": 0, "n_negative_final_nonempty": 0,
+        }
     truth = np.array([r["true_tumor"] for r in rows], dtype=bool)
     pred = np.array([r["pred_tumor"] for r in rows], dtype=bool)
     tp, tn = int((truth & pred).sum()), int((~truth & ~pred).sum())
@@ -205,11 +223,12 @@ def summarize_ds2(rows):
     probs = [json.loads(r["class_probs"]) for r in by_source["classification"]]
     cm_cascade = confusion_matrix(classes, [r["cascade_class"] for r in by_source["classification"]],
                                   labels=list(range(len(DS2_CLASSES))))
+    cm_total = int(cm_cascade.sum())
     return {
         "detection_all": detector_summary(rows),
         "detection_classification": detector_summary(by_source["classification"]),
-        "classification_argmax": classification_metrics(classes, probs, DS2_CLASSES),
-        "classification_cascade_accuracy": float(cm_cascade.trace() / cm_cascade.sum()),
+        "classification_argmax": classification_metrics(classes, probs, DS2_CLASSES) if classes else {},
+        "classification_cascade_accuracy": float(cm_cascade.trace() / cm_total) if cm_total > 0 else None,
         "classification_cascade_confusion": cm_cascade.tolist(),
         "segmentation": segmentation_summary(by_source["segmentation"]),
         "segmentation_by_class": {
@@ -226,11 +245,14 @@ def main():
     parser.add_argument("--assets", type=Path, required=True, help="Week 3 and Week 4 adapter directory")
     parser.add_argument("--medsam", type=Path, required=True, help="Original medsam_vit_b.pth")
     parser.add_argument("--vit-base", type=Path, help="Local Hugging Face snapshot of the original ViT")
+    parser.add_argument("--week3-results", type=Path, default=WEEK3, help="Week 3 results directory")
+    parser.add_argument("--week4-results", type=Path, default=WEEK4, help="Week 4 results directory")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--suite", choices=["all", "ds1", "ds2"], default="all")
     parser.add_argument("--smoke", action="store_true", help="Exercise paths without writing study-level summaries")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
+    validate_device(args.device)
     args.out.mkdir(parents=True, exist_ok=True)
     cv2.setNumThreads(2)
     torch.set_num_threads(4)
@@ -240,15 +262,15 @@ def main():
 
     plans = read_json(args.assets / "data_splits.json")
     thresholds = {
-        "ds1": read_json(WEEK3 / "ds1/cv_summary.json")["per_fold_thresholds"],
-        "ds2": [read_json(WEEK3 / "ds2/fold_01/threshold_selection.json")["best"]["threshold"]],
+        "ds1": read_json(args.week3_results / "ds1/cv_summary.json")["per_fold_thresholds"],
+        "ds2": [read_json(args.week3_results / "ds2/fold_01/threshold_selection.json")["best"]["threshold"]],
     }
-    medsam, padding, epoch = load_medsam(args)
+    medsam, padding, epoch = load_medsam(args, week4_dir=args.week4_results)
     datasets = ("ds1", "ds2") if args.suite == "all" else (args.suite,)
     for dataset in datasets:
         records = read_json(args.prepared / f"{dataset}_annotations.json")
         if dataset == "ds2":
-            manifest = read_json(WEEK4 / "data_manifest.json")
+            manifest = read_json(args.week4_results / "data_manifest.json")
             if (manifest["records_sha256"] != json_digest(records)
                     or manifest["split_sha256"] != json_digest(plans[dataset][0])):
                 raise ValueError("DS2 inputs do not match the Week 4 test partition")

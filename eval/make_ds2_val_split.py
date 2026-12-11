@@ -55,9 +55,11 @@ def main():
     args = ap.parse_args()
 
     df = pd.read_csv(args.src)
-    assert df["group"].is_unique, "group phai la duy nhat (moi anh = 1 nhom)"
+    if not df["group"].is_unique:
+        raise ValueError("group phai la duy nhat (moi anh = 1 nhom)")
     df["cls"] = df["group"].map(class_of)
-    assert (df["cls"] != "unknown").all(), "co anh khong xac dinh duoc lop u"
+    if (df["cls"] == "unknown").any():
+        raise ValueError("co anh khong xac dinh duoc lop u")
     df["split"] = stratified_split(df, args.val_ratio, args.test_ratio, args.seed)
 
     Path(args.out_split).parent.mkdir(parents=True, exist_ok=True)
@@ -72,7 +74,11 @@ def main():
     val.to_csv(out / "oracle_results.csv", index=False)
 
     info_path = Path(args.src).parent / "run_info.json"
-    info = json.load(open(info_path, encoding="utf-8")) if info_path.exists() else {}
+    if info_path.exists():
+        with open(info_path, encoding="utf-8") as f:
+            info = json.load(f)
+    else:
+        info = {}
     info["split_filter"] = {
         "note": "Loc tu ket qua zero-shot tren toan bo 2.192 anh; khong chay lai mo hinh.",
         "split_file": str(args.out_split).replace("\\", "/"),

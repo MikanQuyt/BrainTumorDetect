@@ -24,7 +24,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 from config import *
 from utils import (seed_everything, get_device, load_binary_mask, mask_to_bbox,
-                   compute_seg_metrics, save_json, save_csv, timestamp)
+                   compute_seg_metrics, save_json, save_csv, file_md5, setup_logging, timestamp)
 
 log = logging.getLogger("medsam_seg")
 
@@ -180,16 +180,18 @@ def save_qualitative_grid(samples: list, out_path: Path):
     log.info(f"Qualitative grid saved -> {out_path}")
 
 
-def main():
+def main(limit=SEG_EVAL_LIMIT):
+    setup_logging()
+    ensure_output_dirs()
     seed_everything(SEED)
-    device = get_device("cpu")
+    device = get_device(DEVICE_PREF)
 
     model = load_medsam_model(device)
 
-    # Evaluate on a representative set of 50 test slices covering all classes and planes
-    eval_limit = SEG_EVAL_LIMIT or 50
-    test_samples = iter_test_samples(limit=eval_limit)
-    log.info(f"Evaluating Zero-shot MedSAM (medsam_vit_b.pth) on {len(test_samples)} slices...")
+    test_samples = iter_test_samples(limit=limit)
+    if not test_samples:
+        raise RuntimeError(f"No segmentation test samples found in {SEG_TEST_IMG}")
+    log.info(f"Evaluating Zero-shot MedSAM ({MEDSAM_CKPT.name}) on {len(test_samples)} slices...")
 
     results = []
     qual_samples = []
@@ -246,6 +248,8 @@ def main():
             log.info(f"[{idx+1:02d}/{len(test_samples)}] Running Mean Dice = {running_dice*100:.2f}%")
 
     total_time = time.time() - t0
+    if not results:
+        raise RuntimeError("No valid non-empty GT masks evaluated.")
 
     # Aggregations
     mean_dice = float(np.mean([r["dice"] for r in results]))
@@ -282,7 +286,7 @@ def main():
     summary = {
         "model": "Zero-shot MedSAM (medsam_vit_b.pth, ViT-B)",
         "checkpoint": str(MEDSAM_CKPT.name),
-        "checkpoint_md5": "3bb6db55bd0c9ca30b61248bca72f8d6",
+        "checkpoint_md5": file_md5(MEDSAM_CKPT),
         "prompt": "Oracle Bounding Box (derived from GT mask)",
         "n_evaluated_slices": len(results),
         "total_eval_time_sec": round(total_time, 2),

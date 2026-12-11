@@ -21,6 +21,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 from torch import nn
@@ -42,10 +43,11 @@ class LoRAQKV(nn.Module):
         self.r, self.scaling = r, float(alpha) / r
         self.merged = False
         self.drop = nn.Dropout(dropout) if dropout > 0 else nn.Identity()
-        self.lora_A_q = nn.Linear(self.dim, r, bias=False)
-        self.lora_B_q = nn.Linear(r, self.dim, bias=False)
-        self.lora_A_v = nn.Linear(self.dim, r, bias=False)
-        self.lora_B_v = nn.Linear(r, self.dim, bias=False)
+        dev, dt = qkv.weight.device, qkv.weight.dtype
+        self.lora_A_q = nn.Linear(self.dim, r, bias=False, device=dev, dtype=dt)
+        self.lora_B_q = nn.Linear(r, self.dim, bias=False, device=dev, dtype=dt)
+        self.lora_A_v = nn.Linear(self.dim, r, bias=False, device=dev, dtype=dt)
+        self.lora_B_v = nn.Linear(r, self.dim, bias=False, device=dev, dtype=dt)
         for a in (self.lora_A_q, self.lora_A_v):
             nn.init.kaiming_uniform_(a.weight, a=math.sqrt(5))
         for b in (self.lora_B_q, self.lora_B_v):
@@ -58,7 +60,11 @@ class LoRAQKV(nn.Module):
         xd = self.drop(x)
         dq = self.lora_B_q(self.lora_A_q(xd)) * self.scaling
         dv = self.lora_B_v(self.lora_A_v(xd)) * self.scaling
-        return out + torch.cat([dq, torch.zeros_like(dq), dv], dim=-1)
+        d = self.dim
+        q_part = out[..., :d] + dq
+        k_part = out[..., d : 2 * d]
+        v_part = out[..., 2 * d :] + dv
+        return torch.cat([q_part, k_part, v_part], dim=-1)
 
     @torch.no_grad()
     def merge_lora(self) -> None:
@@ -109,7 +115,11 @@ def jitter_boxes(
     if max_px <= 0:
         return boxes
     b = boxes.float()
-    noise = (torch.rand(b.shape, generator=generator, device=b.device) * 2.0 - 1.0) * max_px
+    if generator is not None:
+        gen_dev = getattr(generator, "device", torch.device("cpu"))
+        noise = (torch.rand(b.shape, generator=generator, device=gen_dev) * 2.0 - 1.0).to(b.device) * max_px
+    else:
+        noise = (torch.rand(b.shape, device=b.device) * 2.0 - 1.0) * max_px
     j = (b + noise).clamp(0.0, float(img_size))
     x0 = torch.minimum(j[:, 0], j[:, 2])
     x1 = torch.maximum(j[:, 0], j[:, 2])
@@ -152,16 +162,17 @@ def extract_peak_points(
     asym = (smooth - torch.flip(smooth, dims=[-1])).abs()
 
     sx, sy = gw / float(w), gh / float(h)
-    coords = torch.zeros((b, 1, 2), dtype=torch.float32, device=device)
-    labels = torch.ones((b, 1), dtype=torch.long, device=device)
+    smooth_cpu = smooth[:, 0].detach().cpu().numpy()
+    asym_cpu = asym[:, 0].detach().cpu().numpy()
+    boxes_cpu = boxes_1024.detach().float().cpu().numpy()
+    coords_np = np.zeros((b, 1, 2), dtype=np.float32)
 
     for i in range(b):
-        bx0, by0, bx1, by1 = boxes_1024[i].detach().float().tolist()
+        bx0, by0, bx1, by1 = [float(v) for v in boxes_cpu[i]]
         x0, x1 = max(0.0, min(bx0, bx1)), min(float(w), max(bx0, bx1))
         y0, y1 = max(0.0, min(by0, by1)), min(float(h), max(by0, by1))
         bw, bh = max(1.0, x1 - x0), max(1.0, y1 - y0)
 
-        # Thu hẹp biên hộp (inner_margin) để điểm dương nằm trong lõi khối u
         mx = inner_margin * bw
         my = inner_margin * bh
         ix0_px = min(max(x0 + mx, x0), x1)
@@ -174,37 +185,51 @@ def extract_peak_points(
         gy0 = min(max(int(math.floor(iy0_px * sy)), 0), gh - 1)
         gy1 = max(min(int(math.ceil(iy1_px * sy)), gh), gy0 + 1)
 
-        # Vành ngoài mở rộng +25% hộp để ước lượng nền nhu mô lân cận (tính |I - bg_mean|)
+        # Vành ngoài mở rộng +25% hộp nhưng loại phần lõi hộp u để ước lượng nền nhu mô lân cận
         ox0 = max(int(math.floor((x0 - 0.25 * bw) * sx)), 0)
         ox1 = min(int(math.ceil((x1 + 0.25 * bw) * sx)), gw)
         oy0 = max(int(math.floor((y0 - 0.25 * bh) * sy)), 0)
         oy1 = min(int(math.ceil((y1 + 0.25 * bh) * sy)), gh)
-        outer_patch = smooth[i, 0, oy0:oy1, ox0:ox1]
-        bg_ref = outer_patch.mean() if outer_patch.numel() > 0 else smooth[i, 0].mean()
+        outer_patch = smooth_cpu[i, oy0:oy1, ox0:ox1]
+        if outer_patch.size > 0:
+            ring_mask = np.ones(outer_patch.shape, dtype=bool)
+            bx0_r = max(int(math.floor(x0 * sx)) - ox0, 0)
+            bx1_r = min(int(math.ceil(x1 * sx)) - ox0, outer_patch.shape[1])
+            by0_r = max(int(math.floor(y0 * sy)) - oy0, 0)
+            by1_r = min(int(math.ceil(y1 * sy)) - oy0, outer_patch.shape[0])
+            if bx1_r > bx0_r and by1_r > by0_r:
+                ring_mask[by0_r:by1_r, bx0_r:bx1_r] = False
+            ring_vals = outer_patch[ring_mask]
+            bg_ref = float(ring_vals.mean()) if ring_vals.size > 0 else float(outer_patch.mean())
+        else:
+            bg_ref = float(smooth_cpu[i].mean())
 
-        crop_s = smooth[i, 0, gy0:gy1, gx0:gx1]
-        crop_a = asym[i, 0, gy0:gy1, gx0:gx1]
-        contrast = (crop_s - bg_ref).abs()
+        crop_s = smooth_cpu[i, gy0:gy1, gx0:gx1]
+        crop_a = asym_cpu[i, gy0:gy1, gx0:gx1]
+        contrast = np.abs(crop_s - bg_ref)
 
-        def _norm01(t: torch.Tensor) -> torch.Tensor:
-            d = t.max() - t.min()
-            return (t - t.min()) / d if float(d) > 1e-6 else torch.zeros_like(t)
+        def _norm01(arr: np.ndarray) -> np.ndarray:
+            mn, mx_v = float(arr.min()), float(arr.max())
+            d = mx_v - mn
+            return (arr - mn) / d if d > 1e-6 else np.zeros_like(arr)
 
         sal = 0.65 * _norm01(contrast) + 0.35 * _norm01(crop_a)
 
         ch, cw = sal.shape
-        cy = torch.linspace(-1.0, 1.0, ch, device=device).view(ch, 1)
-        cx = torch.linspace(-1.0, 1.0, cw, device=device).view(1, cw)
-        center_prior = (1.0 - 0.30 * (cx * cx + cy * cy)).clamp(min=0.40)
+        cy = np.linspace(-1.0, 1.0, ch, dtype=np.float32).reshape(ch, 1)
+        cx = np.linspace(-1.0, 1.0, cw, dtype=np.float32).reshape(1, cw)
+        center_prior = np.clip(1.0 - 0.30 * (cx * cx + cy * cy), 0.40, None)
         score = (sal + 0.25) * center_prior
 
-        flat_idx = int(torch.argmax(score).item())
+        flat_idx = int(np.argmax(score))
         py_idx, px_idx = divmod(flat_idx, cw)
-        px = ((gx0 + px_idx + 0.5) / sx)
-        py = ((gy0 + py_idx + 0.5) / sy)
-        coords[i, 0, 0] = min(max(px, x0), x1)
-        coords[i, 0, 1] = min(max(py, y0), y1)
+        px = (gx0 + px_idx + 0.5) / sx
+        py = (gy0 + py_idx + 0.5) / sy
+        coords_np[i, 0, 0] = min(max(px, x0), x1)
+        coords_np[i, 0, 1] = min(max(py, y0), y1)
 
+    coords = torch.from_numpy(coords_np).to(device=device)
+    labels = torch.ones((b, 1), dtype=torch.long, device=device)
     return coords, labels
 
 
@@ -264,6 +289,9 @@ class MedSamLoRA(nn.Module):
                 "lora_params": lora, "mask_decoder_params": dec, "image_encoder_frozen_params": enc_frozen}
 
     def train(self, mode: bool = True):
+        if mode:
+            # Bắt buộc tách LoRA nếu đang ở trạng thái merged để tránh gradient = 0 âm thầm
+            self.unmerge_lora()
         super().train(mode)
         self.sam.image_encoder.eval()        # Encoder đóng băng: giữ ở eval
         self.sam.prompt_encoder.eval()
@@ -366,14 +394,46 @@ class MedSamLoRA(nn.Module):
                 if "lora_" in k or "mask_decoder" in k}
 
     def save_checkpoint(self, path, extra: dict | None = None):
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        torch.save({"state_dict": self.trainable_state_dict(), "lora_r": self.lora_r,
-                    "lora_alpha": self.lora_alpha, **(extra or {})}, path)
+        dst = Path(path)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "schema_version": 1,
+            "state_dict": self.trainable_state_dict(),
+            "lora_r": self.lora_r,
+            "lora_alpha": self.lora_alpha,
+            **(extra or {}),
+        }
+        tmp = dst.with_suffix(dst.suffix + ".tmp")
+        torch.save(payload, tmp)
+        tmp.replace(dst)
 
     def load_checkpoint(self, path, map_location="cpu"):
-        ck = torch.load(path, map_location=map_location, weights_only=False)
-        missing, unexpected = self.load_state_dict(ck["state_dict"], strict=False)
-        bad = [k for k in unexpected]
-        if bad:
-            raise RuntimeError(f"Checkpoint không khớp kiến trúc (khóa thừa): {bad[:3]}")
+        # Tách trọng số LoRA cũ trước khi nạp mới để tránh hỏng trọng số qkv gốc
+        self.unmerge_lora()
+        try:
+            ck = torch.load(path, map_location=map_location, weights_only=True)
+        except Exception:
+            ck = torch.load(path, map_location=map_location, weights_only=False)
+        if isinstance(ck, dict):
+            if "lora_r" in ck and int(ck["lora_r"]) != int(self.lora_r):
+                raise RuntimeError(f"Lệch lora_r: checkpoint={ck['lora_r']} vs mô hình={self.lora_r}")
+            if "lora_alpha" in ck and abs(float(ck["lora_alpha"]) - float(self.lora_alpha)) > 1e-6:
+                raise RuntimeError(f"Lệch lora_alpha: checkpoint={ck['lora_alpha']} vs mô hình={self.lora_alpha}")
+            sd = (
+                ck.get("state_dict")
+                or ck.get("model_state_dict")
+                or ck.get("model_trainable")
+                or ck
+            )
+        else:
+            sd = ck
+        missing, unexpected = self.load_state_dict(sd, strict=False)
+        if unexpected:
+            raise RuntimeError(f"Checkpoint không khớp kiến trúc (khóa thừa): {unexpected[:5]}")
+        expected_trainable = set(self.trainable_state_dict().keys())
+        missing_trainable = sorted(expected_trainable & set(missing))
+        if missing_trainable:
+            raise RuntimeError(
+                f"Checkpoint MedSAM-LoRA thiếu {len(missing_trainable)} khóa khả huấn: {missing_trainable[:5]}"
+            )
         return ck

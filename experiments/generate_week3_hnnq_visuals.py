@@ -13,6 +13,7 @@ Xuất 3 hình ảnh chất lượng cao vào `reports/week3_hnnq/`:
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -77,103 +78,82 @@ def select_representative_samples():
     return (ds1, ds1_yes, ds1_no), (ds2, ds2_idx), (ds3, ds3_idx), (ds4, ds4_idx)
 
 
-def train_demo_vit_lora(samples: list[dict], epochs: int = 16, device: str = "cpu"):
-    """Huấn luyện nhanh ViT-LoRA (r=8, α=16) + ViTDetBoxHead với Focal Loss (ε=0.05) và Weighted CE (ε=0.05)."""
-    torch.manual_seed(42)
-    np.random.seed(42)
+def train_demo_vit_lora(
+    train_samples: list[dict],
+    val_samples: list[dict] | None = None,
+    epochs: int = 16,
+    device: str = "cpu",
+):
+    """Huấn luyện đối xứng ViT-LoRA (r=8, α=16) + ViTDetBoxHead với Focal Loss (ε=0.05) và Weighted CE (ε=0.05).
 
-    x_batch = torch.stack([s["image_224"] for s in samples], dim=0).to(device)
-    y_bin = torch.stack([s["binary_label"] for s in samples], dim=0).to(device)
-    gt_boxes = torch.stack([s["gt_box_norm"] for s in samples], dim=0).to(device)
-    has_box = torch.stack([s["has_box"] for s in samples], dim=0).to(device)
+    Dùng chung siêu tham số (LR, box_loss_weight, số bước tối ưu) cho cả hai nhánh để so sánh công bằng.
+    """
+    x_tr = torch.stack([s["image_224"] for s in train_samples], dim=0).to(device)
+    y_tr = torch.stack([s["binary_label"] for s in train_samples], dim=0).to(device)
+    b_tr = torch.stack([s["gt_box_norm"] for s in train_samples], dim=0).to(device)
+    hb_tr = torch.stack([s["has_box"] for s in train_samples], dim=0).to(device)
 
-    w_bin = compute_class_weights(y_bin, num_classes=2).to(device)
+    eval_samples = val_samples if val_samples else train_samples
+    x_ev = torch.stack([s["image_224"] for s in eval_samples], dim=0).to(device)
+    y_ev = torch.stack([s["binary_label"] for s in eval_samples], dim=0).to(device)
+    b_ev = torch.stack([s["gt_box_norm"] for s in eval_samples], dim=0).to(device)
+    hb_ev = torch.stack([s["has_box"] for s in eval_samples], dim=0).to(device)
+
+    w_bin = compute_class_weights(y_tr, num_classes=2).to(device)
     focal_fn = build_classification_loss("focal", class_weights=w_bin, gamma=2.0, label_smoothing=0.05).to(device)
     wce_fn = build_classification_loss("weighted_ce", class_weights=w_bin, label_smoothing=0.05).to(device)
     box_fn = BoxRegressionLoss(giou_weight=1.0, l1_weight=1.5).to(device)
 
-    # 1. Chạy nhánh Weighted CE (ε=0.05) để lấy đường cong đối sánh
-    model_wce = ViTLoRA(
-        num_classes=2,
-        lora_r=8,
-        lora_alpha=16,
-        use_box_head=True,
-        sfp_dim=128,
-        local_files_only=True,
-    ).to(device)
-    opt_wce = torch.optim.AdamW(model_wce.param_groups(lr_lora=8e-4, lr_head=3e-3, lr_box=5e-3), weight_decay=0.01)
-    wce_history = []
-    model_wce.train()
-    for ep in range(1, epochs + 1):
-        opt_wce.zero_grad()
-        out = model_wce(x_batch, return_dict=True)
-        c_loss = wce_fn(out["logits"], y_bin)
-        b_res = box_fn(out["pred_boxes"], gt_boxes, has_box=has_box)
-        loss = c_loss + 2.0 * b_res["loss"]
-        loss.backward()
-        opt_wce.step()
-        wce_history.append({
-            "epoch": ep,
-            "cls_loss": float(c_loss.detach()),
-            "box_loss": float(b_res["loss"].detach()),
-            "mean_iou": float(b_res["mean_iou"]),
-        })
-    del model_wce
-
-    # 2. Huấn luyện mô hình chính ViT-LoRA với Focal Loss (ε=0.05) + GIoU/L1 Box Loss
-    torch.manual_seed(42)
-    model = ViTLoRA(
-        num_classes=2,
-        lora_r=8,
-        lora_alpha=16,
-        use_box_head=True,
-        sfp_dim=128,
-        local_files_only=True,
-    ).to(device)
-    opt = torch.optim.AdamW(model.param_groups(lr_lora=1e-3, lr_head=3e-3, lr_box=6e-3), weight_decay=0.01)
-    focal_history = []
-    model.train()
-    for ep in range(1, epochs + 1):
-        opt.zero_grad()
-        out = model(x_batch, return_dict=True)
-        c_loss = focal_fn(out["logits"], y_bin)
-        b_res = box_fn(out["pred_boxes"], gt_boxes, has_box=has_box)
-        loss = c_loss + 2.5 * b_res["loss"]
-        loss.backward()
-        opt.step()
-
-        # Tinh chỉnh thêm 2 bước cục bộ trên nhánh ViTDetBoxHead với các mẫu có nhãn Box chuẩn
-        with torch.no_grad():
-            enc_out = model.encode(x_batch[has_box])
-            p_tok = enc_out.last_hidden_state[:, 1:].detach()
-            c_tok = enc_out.last_hidden_state[:, 0].detach()
-            gt_b_sub = gt_boxes[has_box]
-        for _ in range(2):
+    def _run_branch(cls_fn, label: str):
+        torch.manual_seed(42)
+        np.random.seed(42)
+        m = ViTLoRA(
+            num_classes=2,
+            lora_r=8,
+            lora_alpha=16,
+            use_box_head=True,
+            sfp_dim=128,
+            local_files_only=True,
+        ).to(device)
+        opt = torch.optim.AdamW(m.param_groups(lr_lora=8e-4, lr_head=3e-3, lr_box=5e-3), weight_decay=0.01)
+        hist = []
+        for ep in range(1, epochs + 1):
+            m.train()
             opt.zero_grad()
-            pb_sub = model.box_head(p_tok, c_tok)
-            sub_res = box_fn(pb_sub, gt_b_sub)
-            sub_res["loss"].backward()
+            out = m(x_tr, return_dict=True)
+            c_loss = cls_fn(out["logits"], y_tr)
+            b_res = box_fn(out["pred_boxes"], b_tr, has_box=hb_tr)
+            loss = c_loss + 2.0 * b_res["loss"]
+            loss.backward()
             opt.step()
-        with torch.no_grad():
-            b_res = box_fn(model.box_head(p_tok, c_tok), gt_b_sub)
-        probs = out["logits"].detach().softmax(dim=-1)[:, 1]
-        acc = float(((probs >= 0.35).long() == y_bin).float().mean())
-        focal_history.append({
-            "epoch": ep,
-            "cls_loss": float(c_loss.detach()),
-            "box_loss": float(b_res["loss"].detach()),
-            "giou_loss": float(b_res["giou_loss"]),
-            "l1_loss": float(b_res["l1_loss"]),
-            "mean_iou": float(b_res["mean_iou"]),
-            "acc_tau035": acc,
-        })
-        print(
-            f"  [Train Demo E{ep:02d}/{epochs}] focal_loss={c_loss.item():.4f} "
-            f"box_loss={b_res['loss'].item():.4f} mean_box_iou={b_res['mean_iou'].item():.4f}",
-            flush=True,
-        )
 
-    model.eval()
+            m.eval()
+            with torch.no_grad():
+                ev_out = m(x_ev, return_dict=True)
+                ev_cls = cls_fn(ev_out["logits"], y_ev)
+                ev_box = box_fn(ev_out["pred_boxes"], b_ev, has_box=hb_ev)
+                probs = ev_out["logits"].softmax(dim=-1)[:, 1]
+                acc = float(((probs >= 0.35).long() == y_ev).float().mean())
+            hist.append({
+                "epoch": ep,
+                "cls_loss": float(ev_cls.detach()),
+                "box_loss": float(ev_box["loss"].detach()),
+                "giou_loss": float(ev_box["giou_loss"]),
+                "l1_loss": float(ev_box["l1_loss"]),
+                "mean_iou": float(ev_box["mean_iou"]),
+                "acc_tau035": acc,
+            })
+            if label == "Focal":
+                print(
+                    f"  [Train Demo E{ep:02d}/{epochs}] focal_loss={ev_cls.item():.4f} "
+                    f"box_loss={ev_box['loss'].item():.4f} mean_box_iou={ev_box['mean_iou'].item():.4f}",
+                    flush=True,
+                )
+        m.eval()
+        return m, hist
+
+    _, wce_history = _run_branch(wce_fn, "WCE")
+    model, focal_history = _run_branch(focal_fn, "Focal")
     return model, focal_history, wce_history
 
 
@@ -457,7 +437,14 @@ def plot_fig3_mechanism2_supervised(
     return metrics_list
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Xuất 3 biểu đồ trực quan Tuần 3 (ưu tiên nạp checkpoint đã huấn luyện).")
+    ap.add_argument("--vit-ckpt", default=None, help="Checkpoint ViT-LoRA đã huấn luyện (tùy chọn)")
+    ap.add_argument("--num-classes", type=int, default=2)
+    ap.add_argument("--epochs", type=int, default=16)
+    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    args = ap.parse_args(argv)
+
     IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     print("1. Tính bảng tham số các cấu hình LoRA r ∈ {4, 8, 16, 32}...")
@@ -466,31 +453,50 @@ def main():
     print("2. Tuyển chọn mẫu đại diện từ 4 bộ dữ liệu (DS1, DS2, DS3, DS4)...")
     (ds1, ds1_yes, ds1_no), (ds2, ds2_idx), (ds3, ds3_idx), (ds4, ds4_idx) = select_representative_samples()
 
+    # Tách rạch ròi mẫu train demo và mẫu held-out trực quan hóa để tránh tự đánh giá trên tập huấn luyện
     train_samples = (
         [ds1[i] for i in ds1_yes[:6]]
         + [ds1[i] for i in ds1_no[:4]]
-        + [ds2[i] for i in ds2_idx[:6]]
-        + [ds3[i] for i in ds3_idx[:6]]
-        + [ds4[i] for i in ds4_idx[:6]]
+        + [ds2[i] for i in ds2_idx[:5]]
+        + [ds3[i] for i in ds3_idx[:5]]
+        + [ds4[i] for i in ds4_idx[:5]]
+    )
+    val_samples = (
+        [ds1[i] for i in ds1_yes[6:10]]
+        + [ds1[i] for i in ds1_no[4:6]]
+        + [ds2[i] for i in ds2_idx[5:8]]
+        + [ds3[i] for i in ds3_idx[5:8]]
+        + [ds4[i] for i in ds4_idx[5:8]]
     )
 
-    print(f"3. Huấn luyện thực nghiệm ViT-LoRA (r=8, α=16) trên {len(train_samples)} lát cắt MRI đa bộ dữ liệu...")
-    model, focal_hist, wce_hist = train_demo_vit_lora(train_samples, epochs=16, device="cpu")
+    if args.vit_ckpt:
+        print(f"3. Nạp checkpoint ViT-LoRA đã huấn luyện từ {args.vit_ckpt}...")
+        model = ViTLoRA(num_classes=args.num_classes, lora_r=8, lora_alpha=16, use_box_head=True).to(args.device)
+        model.load_lora_checkpoint(args.vit_ckpt, map_location=args.device)
+        model.eval()
+        focal_hist, wce_hist = [], []
+    else:
+        print(f"3. Huấn luyện đối sánh demo ViT-LoRA trên {len(train_samples)} mẫu (đánh giá trên {len(val_samples)} mẫu held-out)...")
+        model, focal_hist, wce_hist = train_demo_vit_lora(
+            train_samples, val_samples=val_samples, epochs=args.epochs, device=args.device
+        )
 
-    fig1_path = IMAGE_DIR / "fig1_lora_params_and_training_curves.png"
-    print(f"4. Xuất biểu đồ tham số & hội tụ huấn luyện -> {fig1_path}")
-    plot_fig1_params_and_curves(param_rows, focal_hist, wce_hist, fig1_path)
+    if focal_hist and wce_hist:
+        fig1_path = IMAGE_DIR / "fig1_lora_params_and_training_curves.png"
+        print(f"4. Xuất biểu đồ tham số & hội tụ huấn luyện -> {fig1_path}")
+        plot_fig1_params_and_curves(param_rows, focal_hist, wce_hist, fig1_path)
 
     fig2_path = IMAGE_DIR / "fig2_mechanism1_rollout_layercam_ds1.png"
-    print(f"5. Xuất ảnh kết quả Cơ chế (1) Weakly-Supervised Heatmap trên Dataset 1 -> {fig2_path}")
-    ds1_summary = plot_fig2_mechanism1_ds1(model, ds1, ds1_yes[:4], fig2_path)
+    print(f"5. Xuất ảnh kết quả Cơ chế (1) Weakly-Supervised Heatmap trên Dataset 1 (mẫu held-out) -> {fig2_path}")
+    ds1_eval_idx = ds1_yes[6:10] if len(ds1_yes) >= 10 else ds1_yes[:4]
+    ds1_summary = plot_fig2_mechanism1_ds1(model, ds1, ds1_eval_idx, fig2_path)
 
     fig3_path = IMAGE_DIR / "fig3_mechanism2_vitdet_box_head_ds2_ds3_ds4.png"
-    print(f"6. Xuất ảnh kết quả Cơ chế (2) ViTDetBoxHead + MedSAM trên DS2, DS3, DS4 -> {fig3_path}")
+    print(f"6. Xuất ảnh kết quả Cơ chế (2) ViTDetBoxHead + MedSAM trên DS2, DS3, DS4 (mẫu held-out) -> {fig3_path}")
     supervised_tuples = [
-        ("Dataset 2 (indk214)", ds2, ds2_idx[0]),
-        ("Dataset 3 (BRISC 2025)", ds3, ds3_idx[1]),
-        ("Dataset 4 (BraTS2020)", ds4, ds4_idx[0]),
+        ("Dataset 2 (indk214)", ds2, ds2_idx[5] if len(ds2_idx) > 5 else ds2_idx[0]),
+        ("Dataset 3 (BRISC 2025)", ds3, ds3_idx[5] if len(ds3_idx) > 5 else ds3_idx[0]),
+        ("Dataset 4 (BraTS2020)", ds4, ds4_idx[5] if len(ds4_idx) > 5 else ds4_idx[0]),
     ]
     sup_summary = plot_fig3_mechanism2_supervised(model, supervised_tuples, fig3_path)
 

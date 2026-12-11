@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 import hashlib
 import inspect
 from pathlib import Path
+import threading
 import time
 
 import cv2
@@ -42,8 +43,18 @@ __all__ = [
 ]
 
 
+def _same_torch_device(a: torch.device, b: torch.device) -> bool:
+    if a.type != b.type:
+        return False
+    if a.type == "cuda":
+        ai = 0 if a.index is None else a.index
+        bi = 0 if b.index is None else b.index
+        return ai == bi
+    return True
+
+
 class ImageEmbeddingCache:
-    """Bộ nhớ đệm LRU lưu `image_embeddings` của MedSAM Image Encoder theo khóa băm ảnh."""
+    """Bộ nhớ đệm LRU an toàn đa luồng lưu `image_embeddings` của MedSAM Image Encoder theo khóa băm ảnh."""
 
     def __init__(self, max_size: int = 64, store_on_cpu: bool = False):
         if max_size < 0:
@@ -51,49 +62,67 @@ class ImageEmbeddingCache:
         self.max_size = int(max_size)
         self.store_on_cpu = bool(store_on_cpu)
         self._store: OrderedDict[str, torch.Tensor] = OrderedDict()
+        self._lock = threading.RLock()
         self.hits = 0
         self.misses = 0
 
     def get(self, key: str, device: torch.device | str) -> torch.Tensor | None:
-        if self.max_size == 0 or key not in self._store:
-            self.misses += 1
-            return None
-        self._store.move_to_end(key)
-        self.hits += 1
-        emb = self._store[key]
-        return emb.to(device, non_blocking=True) if str(emb.device) != str(device) else emb
+        target = torch.device(device)
+        with self._lock:
+            if self.max_size == 0 or key not in self._store:
+                self.misses += 1
+                return None
+            self._store.move_to_end(key)
+            self.hits += 1
+            emb = self._store[key]
+            if _same_torch_device(emb.device, target):
+                return emb.clone()
+            return emb.to(target, non_blocking=True)
 
     def put(self, key: str, embedding: torch.Tensor) -> None:
-        if self.max_size == 0:
-            return
-        val = embedding.detach().cpu() if self.store_on_cpu else embedding.detach()
-        if key in self._store:
-            self._store.move_to_end(key)
-        self._store[key] = val
-        while len(self._store) > self.max_size:
-            self._store.popitem(last=False)
+        with self._lock:
+            if self.max_size == 0:
+                return
+            if self.store_on_cpu:
+                val = embedding.detach().cpu()
+                if torch.cuda.is_available():
+                    try:
+                        val = val.pin_memory()
+                    except RuntimeError:
+                        pass
+            else:
+                val = embedding.detach().clone()
+            if key in self._store:
+                self._store.move_to_end(key)
+            self._store[key] = val
+            while len(self._store) > self.max_size:
+                self._store.popitem(last=False)
 
     def invalidate(self, key: str) -> bool:
-        return self._store.pop(key, None) is not None
+        with self._lock:
+            return self._store.pop(key, None) is not None
 
     def clear(self) -> None:
-        self._store.clear()
-        self.hits = 0
-        self.misses = 0
+        with self._lock:
+            self._store.clear()
+            self.hits = 0
+            self.misses = 0
 
     def __len__(self) -> int:
-        return len(self._store)
+        with self._lock:
+            return len(self._store)
 
     def stats(self) -> dict:
-        total = self.hits + self.misses
-        return {
-            "size": len(self._store),
-            "max_size": self.max_size,
-            "hits": self.hits,
-            "misses": self.misses,
-            "hit_rate": round(self.hits / total, 4) if total > 0 else 0.0,
-            "store_on_cpu": self.store_on_cpu,
-        }
+        with self._lock:
+            total = self.hits + self.misses
+            return {
+                "size": len(self._store),
+                "max_size": self.max_size,
+                "hits": self.hits,
+                "misses": self.misses,
+                "hit_rate": round(self.hits / total, 4) if total > 0 else 0.0,
+                "store_on_cpu": self.store_on_cpu,
+            }
 
 
 @dataclass
@@ -132,10 +161,13 @@ class PipelineConfig:
     cache_on_cpu: bool = False
     merge_lora_weights: bool = False
 
-    # 6. Hậu xử lý hình thái học
+    # 6. Hậu xử lý hình thái học & tương thích tiền xử lý
     postprocess: PostProcessConfig = field(default_factory=PostProcessConfig)
     vit_interpolation: int = cv2.INTER_AREA
+    sam_interpolation: int = cv2.INTER_CUBIC
+    sam_norm_mode: str = "minmax"       # minmax | div255
     use_fp16_vit: bool = True
+    profile_timings: bool = False       # Bật True khi đo benchmark CUDA chính xác từng bước
 
 
 @dataclass
@@ -193,8 +225,8 @@ class PipelineResult:
         }
 
 
-def _sync_cuda(device: torch.device) -> None:
-    if device.type == "cuda":
+def _sync_cuda(device: torch.device, enabled: bool = False) -> None:
+    if enabled and device.type == "cuda":
         torch.cuda.synchronize(device)
 
 
@@ -203,8 +235,26 @@ def _hash_image_rgb(image_rgb: np.ndarray) -> str:
     h = hashlib.sha256()
     h.update(str(arr.shape).encode("ascii"))
     h.update(arr.dtype.str.encode("ascii"))
-    h.update(arr.tobytes())
+    h.update(memoryview(arr))
     return h.hexdigest()
+
+
+def _to_uint8_safe(arr: np.ndarray) -> np.ndarray:
+    """Chuyển an toàn mọi kiểu dữ liệu ảnh (float32/float64/uint16/int16) về uint8 trước khi gọi OpenCV."""
+    if arr.dtype == np.uint8:
+        return arr
+    f = arr.astype(np.float32, copy=False)
+    if f.size == 0:
+        return np.zeros(arr.shape, dtype=np.uint8)
+    mn, mx = float(np.nanmin(f)), float(np.nanmax(f))
+    if np.issubdtype(arr.dtype, np.floating) and mn >= 0.0 and mx <= 1.0:
+        return np.clip(f * 255.0, 0.0, 255.0).astype(np.uint8)
+    if np.issubdtype(arr.dtype, np.floating) and mn >= 0.0 and mx <= 255.0:
+        return np.clip(f, 0.0, 255.0).astype(np.uint8)
+    # Ảnh y tế 12/16-bit (DICOM/NIfTI) hoặc dải tùy ý -> chuẩn hóa min-max bảo toàn tương phản
+    if mx > mn:
+        return np.clip((f - mn) / (mx - mn) * 255.0, 0.0, 255.0).astype(np.uint8)
+    return np.zeros(arr.shape, dtype=np.uint8)
 
 
 class BrainTumorCascadedPipeline:
@@ -261,25 +311,29 @@ class BrainTumorCascadedPipeline:
         image: np.ndarray,
         input_color: str = "rgb",
     ) -> tuple[np.ndarray, tuple[int, int, int, int], bool]:
-        """Chuẩn hóa về RGB uint8, thực hiện cắt sọ (nếu bật) và cân bằng tương phản CLAHE (nếu bật)."""
+        """Chuẩn hóa an toàn về RGB uint8 (hỗ trợ cả uint16/int16/float64), cắt sọ và CLAHE (nếu bật)."""
         arr = np.asarray(image)
-        if arr.ndim == 2:
-            rgb = cv2.cvtColor(arr, cv2.COLOR_GRAY2RGB)
-        elif arr.ndim == 3 and arr.shape[2] == 4:
+        if arr.ndim not in (2, 3):
+            raise ValueError(f"Định dạng ảnh không hỗ trợ: shape={arr.shape}")
+        arr_u8 = _to_uint8_safe(arr)
+        if arr_u8.ndim == 2:
+            rgb = cv2.cvtColor(arr_u8, cv2.COLOR_GRAY2RGB)
+        elif arr_u8.shape[2] == 1:
+            rgb = cv2.cvtColor(arr_u8[:, :, 0], cv2.COLOR_GRAY2RGB)
+        elif arr_u8.shape[2] == 4:
             code = cv2.COLOR_BGRA2RGB if input_color.lower() == "bgr" else cv2.COLOR_RGBA2RGB
-            rgb = cv2.cvtColor(arr, code)
-        elif arr.ndim == 3 and arr.shape[2] == 3:
-            rgb = cv2.cvtColor(arr, cv2.COLOR_BGR2RGB) if input_color.lower() == "bgr" else arr.copy()
+            rgb = cv2.cvtColor(arr_u8, code)
+        elif arr_u8.shape[2] == 3:
+            rgb = cv2.cvtColor(arr_u8, cv2.COLOR_BGR2RGB) if input_color.lower() == "bgr" else arr_u8.copy()
         else:
             raise ValueError(f"Định dạng ảnh không hỗ trợ: shape={arr.shape}")
 
-        if rgb.dtype != np.uint8:
-            mx = float(rgb.max()) if rgb.size else 0.0
-            rgb = (np.clip(rgb, 0.0, 1.0) * 255.0).astype(np.uint8) if mx <= 1.0 else np.clip(rgb, 0, 255).astype(np.uint8)
-
         h, w = rgb.shape[:2]
         if self.config.use_skull_crop:
-            bgr_for_crop = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+            bgr_for_crop = (
+                arr_u8 if (arr_u8.ndim == 3 and arr_u8.shape[2] == 3 and input_color.lower() == "bgr")
+                else cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+            )
             crop_box, fallback = skull_crop_box(
                 bgr_for_crop,
                 thresh=self.config.skull_thresh,
@@ -315,10 +369,20 @@ class BrainTumorCascadedPipeline:
 
     def _to_sam_tensor(self, rgb: np.ndarray) -> torch.Tensor:
         sz = self.config.sam_image_size
-        resized = cv2.resize(rgb, (sz, sz), interpolation=cv2.INTER_CUBIC).astype(np.float32)
-        mn, mx = float(resized.min()), float(resized.max())
-        normed = (resized - mn) / max(mx - mn, 1e-8)
+        resized = cv2.resize(rgb, (sz, sz), interpolation=self.config.sam_interpolation).astype(np.float32)
+        if self.config.sam_norm_mode == "div255":
+            normed = resized / 255.0
+        else:
+            mn, mx = float(resized.min()), float(resized.max())
+            normed = (resized - mn) / max(mx - mn, 1e-8)
         return torch.from_numpy(normed).permute(2, 0, 1).unsqueeze(0).to(self.device)
+
+    def _compose_cache_key(self, base_key: str) -> str:
+        return (
+            f"{base_key}|sz={self.config.sam_image_size}|fp16={int(self.fp16_active)}"
+            f"|norm={self.config.sam_norm_mode}|interp={self.config.sam_interpolation}"
+            f"|crop={int(self.config.use_skull_crop)}|clahe={int(self.config.use_clahe)}"
+        )
 
     def _label_name(self, pred_class: int, num_classes: int) -> str:
         if num_classes == 2:
@@ -335,19 +399,21 @@ class BrainTumorCascadedPipeline:
         bypass_cache: bool = False,
     ) -> tuple[torch.Tensor, bool, float]:
         t0 = time.perf_counter()
+        full_key = self._compose_cache_key(cache_key)
+        sync = bool(self.config.profile_timings)
         if not bypass_cache and self.config.enable_embedding_cache:
-            cached = self.embedding_cache.get(cache_key, self.device)
+            cached = self.embedding_cache.get(full_key, self.device)
             if cached is not None:
-                _sync_cuda(self.device)
+                _sync_cuda(self.device, sync)
                 return cached, True, (time.perf_counter() - t0) * 1000.0
 
         with torch.inference_mode(), self._autocast_ctx():
             embed = self.medsam_model.encode_image(sam_tensor)
-        _sync_cuda(self.device)
+        _sync_cuda(self.device, sync)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
         if not bypass_cache and self.config.enable_embedding_cache:
-            self.embedding_cache.put(cache_key, embed)
+            self.embedding_cache.put(full_key, embed)
         return embed, False, elapsed_ms
 
     # ------------------------------------------------------------------ Suy luận End-to-End
@@ -389,7 +455,10 @@ class BrainTumorCascadedPipeline:
         }
 
         arr_in = np.asarray(image)
+        if arr_in.ndim not in (2, 3):
+            raise ValueError(f"Định dạng ảnh không hỗ trợ: shape={arr_in.shape}")
         orig_shape = (int(arr_in.shape[0]), int(arr_in.shape[1]))
+        sync = bool(self.config.profile_timings)
         tau = self.config.detection_threshold if detection_threshold is None else float(detection_threshold)
         pad = self.config.box_padding if box_padding is None else float(box_padding)
         active_prompt_mode = (prompt_mode or self.config.prompt_mode).lower().strip()
@@ -405,7 +474,7 @@ class BrainTumorCascadedPipeline:
         timings["preprocess"] = (time.perf_counter() - t0) * 1000.0
 
         # ---- Bước 2: Nhánh 1 (ViT-LoRA phân loại, FP16) ----
-        _sync_cuda(self.device)
+        _sync_cuda(self.device, sync)
         t0 = time.perf_counter()
         vit_autocast = self._autocast_ctx() if self.config.use_fp16_vit else nullcontext()
         with torch.inference_mode(), vit_autocast:
@@ -414,17 +483,23 @@ class BrainTumorCascadedPipeline:
                 if self._vit_supports_return_dict
                 else self.vit_model(vit_tensor)
             )
-        _sync_cuda(self.device)
+        _sync_cuda(self.device, sync)
         timings["stage1_classify"] = (time.perf_counter() - t0) * 1000.0
 
         logits = vit_out["logits"] if isinstance(vit_out, dict) else vit_out
         pred_boxes_norm = vit_out.get("pred_boxes") if isinstance(vit_out, dict) else None
         probs = F.softmax(logits.float(), dim=-1)[0]
         num_classes = int(probs.shape[-1])
-        tumor_prob = float(probs[1].item()) if num_classes == 2 else float(1.0 - probs[self.config.no_tumor_class].item())
+        tumor_prob = float(1.0 - probs[self.config.no_tumor_class].item())
         pred_class = int(probs.argmax().item())
-        pred_label = self._label_name(pred_class, num_classes)
         has_tumor = (tumor_prob >= tau) or (prompt_override is not None)
+        if has_tumor and pred_class == self.config.no_tumor_class and num_classes > 1:
+            tumor_probs_only = probs.clone()
+            tumor_probs_only[self.config.no_tumor_class] = -1.0
+            subtype_idx = int(tumor_probs_only.argmax().item())
+            pred_label = self._label_name(subtype_idx, num_classes)
+        else:
+            pred_label = self._label_name(pred_class, num_classes)
 
         # ---- Ngắt sớm (Early Exit) khi No Tumor ----
         if not has_tumor:
@@ -461,14 +536,19 @@ class BrainTumorCascadedPipeline:
         sam_sz = self.config.sam_image_size
         fused_hm_np = None
 
-        _sync_cuda(self.device)
+        _sync_cuda(self.device, sync)
         t0 = time.perf_counter()
         if prompt_override is not None:
-            box_1024_t = torch.as_tensor(prompt_override["box_1024"], dtype=torch.float32, device=self.device).reshape(1, 4)
+            raw_b = torch.as_tensor(prompt_override["box_1024"], dtype=torch.float32, device=self.device).reshape(4)
+            bx0 = torch.minimum(raw_b[0], raw_b[2]).clamp(0.0, float(sam_sz))
+            by0 = torch.minimum(raw_b[1], raw_b[3]).clamp(0.0, float(sam_sz))
+            bx1 = torch.maximum(raw_b[0], raw_b[2]).clamp(0.0, float(sam_sz))
+            by1 = torch.maximum(raw_b[1], raw_b[3]).clamp(0.0, float(sam_sz))
+            box_1024_t = torch.stack([bx0, by0, bx1, by1]).unsqueeze(0)
             if prompt_override.get("point_coords_1024") is not None and prompt_override.get("point_labels") is not None:
                 pt_coords_t = torch.as_tensor(
                     prompt_override["point_coords_1024"], dtype=torch.float32, device=self.device
-                ).reshape(1, -1, 2)
+                ).reshape(1, -1, 2).clamp(0.0, float(sam_sz))
                 pt_labels_t = torch.as_tensor(
                     prompt_override["point_labels"], dtype=torch.long, device=self.device
                 ).reshape(1, -1)
@@ -509,7 +589,7 @@ class BrainTumorCascadedPipeline:
                 else:
                     pt_coords_t, pt_labels_t = None, None
 
-        _sync_cuda(self.device)
+        _sync_cuda(self.device, sync)
         timings["prompt_gen"] = (time.perf_counter() - t0) * 1000.0
 
         # ---- Bước 4: Nhánh 2 (MedSAM-LoRA với FP16 + Image Embedding Caching) ----
@@ -518,7 +598,7 @@ class BrainTumorCascadedPipeline:
         )
         timings["stage2_encode"] = encode_ms
 
-        _sync_cuda(self.device)
+        _sync_cuda(self.device, sync)
         t0 = time.perf_counter()
         points_arg = (pt_coords_t, pt_labels_t) if (active_prompt_mode == "hybrid" and pt_coords_t is not None) else None
         with torch.inference_mode(), self._autocast_ctx():
@@ -530,7 +610,7 @@ class BrainTumorCascadedPipeline:
                 upsample=True,
             )
             probs_1024 = torch.sigmoid(logits_1024.float())[0, 0]
-        _sync_cuda(self.device)
+        _sync_cuda(self.device, sync)
         timings["stage2_decode"] = (time.perf_counter() - t0) * 1000.0
 
         probs_1024_np = probs_1024.detach().cpu().numpy()
@@ -598,42 +678,109 @@ class BrainTumorCascadedPipeline:
         mask_threshold: float | None = None,
         return_prob_map: bool = False,
     ) -> PipelineResult:
-        """Tái phân vùng trên cùng ảnh MRI với lời nhắc tùy chỉnh, tận dụng Image Embedding Cache."""
-        cropped_rgb, crop_box, _ = self.preprocess_image(image, input_color=input_color)
+        """Tái phân vùng trực tiếp với lời nhắc tùy chỉnh (bỏ qua Stage 1 & cắt sọ lặp, tận dụng Image Embedding Cache)."""
+        t_total_0 = time.perf_counter()
+        arr_in = np.asarray(image)
+        if arr_in.ndim not in (2, 3):
+            raise ValueError(f"Định dạng ảnh không hỗ trợ: shape={arr_in.shape}")
+        orig_shape = (int(arr_in.shape[0]), int(arr_in.shape[1]))
+        sync = bool(self.config.profile_timings)
+        m_thr = self.config.mask_threshold if mask_threshold is None else float(mask_threshold)
+
+        t0 = time.perf_counter()
+        cropped_rgb, crop_box, crop_fallback = self.preprocess_image(image, input_color=input_color)
+        pre_ms = (time.perf_counter() - t0) * 1000.0
+
         x0_c, y0_c, x1_c, y1_c = [float(v) for v in crop_box]
         cw, ch = max(1.0, x1_c - x0_c), max(1.0, y1_c - y0_c)
-        sz = float(self.config.sam_image_size)
+        sam_sz = self.config.sam_image_size
+        sz = float(sam_sz)
 
         bo = np.asarray(box_orig, dtype=np.float32).reshape(4)
-        box_1024 = np.array(
-            [
-                np.clip((bo[0] - x0_c) * (sz / cw), 0.0, sz),
-                np.clip((bo[1] - y0_c) * (sz / ch), 0.0, sz),
-                np.clip((bo[2] - x0_c) * (sz / cw), 0.0, sz),
-                np.clip((bo[3] - y0_c) * (sz / ch), 0.0, sz),
-            ],
-            dtype=np.float32,
-        )
+        bx0 = float(np.clip((min(bo[0], bo[2]) - x0_c) * (sz / cw), 0.0, sz))
+        by0 = float(np.clip((min(bo[1], bo[3]) - y0_c) * (sz / ch), 0.0, sz))
+        bx1 = float(np.clip((max(bo[0], bo[2]) - x0_c) * (sz / cw), 0.0, sz))
+        by1 = float(np.clip((max(bo[1], bo[3]) - y0_c) * (sz / ch), 0.0, sz))
+        box_1024_np = np.array([bx0, by0, bx1, by1], dtype=np.float32)
+        box_1024_t = torch.from_numpy(box_1024_np).to(self.device).unsqueeze(0)
 
-        override: dict = {"box_1024": box_1024}
         use_mode = "box"
+        pt_coords_t = pt_labels_t = None
         if point_coords_orig is not None and point_labels is not None:
             pts = np.asarray(point_coords_orig, dtype=np.float32).reshape(-1, 2).copy()
             pts[:, 0] = np.clip((pts[:, 0] - x0_c) * (sz / cw), 0.0, sz)
             pts[:, 1] = np.clip((pts[:, 1] - y0_c) * (sz / ch), 0.0, sz)
-            override["point_coords_1024"] = pts
-            override["point_labels"] = np.asarray(point_labels, dtype=np.int64).reshape(-1)
+            pt_coords_t = torch.from_numpy(pts).to(self.device).unsqueeze(0)
+            pt_labels_t = torch.as_tensor(point_labels, dtype=torch.long, device=self.device).reshape(1, -1)
             use_mode = "hybrid"
 
         key = image_key if image_key is not None else _hash_image_rgb(cropped_rgb)
-        return self.predict(
-            image,
-            input_color=input_color,
-            image_key=key,
-            prompt_mode=use_mode,
-            mask_threshold=mask_threshold,
-            return_prob_map=return_prob_map,
-            prompt_override=override,
+        sam_tensor = self._to_sam_tensor(cropped_rgb)
+        embed, cache_hit, encode_ms = self._get_or_encode_embedding(sam_tensor, cache_key=key, bypass_cache=False)
+
+        _sync_cuda(self.device, sync)
+        t0 = time.perf_counter()
+        points_arg = (pt_coords_t, pt_labels_t) if (use_mode == "hybrid" and pt_coords_t is not None) else None
+        with torch.inference_mode(), self._autocast_ctx():
+            logits_1024 = self.medsam_model.decode_with_embedding(
+                embed, box_1024_t, points=points_arg, out_size=(sam_sz, sam_sz), upsample=True
+            )
+            probs_1024 = torch.sigmoid(logits_1024.float())[0, 0]
+        _sync_cuda(self.device, sync)
+        decode_ms = (time.perf_counter() - t0) * 1000.0
+
+        probs_1024_np = probs_1024.detach().cpu().numpy()
+        raw_mask_1024 = probs_1024_np > m_thr
+
+        t0 = time.perf_counter()
+        post_mask_1024 = morphological_postprocess(raw_mask_1024, config=self.config.postprocess, prompt_box=box_1024_np)
+        raw_mask_orig = map_mask_to_original(raw_mask_1024, crop_box, orig_shape)
+        final_mask_orig = map_mask_to_original(post_mask_1024, crop_box, orig_shape)
+        prob_map_orig = map_prob_to_original(probs_1024_np, crop_box, orig_shape) if return_prob_map else None
+        box_orig_np = map_box_to_original(box_1024_np, crop_box, src_size=(sam_sz, sam_sz))
+        pt_coords_1024_np = pt_coords_t[0].detach().cpu().numpy().astype(np.float32) if points_arg is not None else None
+        pt_coords_orig_np = (
+            map_points_to_original(pt_coords_1024_np, crop_box, src_size=(sam_sz, sam_sz))
+            if pt_coords_1024_np is not None
+            else None
+        )
+        pt_labels_np = pt_labels_t[0].detach().cpu().numpy().astype(np.int64) if points_arg is not None else None
+        post_ms = (time.perf_counter() - t0) * 1000.0
+
+        return PipelineResult(
+            has_tumor=True,
+            early_exit=False,
+            tumor_prob=1.0,
+            pred_class=1,
+            pred_label="Override Prompt",
+            class_probs=[],
+            orig_shape=orig_shape,
+            crop_box=crop_box,
+            crop_fallback=crop_fallback,
+            prompt_mode_used=use_mode,
+            box_1024=box_1024_np,
+            box_orig=box_orig_np,
+            point_coords_1024=pt_coords_1024_np,
+            point_coords_orig=pt_coords_orig_np,
+            point_labels=pt_labels_np,
+            raw_mask_orig=raw_mask_orig,
+            final_mask_orig=final_mask_orig,
+            raw_mask_1024=raw_mask_1024,
+            prob_map_orig=prob_map_orig,
+            cropped_rgb=None,
+            fused_heatmap_1024=None,
+            cache_hit=cache_hit,
+            cache_key=key,
+            fp16_active=self.fp16_active,
+            timings_ms={
+                "preprocess": pre_ms,
+                "stage1_classify": 0.0,
+                "prompt_gen": 0.0,
+                "stage2_encode": encode_ms,
+                "stage2_decode": decode_ms,
+                "postprocess": post_ms,
+                "total": (time.perf_counter() - t_total_0) * 1000.0,
+            },
         )
 
     # ------------------------------------------------------------------ Nạp từ checkpoint thực
@@ -652,59 +799,58 @@ class BrainTumorCascadedPipeline:
         config: PipelineConfig | None = None,
         device: str | torch.device | None = None,
         verify_medsam_md5: bool = True,
+        local_files_only: bool = False,
     ) -> "BrainTumorCascadedPipeline":
-        """Khởi tạo pipeline hoàn chỉnh từ checkpoint ViT-LoRA (Tuần 3) và MedSAM-LoRA (Tuần 4)."""
+        """Khởi tạo pipeline hoàn chỉnh từ checkpoint ViT-LoRA và MedSAM-LoRA (xác thực chặt khóa khả huấn)."""
+        from engine._common import (
+            load_strict_trainable_weights,
+            remap_vit_lora_state_dict,
+            resolve_checkpoint_state_dict,
+            safe_torch_load,
+        )
+
         dev = str(device or ("cuda" if torch.cuda.is_available() else "cpu"))
 
-        vit_state = torch.load(Path(vit_ckpt), map_location="cpu", weights_only=False)
-        if isinstance(vit_state, dict):
-            sd = vit_state.get("model_state_dict") or vit_state.get("state_dict") or vit_state
-            cfg_meta = vit_state.get("config") or {}
-        else:
-            sd, cfg_meta = vit_state, {}
+        vit_state = safe_torch_load(Path(vit_ckpt), map_location="cpu", allow_unsafe_fallback=True)
+        sd, cfg_meta = resolve_checkpoint_state_dict(vit_state)
 
         inferred_num_classes = int(cfg_meta.get("num_classes") or (2 if cfg_meta.get("task") == "binary" else num_classes))
         inferred_r = int(cfg_meta.get("lora_r", vit_lora_r))
         inferred_alpha = int(cfg_meta.get("lora_alpha", vit_lora_alpha))
+        inferred_sfp = int(cfg_meta.get("sfp_dim", 128))
+        inferred_norm = str(cfg_meta.get("input_norm", "imagenet"))
         inferred_box_head = any(k.startswith("box_head.") for k in sd.keys())
         vit_model = ViTLoRA(
             num_classes=inferred_num_classes,
             lora_r=inferred_r,
             lora_alpha=inferred_alpha,
             use_box_head=use_box_head and inferred_box_head,
+            sfp_dim=inferred_sfp,
+            input_norm=inferred_norm,
             pretrained=True,
+            local_files_only=local_files_only,
         )
-        model_keys = set(vit_model.state_dict().keys())
-        if not any(k in model_keys for k in sd if "lora_" in k):
-            # Hỗ trợ chuyển đổi tên lớp Attention giữa transformers 4.x (query/value) và 5.x (q_proj/v_proj)
-            remapped = {}
-            for k, v in sd.items():
-                nk = k.replace(".attention.query.", ".attention.q_proj.").replace(".attention.value.", ".attention.v_proj.")
-                if nk not in model_keys:
-                    nk = k.replace(".attention.q_proj.", ".attention.query.").replace(".attention.v_proj.", ".attention.value.")
-                remapped[nk] = v
-            sd = remapped
-        vit_model.load_state_dict(sd, strict=False)
+        sd = remap_vit_lora_state_dict(sd, vit_model.state_dict().keys())
+        load_strict_trainable_weights(vit_model, sd)
+
+        msd = None
+        inferred_ms_r = medsam_lora_r
+        inferred_ms_alpha = medsam_lora_alpha
+        if medsam_lora_ckpt is not None:
+            medsam_ck = safe_torch_load(Path(medsam_lora_ckpt), map_location="cpu", allow_unsafe_fallback=True)
+            msd, ms_cfg = resolve_checkpoint_state_dict(medsam_ck)
+            if isinstance(medsam_ck, dict):
+                inferred_ms_r = int(medsam_ck.get("lora_r", ms_cfg.get("lora_r", medsam_lora_r)))
+                inferred_ms_alpha = float(medsam_ck.get("lora_alpha", ms_cfg.get("lora_alpha", medsam_lora_alpha)))
 
         medsam_model = MedSamLoRA.from_checkpoint(
             medsam_base_ckpt,
-            lora_r=medsam_lora_r,
-            lora_alpha=medsam_lora_alpha,
+            lora_r=inferred_ms_r,
+            lora_alpha=inferred_ms_alpha,
             device=dev,
             verify=verify_medsam_md5,
         )
-        if medsam_lora_ckpt is not None:
-            medsam_ck = torch.load(Path(medsam_lora_ckpt), map_location="cpu", weights_only=False)
-            if isinstance(medsam_ck, dict):
-                msd = (
-                    medsam_ck.get("state_dict")
-                    or medsam_ck.get("best_state")
-                    or medsam_ck.get("model_state_dict")
-                    or medsam_ck.get("model_state")
-                    or medsam_ck
-                )
-            else:
-                msd = medsam_ck
-            medsam_model.load_state_dict(msd, strict=False)
+        if msd is not None:
+            load_strict_trainable_weights(medsam_model, msd)
 
         return cls(vit_model=vit_model, medsam_model=medsam_model, config=config, device=dev)

@@ -5,8 +5,10 @@ Kiểm tra: ảnh/mask tồn tại và cùng kích thước; gt_box tính lại 
 gt_box_orig - góc khung cắt = gt_box; mask nhị phân {0, 255}. Lưu reports/build_ds1_ds2/check_samples.png.
 """
 import argparse
+import hashlib
 import json
 import sys
+from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -28,6 +30,25 @@ def main():
     ds2 = json.loads((root / "dataset/ds2_annotations.json").read_text(encoding="utf-8"))
     ds1 = json.loads((root / "dataset/ds1_annotations.json").read_text(encoding="utf-8"))
     errors = []
+
+    # Kiểm tra trùng đường dẫn img_path (vd Y92.jpg vs Y92.png) và rò rỉ pixel SHA-256 giữa các tập
+    for ds_name, ds_rows in (("DS1", ds1), ("DS2", ds2)):
+        path_counts = Counter(r["img_path"] for r in ds_rows)
+        for dup_p, cnt in path_counts.items():
+            if cnt > 1:
+                errors.append(f"{ds_name}: trùng lặp img_path '{dup_p}' ({cnt} bản ghi)")
+        sha_by_split: dict[str, set[str]] = defaultdict(set)
+        for r in ds_rows:
+            sp = r.get("split")
+            p = root / r["img_path"]
+            if sp and p.exists():
+                sha_by_split[str(sp)].add(hashlib.sha256(p.read_bytes()).hexdigest())
+        sp_keys = sorted(sha_by_split.keys())
+        for i in range(len(sp_keys)):
+            for j in range(i + 1, len(sp_keys)):
+                leak = sha_by_split[sp_keys[i]] & sha_by_split[sp_keys[j]]
+                if leak:
+                    errors.append(f"{ds_name}: rò rỉ {len(leak)} ảnh trùng SHA-256 giữa {sp_keys[i]} và {sp_keys[j]}")
 
     seg = [r for r in ds2 if r["has_mask"]]
     for r in seg:

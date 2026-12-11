@@ -121,15 +121,19 @@ class TestViTLoRAArchitecture(unittest.TestCase):
                 pretrained=False,
                 backbone=backbone2,
             )
-            # Copy frozen base weights then overwrite trainable state_dict
+            # Copy frozen base weights then zero ALL trainable weights (head, box_head, AND LoRA adapters)
             model2.load_state_dict(model.state_dict(), strict=True)
-            for p in model2.head.parameters():
-                p.data.zero_()
-            model2.load_lora_checkpoint(ckpt_path)
+            for name, p in model2.named_parameters():
+                if p.requires_grad:
+                    p.data.zero_()
             model.eval()
             model2.eval()
             with torch.no_grad():
                 l1, b1 = model(x, return_box=True)
+                l_zero, _ = model2(x, return_box=True)
+            self.assertFalse(torch.allclose(l1, l_zero, atol=1e-5))
+            model2.load_lora_checkpoint(ckpt_path)
+            with torch.no_grad():
                 l2, b2 = model2(x, return_box=True)
             self.assertTrue(torch.allclose(l1, l2, atol=1e-6))
             self.assertTrue(torch.allclose(b1, b2, atol=1e-6))

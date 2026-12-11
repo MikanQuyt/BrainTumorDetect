@@ -21,6 +21,7 @@ import numpy as np
 import torch
 
 from data.unified_dataset import UnifiedBrainMRIDataset
+from engine._common import save_json_atomic, validate_device
 from models.sam_wrappers import load_segmenter
 from utils.metrics import SegmentationMeter
 
@@ -47,10 +48,11 @@ def main(argv=None):
     ap.add_argument("--out", "--out-dir", dest="out", required=True)
     args = ap.parse_args(argv)
 
+    args.device = validate_device(args.device)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    ds = UnifiedBrainMRIDataset(args.ann, train=False, datasets=args.datasets, split=args.split)
+    ds = UnifiedBrainMRIDataset(args.ann, train=False, datasets=args.datasets, split=args.split, return_224=False)
     ds.records = [r for r in ds.records if r.get("has_mask") and r.get("mask_path") and int(r["has_tumor"]) == 1]
     if args.limit and len(ds.records) > args.limit:
         rng = np.random.RandomState(args.seed)
@@ -79,16 +81,20 @@ def main(argv=None):
         if (i + 1) % 10 == 0 or i + 1 == len(ds):
             print(f"  {i + 1}/{len(ds)}  ({time.time() - t0:.0f}s)", flush=True)
 
+    if not rows:
+        raise SystemExit("Không có mẫu nào có cả box và mask hợp lệ để đánh giá.")
     with open(out / "per_image.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["index", "model", "dice", "iou", "hd95", "pred_empty"], lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
-    summary = {"config": vars(args), "n": len(ds), "models": {m: meters[m].summary() for m in args.models}}
-    (out / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    model_summaries = {m: meters[m].summary() for m in args.models}
+    n_evaluated = model_summaries[args.models[0]]["n"]
+    summary = {"config": vars(args), "n": n_evaluated, "n_candidates": len(ds), "models": model_summaries}
+    save_json_atomic(out / "summary.json", summary)
 
     print("\nTóm tắt (mean ± sd):")
     for m in args.models:
-        s = meters[m].summary()
+        s = model_summaries[m]
         print(f"  {m:7s} Dice={s['dice']['mean']:.4f}±{s['dice']['sd']:.4f}  IoU={s['iou']['mean']:.4f}  "
               f"HD95={s['hd95']['mean']:.2f}px (n_undefined={s['hd95_n_undefined']})")
     print(f"Đã lưu vào {out.resolve()}")

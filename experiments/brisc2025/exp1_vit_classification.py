@@ -25,7 +25,10 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from config import *
-from utils import seed_everything, get_device, compute_cls_metrics, save_json, save_csv, timestamp
+from utils import (
+    seed_everything, get_device, compute_cls_metrics, save_json, save_csv,
+    setup_logging, timestamp,
+)
 
 log = logging.getLogger("vit_cls")
 
@@ -87,7 +90,7 @@ def train_one_epoch(model, loader, criterion, optimizer, device):
         preds = logits.argmax(1)
         correct += (preds == labels).sum().item()
         total += imgs.size(0)
-    return total_loss / total, correct / total
+    return total_loss / max(total, 1), correct / max(total, 1)
 
 
 @torch.no_grad()
@@ -105,7 +108,7 @@ def evaluate_model(model, loader, criterion, device):
         total += imgs.size(0)
         all_preds.extend(preds.cpu().numpy().tolist())
         all_labels.extend(labels.cpu().numpy().tolist())
-    return total_loss / total, correct / total, all_preds, all_labels
+    return total_loss / max(total, 1), correct / max(total, 1), all_preds, all_labels
 
 
 def plot_curves(history: dict, title: str, out_path: Path):
@@ -228,12 +231,13 @@ def run_linear_probing(device):
 
         log.info(f"[LP Epoch {epoch:02d}/{EPOCHS_LP}] Train Loss={tr_loss:.4f} Acc={tr_acc*100:.2f}% | Val Loss={vl_loss:.4f} Acc={vl_acc*100:.2f}%")
 
-        if vl_acc > best_val_acc:
+        if vl_acc > best_val_acc or best_head_state is None:
             best_val_acc = vl_acc
-            best_head_state = head.state_dict().copy()
+            best_head_state = {k: v.detach().cpu().clone() for k, v in head.state_dict().items()}
 
     elapsed = time.time() - t0
-    head.load_state_dict(best_head_state)
+    if best_head_state is not None:
+        head.load_state_dict(best_head_state)
     tst_loss, tst_acc, preds, labels = evaluate_model(head, test_feat_loader, criterion, device)
     log.info(f"[LP TEST RESULT] Acc: {tst_acc*100:.2f}%, Loss: {tst_loss:.4f}")
 
@@ -262,7 +266,8 @@ def run_linear_probing(device):
              "support": metrics['report'][c]['support']} for c in classes]
     save_csv(rows, CLS_RESULTS / "per_class_linear_probe.csv")
 
-    torch.save(best_head_state, CKPT_DIR / "vit_linear_probe_head.pth")
+    if best_head_state is not None:
+        torch.save(best_head_state, CKPT_DIR / "vit_linear_probe_head.pth")
     return metrics
 
 
@@ -274,12 +279,13 @@ def run_full_finetuning(device):
     seed_everything(SEED)
 
     train_raw = datasets.ImageFolder(str(CLS_TRAIN_DIR), transform=build_transforms(True))
+    val_raw   = datasets.ImageFolder(str(CLS_TRAIN_DIR), transform=build_transforms(False))
     test_raw  = datasets.ImageFolder(str(CLS_TEST_DIR), transform=build_transforms(False))
     classes   = train_raw.classes
 
-    train_sub = get_stratified_subset(train_raw, samples_per_class=40, seed=SEED)  # 160 train (fast & effective on CPU)
-    val_sub   = get_stratified_subset(train_raw, samples_per_class=15, seed=SEED+1, exclude_indices=train_sub.indices)  # 60 val (disjoint)
-    test_sub  = get_stratified_subset(test_raw,  samples_per_class=50, seed=SEED)   # 200 test
+    train_sub = get_stratified_subset(train_raw, samples_per_class=40, seed=SEED)
+    val_sub   = get_stratified_subset(val_raw, samples_per_class=15, seed=SEED+1, exclude_indices=train_sub.indices)
+    test_sub  = get_stratified_subset(test_raw,  samples_per_class=50, seed=SEED)
 
     train_loader = DataLoader(train_sub, batch_size=16, shuffle=True)
     val_loader   = DataLoader(val_sub, batch_size=16, shuffle=False)
@@ -287,8 +293,8 @@ def run_full_finetuning(device):
 
     model = timm.create_model(VIT_MODEL_NAME, pretrained=True, num_classes=NUM_CLASSES).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR_FT, weight_decay=WEIGHT_DECAY)
-    epochs_ft = 2
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs_ft)
+    epochs_ft = EPOCHS_FT
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(epochs_ft, 1))
     criterion = nn.CrossEntropyLoss()
 
     history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": []}
@@ -307,9 +313,9 @@ def run_full_finetuning(device):
 
         log.info(f"[FT Epoch {epoch:02d}/{epochs_ft}] Train Loss={tr_loss:.4f} Acc={tr_acc*100:.2f}% | Val Loss={vl_loss:.4f} Acc={vl_acc*100:.2f}%")
 
-        if vl_acc > best_val_acc:
+        if vl_acc > best_val_acc or best_state is None:
             best_val_acc = vl_acc
-            best_state = model.state_dict().copy()
+            best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
     elapsed = time.time() - t0
     if best_state is not None:
@@ -348,7 +354,9 @@ def run_full_finetuning(device):
 
 
 def main():
-    device = get_device("cpu")
+    setup_logging()
+    ensure_output_dirs()
+    device = get_device(DEVICE_PREF)
     lp_json = CLS_RESULTS / "vit_linear_probe_metrics.json"
     if lp_json.exists():
         log.info("Linear Probing metrics already computed, loading cached result...")

@@ -11,27 +11,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import time
 from pathlib import Path
 
-# Bỏ qua kiểm tra torchao không tương thích với peft trên môi trường Colab
-try:
-    import peft.import_utils
-    _orig_is_torchao_available = getattr(peft.import_utils, "is_torchao_available", None)
-    if _orig_is_torchao_available is not None:
-        def _safe_is_torchao_available():
-            try:
-                return _orig_is_torchao_available()
-            except (ImportError, Exception):
-                return False
-        peft.import_utils.is_torchao_available = _safe_is_torchao_available
-        from peft.tuners.lora import torchao as _peft_torchao
-        _peft_torchao.is_torchao_available = _safe_is_torchao_available
-except Exception:
-    pass
-
 from transformers import ViTConfig, ViTModel
 
+from engine._common import save_json_atomic
 from engine.train_vit_lora import main as train_vit_lora_main
 from models.vit_baseline import ViTBaseline
 from models.vit_lora import ViTLoRA
@@ -167,7 +153,32 @@ def main(argv=None):
 
         train_vit_lora_main(cli)
         elapsed = round(time.time() - t0, 2)
-        ablation_results.append({"lora_r": r, "lora_alpha": alpha, "elapsed_sec": elapsed, "run_dir": str(run_dir)})
+        entry = {"lora_r": r, "lora_alpha": alpha, "elapsed_sec": elapsed, "run_dir": str(run_dir)}
+        for m_name in ("test_metrics.json", "val_metrics.json"):
+            mp = run_dir / m_name
+            if mp.exists():
+                m_data = json.loads(mp.read_text(encoding="utf-8-sig"))
+                entry["metrics_file"] = m_name
+                entry["accuracy"] = m_data.get("accuracy")
+                entry["f1"] = m_data.get("f1")
+                det = m_data.get("detection", {})
+                if isinstance(det, dict):
+                    entry["tumor_recall"] = det.get("recall")
+                    entry["specificity"] = det.get("specificity")
+                break
+        ablation_results.append(entry)
+
+    save_json_atomic(out_root / "ablation_summary.json", ablation_results)
+    if ablation_results:
+        all_keys: list[str] = []
+        for row in ablation_results:
+            for k in row.keys():
+                if k not in all_keys:
+                    all_keys.append(k)
+        with open(out_root / "ablation_summary.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=all_keys, lineterminator="\n")
+            w.writeheader()
+            w.writerows(ablation_results)
 
     return ablation_results
 

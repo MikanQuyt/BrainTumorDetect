@@ -9,7 +9,7 @@ data:
   image_size_vit: 224
   image_size_sam: 1024
   batch_size: 32
-  num_workers: 2
+  num_workers: 0
   augmentation:
     horizontal_flip: 0.5
     vertical_flip: 0.5
@@ -43,8 +43,8 @@ vit_lora:
 auto_prompt:
   mode: auto                       # auto | weakly_supervised | box_head | hybrid_box
   detection_threshold: 0.35        # P(Tumor) >= 0.35 -> Recall > 95%
-  box_padding: 0.08                # Mở rộng biên hộp +8%
-  heatmap_threshold: 0.50
+  box_padding: 0.0                 # 0% theo kết luận khảo sát Tuần 4 (tùy chọn 0.08)
+  heatmap_threshold: 0.35
   alpha_layercam: 0.65
   beta_multiplicative: 0.35
 
@@ -52,9 +52,10 @@ medsam_lora:
   checkpoint: checkpoints/medsam_vit_b.pth
   lora_r: 8
   lora_alpha: 16
-  lora_dropout: 0.05
+  lora_dropout: 0.0
   train_mask_decoder: true
   loss_mode: focal                 # focal | bce
+  prompt_mode: box                 # box | hybrid
   dice_weight: 0.5
   pixel_weight: 0.5
   focal_gamma: 2.0
@@ -76,6 +77,8 @@ pipeline:
   box_padding: 0.0                 # 0% theo kết luận khảo sát Tuần 4 (tùy chọn 0.08)
   mask_threshold: 0.50
   use_fp16: true                   # Tối ưu suy luận FP16 trên CUDA
+  sam_norm_mode: minmax            # minmax | div255
+  profile_timings: false
   enable_embedding_cache: true     # Cache Image Embedding (1, 256, 64, 64) theo SHA-256 ảnh
   cache_max_size: 64
   cache_on_cpu: false

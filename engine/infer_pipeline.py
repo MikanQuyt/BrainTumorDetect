@@ -10,6 +10,7 @@ Ví dụ sử dụng trên Google Colab / Linux:
         --out /content/drive/MyDrive/BrainTumorDetect/week5_pipeline/single
 
     # 2. Đánh giá End-to-End + Benchmark FP32 vs FP16 vs Early Exit vs Image Embedding Cache
+    # (Lưu ý: các tập --ann đã qua chuẩn hóa Tuần 1 sẽ tự động tắt skull-crop & CLAHE trừ khi bật --force-skull-crop/--force-clahe)
     python -m engine.infer_pipeline \
         --vit-ckpt /content/drive/MyDrive/BrainTumorDetect/checkpoints/best_lora.pt \
         --medsam-ckpt /content/BrainTumorDetect/checkpoints/medsam_vit_b.pth \
@@ -22,6 +23,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -39,6 +41,7 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 from data.skull_crop import binarize_mask, read_image  # noqa: E402
+from engine._common import save_json_atomic, validate_device  # noqa: E402
 from models.cascaded_pipeline import BrainTumorCascadedPipeline, PipelineConfig, PipelineResult  # noqa: E402
 from utils.metrics import dice_score, hd95, iou_score  # noqa: E402
 from utils.postprocess import PostProcessConfig  # noqa: E402
@@ -144,85 +147,94 @@ def run_benchmark(
     device = pipeline.device
     orig_fp16 = pipeline.config.use_fp16
     orig_cache = pipeline.config.enable_embedding_cache
+    orig_cache_max = pipeline.embedding_cache.max_size
+    orig_profile = pipeline.config.profile_timings
 
-    # Warmup GPU/CPU trước khi bấm giờ
-    for s in samples[: min(warmup, len(samples))]:
-        pipeline.predict(s["rgb"], input_color="rgb", bypass_cache=True)
+    try:
+        pipeline.config.profile_timings = True
 
-    # 1. FP32 (không cache, chạy đủ 2 nhánh cho ảnh có u)
-    pipeline.config.use_fp16 = False
-    pipeline.config.enable_embedding_cache = False
-    pipeline.embedding_cache.clear()
-    if device.type == "cuda":
-        torch.cuda.reset_peak_memory_stats(device)
+        # Warmup GPU/CPU trước khi bấm giờ
+        for s in samples[: min(warmup, len(samples))]:
+            pipeline.predict(s["rgb"], input_color="rgb", bypass_cache=True)
 
-    fp32_lat, fp32_masks = [], {}
-    for idx, s in enumerate(samples):
-        res = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], bypass_cache=True)
-        fp32_lat.append(res.timings_ms["total"])
-        fp32_masks[idx] = res.final_mask_orig
-    fp32_vram_mb = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2)) if device.type == "cuda" else 0.0
+        # 1. FP32 (không cache, có Early Exit ở ngưỡng hiện tại)
+        pipeline.config.use_fp16 = False
+        pipeline.config.enable_embedding_cache = False
+        pipeline.embedding_cache.clear()
+        if device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats(device)
 
-    # 2. FP16 (không cache, có Early Exit) + đo chất lượng Raw vs Postprocess và độ lệch FP16 vs FP32
-    pipeline.config.use_fp16 = True
-    pipeline.config.enable_embedding_cache = False
-    pipeline.embedding_cache.clear()
-    if device.type == "cuda":
-        torch.cuda.reset_peak_memory_stats(device)
+        fp32_lat, fp32_masks = [], {}
+        for idx, s in enumerate(samples):
+            res = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], bypass_cache=True)
+            fp32_lat.append(res.timings_ms["total"])
+            fp32_masks[idx] = res.final_mask_orig
+        fp32_vram_mb = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2)) if device.type == "cuda" else 0.0
 
-    fp16_all_lat, fp16_tumor_lat, fp16_notumor_lat = [], [], []
-    raw_dices, post_dices, raw_ious, post_ious, raw_hds, post_hds = [], [], [], [], [], []
-    fp16_vs_fp32_dice_diffs = []
-    n_early_exit = 0
-    tumor_samples = []
+        # 2. FP16 (không cache, có Early Exit) + đo chất lượng Raw vs Postprocess và độ lệch FP16 vs FP32
+        pipeline.config.use_fp16 = True
+        pipeline.config.enable_embedding_cache = False
+        pipeline.embedding_cache.clear()
+        if device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats(device)
 
-    for idx, s in enumerate(samples):
-        res = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], bypass_cache=True)
-        fp16_all_lat.append(res.timings_ms["total"])
-        if res.early_exit:
-            n_early_exit += 1
-            fp16_notumor_lat.append(res.timings_ms["total"])
-        else:
-            fp16_tumor_lat.append(res.timings_ms["total"])
-            tumor_samples.append((s, res))
+        fp16_all_lat, fp16_tumor_lat, fp16_notumor_lat = [], [], []
+        raw_dices, post_dices, raw_ious, post_ious, raw_hds, post_hds = [], [], [], [], [], []
+        fp16_vs_fp32_dice_diffs = []
+        n_early_exit = 0
+        tumor_samples = []
 
-        gt = s.get("gt_mask")
-        if gt is not None and gt.any():
-            d_raw = dice_score(res.raw_mask_orig, gt)
-            d_post = dice_score(res.final_mask_orig, gt)
-            raw_dices.append(d_raw)
-            post_dices.append(d_post)
-            raw_ious.append(iou_score(res.raw_mask_orig, gt))
-            post_ious.append(iou_score(res.final_mask_orig, gt))
-            h_raw = hd95(res.raw_mask_orig, gt)
-            h_post = hd95(res.final_mask_orig, gt)
-            if not np.isnan(h_raw) and not np.isnan(h_post):
-                raw_hds.append(h_raw)
-                post_hds.append(h_post)
-            d_fp32 = dice_score(fp32_masks[idx], gt)
-            fp16_vs_fp32_dice_diffs.append(abs(d_post - d_fp32))
+        for idx, s in enumerate(samples):
+            res = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], bypass_cache=True)
+            fp16_all_lat.append(res.timings_ms["total"])
+            if res.early_exit:
+                n_early_exit += 1
+                fp16_notumor_lat.append(res.timings_ms["total"])
+            else:
+                fp16_tumor_lat.append(res.timings_ms["total"])
+                tumor_samples.append((s, res))
 
-    fp16_vram_mb = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2)) if device.type == "cuda" else 0.0
+            gt = s.get("gt_mask")
+            if gt is not None and gt.any():
+                d_raw = dice_score(res.raw_mask_orig, gt)
+                d_post = dice_score(res.final_mask_orig, gt)
+                raw_dices.append(d_raw)
+                post_dices.append(d_post)
+                raw_ious.append(iou_score(res.raw_mask_orig, gt))
+                post_ious.append(iou_score(res.final_mask_orig, gt))
+                h_raw = hd95(res.raw_mask_orig, gt)
+                h_post = hd95(res.final_mask_orig, gt)
+                if not np.isnan(h_raw):
+                    raw_hds.append(h_raw)
+                if not np.isnan(h_post):
+                    post_hds.append(h_post)
+                d_fp32 = dice_score(fp32_masks[idx], gt)
+                fp16_vs_fp32_dice_diffs.append(abs(d_post - d_fp32))
 
-    # 3. FP16 + Image Embedding Caching (Cold miss lượt 1 -> Warm cache hit lượt 2 khi đổi prompt/padding)
-    pipeline.config.use_fp16 = True
-    pipeline.config.enable_embedding_cache = True
-    pipeline.embedding_cache.clear()
+        fp16_vram_mb = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2)) if device.type == "cuda" else 0.0
 
-    cold_lat, warm_hit_lat, warm_decode_ms = [], [], []
-    cache_subset = tumor_samples[: min(20, len(tumor_samples))]
-    for s, _ in cache_subset:
-        r_cold = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], prompt_mode="box")
-        cold_lat.append(r_cold.timings_ms["total"])
-        r_warm = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], prompt_mode="hybrid")
-        warm_hit_lat.append(r_warm.timings_ms["total"])
-        warm_decode_ms.append(r_warm.timings_ms["stage2_decode"])
+        # 3. FP16 + Image Embedding Caching (Cold miss lượt 1 -> Warm cache hit lượt 2 khi đổi prompt/padding)
+        pipeline.config.use_fp16 = True
+        pipeline.config.enable_embedding_cache = True
+        cache_subset = tumor_samples[: min(20, len(tumor_samples))]
+        pipeline.embedding_cache.max_size = max(orig_cache_max, len(cache_subset) + 4)
+        pipeline.embedding_cache.clear()
 
-    cache_stats = pipeline.embedding_cache.stats()
+        cold_lat, warm_hit_lat, warm_decode_ms = [], [], []
+        for s, _ in cache_subset:
+            r_cold = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], prompt_mode="box")
+            cold_lat.append(r_cold.timings_ms["total"])
+            r_warm = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], prompt_mode="hybrid")
+            warm_hit_lat.append(r_warm.timings_ms["total"])
+            warm_decode_ms.append(r_warm.timings_ms["stage2_decode"])
 
-    # Khôi phục cấu hình ban đầu
-    pipeline.config.use_fp16 = orig_fp16
-    pipeline.config.enable_embedding_cache = orig_cache
+        cache_stats = pipeline.embedding_cache.stats()
+    finally:
+        # Khôi phục cấu hình ban đầu bất kể có lỗi hay không
+        pipeline.config.use_fp16 = orig_fp16
+        pipeline.config.enable_embedding_cache = orig_cache
+        pipeline.embedding_cache.max_size = orig_cache_max
+        pipeline.config.profile_timings = orig_profile
 
     fp32_stat = _summarize_latencies(fp32_lat)
     fp16_all_stat = _summarize_latencies(fp16_all_lat)
@@ -260,25 +272,27 @@ def run_benchmark(
             "post_iou_mean": round(float(np.mean(post_ious)), 5) if post_ious else None,
             "raw_hd95_mean": round(float(np.mean(raw_hds)), 3) if raw_hds else None,
             "post_hd95_mean": round(float(np.mean(post_hds)), 3) if post_hds else None,
-            "delta_hd95": round(float(np.mean(post_hds) - np.mean(raw_hds)), 3) if raw_hds else None,
+            "delta_hd95": round(float(np.mean(post_hds) - np.mean(raw_hds)), 3) if (raw_hds and post_hds) else None,
             "fp16_vs_fp32_mean_abs_dice_diff": round(float(np.mean(fp16_vs_fp32_dice_diffs)), 6) if fp16_vs_fp32_dice_diffs else None,
         },
     }
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "benchmark_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    save_json_atomic(out_dir / "benchmark_summary.json", summary)
 
     rows = [
-        ("FP32 (No Cache)", fp32_stat["mean_ms"], fp32_stat["median_ms"], fp32_stat["fps"], 1.0, fp32_vram_mb),
-        ("FP16 + Early Exit (All)", fp16_all_stat["mean_ms"], fp16_all_stat["median_ms"], fp16_all_stat["fps"], summary["fp16_no_cache_all"]["speedup_vs_fp32"], fp16_vram_mb),
+        ("FP32 + Early Exit (No Cache)", fp32_stat["mean_ms"], fp32_stat["median_ms"], fp32_stat["fps"], 1.0, fp32_vram_mb),
+        ("FP16 + Early Exit (No Cache)", fp16_all_stat["mean_ms"], fp16_all_stat["median_ms"], fp16_all_stat["fps"], summary["fp16_no_cache_all"]["speedup_vs_fp32"], fp16_vram_mb),
         ("FP16 Tumor (Cold Miss)", cold_stat["mean_ms"], cold_stat["median_ms"], cold_stat["fps"], round(fp32_stat["mean_ms"] / max(cold_stat["mean_ms"], 1e-6), 2) if cold_stat["mean_ms"] > 0 else 0.0, fp16_vram_mb),
         ("FP16 + Embedding Cache Hit", warm_stat["mean_ms"], warm_stat["median_ms"], warm_stat["fps"], round(fp32_stat["mean_ms"] / max(warm_stat["mean_ms"], 1e-6), 2) if warm_stat["mean_ms"] > 0 else 0.0, fp16_vram_mb),
         ("FP16 Early Exit (No Tumor)", fp16_notumor_stat["mean_ms"], fp16_notumor_stat["median_ms"], fp16_notumor_stat["fps"], round(fp32_stat["mean_ms"] / max(fp16_notumor_stat["mean_ms"], 1e-6), 2) if fp16_notumor_stat["mean_ms"] > 0 else 0.0, fp16_vram_mb),
     ]
-    with open(out_dir / "benchmark_summary.csv", "w", newline="", encoding="utf-8") as f:
+    csv_tmp = out_dir / "benchmark_summary.csv.tmp"
+    with open(csv_tmp, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["mode", "mean_ms", "median_ms", "fps", "speedup_vs_fp32", "peak_vram_mb"])
         w.writerows(rows)
+    os.replace(csv_tmp, out_dir / "benchmark_summary.csv")
 
     _plot_benchmark(rows, summary["postprocess_quality"], out_dir / "benchmark_latency_and_postprocess.png")
     return summary
@@ -329,7 +343,7 @@ def _plot_benchmark(rows: list[tuple], post_q: dict, out_path: Path) -> None:
 
 
 def _load_samples_from_ann(ann_path: Path, split: str, limit: int, root: Path) -> list[dict]:
-    records = json.loads(ann_path.read_text(encoding="utf-8"))
+    records = json.loads(ann_path.read_text(encoding="utf-8-sig"))
     if split:
         records = [r for r in records if str(r.get("split", "")) == split]
     if limit > 0:
@@ -371,7 +385,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--medsam-lora-ckpt", default=None, help="Đường dẫn checkpoint MedSAM-LoRA (Tuần 4)")
     ap.add_argument("--num-classes", type=int, default=4)
     ap.add_argument("--vit-lora-r", type=int, default=8)
+    ap.add_argument("--vit-lora-alpha", type=float, default=16.0)
     ap.add_argument("--medsam-lora-r", type=int, default=8)
+    ap.add_argument("--medsam-lora-alpha", type=float, default=16.0)
     ap.add_argument("--no-verify", action="store_true")
 
     ap.add_argument("--image", default=None, help="Đường dẫn 1 ảnh MRI đầu vào")
@@ -383,6 +399,8 @@ def main(argv: list[str] | None = None) -> None:
 
     ap.add_argument("--no-skull-crop", action="store_true")
     ap.add_argument("--no-clahe", action="store_true")
+    ap.add_argument("--force-skull-crop", action="store_true", help="Ép bật cắt sọ ngay cả khi dùng --ann đã tiền xử lý")
+    ap.add_argument("--force-clahe", action="store_true", help="Ép bật CLAHE ngay cả khi dùng --ann đã tiền xử lý")
     ap.add_argument("--threshold", type=float, default=0.35, help="Ngưỡng ngắt sớm P(Tumor)")
     ap.add_argument("--prompt-mode", choices=["hybrid", "box"], default="hybrid")
     ap.add_argument("--box-padding", type=float, default=0.0)
@@ -398,10 +416,19 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--out", required=True, help="Thư mục lưu kết quả")
     args = ap.parse_args(argv)
+    validate_device(args.device)
+
+    # Ảnh trong dataset/*_annotations.json đã qua chuẩn hóa Tuần 1 (cắt sọ + CLAHE/Z-score);
+    # mặc định tắt xử lý lặp để tránh double-crop/double-CLAHE làm sai lệch hộp & mask GT.
+    is_preprocessed_ann = bool(args.ann and not args.image and not args.image_dir)
+    use_skull_crop = bool(args.force_skull_crop) if is_preprocessed_ann else (not args.no_skull_crop)
+    use_clahe = bool(args.force_clahe) if is_preprocessed_ann else (not args.no_clahe)
+    if is_preprocessed_ann and not (args.force_skull_crop or args.force_clahe) and not (args.no_skull_crop and args.no_clahe):
+        print("[Info] Phát hiện đầu vào --ann (đã tiền xử lý): tự động đặt use_skull_crop=False, use_clahe=False.", flush=True)
 
     cfg = PipelineConfig(
-        use_skull_crop=not args.no_skull_crop,
-        use_clahe=not args.no_clahe,
+        use_skull_crop=use_skull_crop,
+        use_clahe=use_clahe,
         detection_threshold=args.threshold,
         prompt_mode=args.prompt_mode,
         box_padding=args.box_padding,
@@ -419,7 +446,9 @@ def main(argv: list[str] | None = None) -> None:
         medsam_lora_ckpt=args.medsam_lora_ckpt,
         num_classes=args.num_classes,
         vit_lora_r=args.vit_lora_r,
+        vit_lora_alpha=args.vit_lora_alpha,
         medsam_lora_r=args.medsam_lora_r,
+        medsam_lora_alpha=args.medsam_lora_alpha,
         config=cfg,
         device=args.device,
         verify_medsam_md5=not args.no_verify,
@@ -432,9 +461,11 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit(f"Không đọc được ảnh: {args.image}")
         samples.append({"key": Path(args.image).name, "path": args.image, "rgb": cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), "gt_mask": None})
     elif args.image_dir:
-        for p in sorted(Path(args.image_dir).glob("*"))[: max(1, args.limit)]:
-            if p.suffix.lower() not in (".png", ".jpg", ".jpeg", ".bmp"):
-                continue
+        img_exts = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
+        img_files = [p for p in sorted(Path(args.image_dir).glob("*")) if p.is_file() and p.suffix.lower() in img_exts]
+        if args.limit > 0:
+            img_files = img_files[: args.limit]
+        for p in img_files:
             bgr = read_image(p, cv2.IMREAD_COLOR)
             if bgr is not None:
                 samples.append({"key": p.name, "path": str(p), "rgb": cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), "gt_mask": None})
@@ -442,6 +473,9 @@ def main(argv: list[str] | None = None) -> None:
         samples = _load_samples_from_ann(Path(args.ann), split=args.split, limit=args.limit, root=Path(args.root))
     else:
         raise SystemExit("Cần truyền một trong các tham số: --image, --image-dir hoặc --ann.")
+
+    if not samples:
+        raise SystemExit("Không nạp được ảnh MRI hợp lệ nào.")
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -460,7 +494,7 @@ def main(argv: list[str] | None = None) -> None:
                 title_prefix=f"{Path(s['key']).name} — ",
             )
 
-    (out_dir / "predictions.json").write_text(json.dumps(summaries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    save_json_atomic(out_dir / "predictions.json", summaries)
     print(f"Đã suy luận {len(summaries)} ảnh | Cache stats: {pipeline.embedding_cache.stats()}")
 
     if args.benchmark:

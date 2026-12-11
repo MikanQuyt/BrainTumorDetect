@@ -7,6 +7,7 @@ import copy
 import csv
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 
@@ -23,6 +24,15 @@ from experiments.vit_data import collect_samples, make_splits, prepare_images
 
 MODEL = "vit_tiny_patch16_224.augreg_in21k_ft_in1k"
 SCALARS = ("accuracy", "precision", "recall", "f1", "auc", "tumor_recall")
+
+
+def _sha256_file(path: Path, chunk_size: int = 1 << 20) -> str:
+    """Python 3.10-compatible streaming SHA-256."""
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while chunk := f.read(chunk_size):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def save_json(path, data):
@@ -78,6 +88,8 @@ def run_epoch(model, loader, device, norm, bf16, *, optimizer=None, collect=Fals
                 logits = model(x)
                 loss = nn.functional.cross_entropy(logits, target)
             if training:
+                if not torch.isfinite(loss):
+                    raise ValueError(f"Non-finite training loss encountered: {float(loss.detach())}")
                 loss.backward()
                 optimizer.step()
             loss_sum += float(loss.detach()) * len(target)
@@ -85,8 +97,9 @@ def run_epoch(model, loader, device, norm, bf16, *, optimizer=None, collect=Fals
             count += len(target)
             if collect:
                 probabilities.append(logits.float().softmax(dim=1).detach().cpu().numpy())
-    stats = {"loss": loss_sum / count, "accuracy": correct / count}
-    return stats, np.concatenate(probabilities) if collect else None
+    denom = max(count, 1)
+    stats = {"loss": loss_sum / denom, "accuracy": correct / denom}
+    return stats, (np.concatenate(probabilities) if (collect and probabilities) else None)
 
 
 def classification_metrics(target, probabilities, classes):
@@ -97,18 +110,28 @@ def classification_metrics(target, probabilities, classes):
     precision, recall, f1, _ = precision_recall_fscore_support(
         target, prediction, labels=class_ids, average=average, zero_division=0,
     )
-    if len(classes) == 2:
-        auc = float(roc_auc_score(target, probabilities[:, 1]))
-    else:
-        auc = float(roc_auc_score(target, probabilities, multi_class="ovr", average="macro"))
+    try:
+        if len(classes) == 2:
+            auc = float(roc_auc_score(target, probabilities[:, 1]))
+        else:
+            auc = float(roc_auc_score(target, probabilities, multi_class="ovr", average="macro"))
+    except ValueError:
+        auc = float("nan")
+    n_pos = int((target > 0).sum())
+    tumor_rec = float(((target > 0) & (prediction > 0)).sum() / n_pos) if n_pos > 0 else float("nan")
+    row_sums = matrix.sum(axis=1)
+    cls_rec = {
+        c: (float(matrix[i, i] / row_sums[i]) if row_sums[i] > 0 else float("nan"))
+        for i, c in enumerate(classes)
+    }
     return {
-        "accuracy": float((target == prediction).mean()),
+        "accuracy": float((target == prediction).mean()) if len(target) else float("nan"),
         "precision": float(precision),
         "recall": float(recall),
         "f1": float(f1),
         "auc": auc,
-        "tumor_recall": float(((target > 0) & (prediction > 0)).sum() / (target > 0).sum()),
-        "class_recall": dict(zip(classes, (matrix.diagonal() / matrix.sum(axis=1)).tolist())),
+        "tumor_recall": tumor_rec,
+        "class_recall": cls_rec,
         "confusion_matrix": matrix.tolist(),
     }
 
@@ -144,7 +167,7 @@ def run_trial(backbone, values, labels, classes, split, mode, norm, device, args
             "val_accuracy": val["accuracy"],
         }
         history.append(row)
-        if best is None or val["loss"] < best["val_loss"]:
+        if best is None or (math.isfinite(val["loss"]) and val["loss"] < best["val_loss"]):
             best = row
             best_state = {name: value.detach().cpu().clone() for name, value in model.state_dict().items()}
         if epoch == 1 or epoch % 5 == 0 or epoch == epochs:
@@ -154,7 +177,8 @@ def run_trial(backbone, values, labels, classes, split, mode, norm, device, args
                 flush=True,
             )
 
-    model.load_state_dict(best_state)
+    if best_state is not None:
+        model.load_state_dict(best_state)
     test, probabilities = run_epoch(model, test_loader, device, norm, args.bf16, collect=True)
     target = labels[split.test].numpy()
     result = {
@@ -190,7 +214,10 @@ def run(args):
     if args.bf16 and device.type == "cuda" and not torch.cuda.is_bf16_supported():
         raise ValueError("This GPU does not support BF16. Run without --bf16.")
     torch.set_num_threads(args.threads)
-    torch.set_num_interop_threads(1)
+    try:
+        torch.set_num_interop_threads(1)
+    except RuntimeError:
+        pass
     torch.manual_seed(args.seed)
 
     samples, classes = collect_samples(args.dataset, args.data)
@@ -224,10 +251,7 @@ def run(args):
         torch.tensor(backbone.pretrained_cfg[key], dtype=torch.float32, device=device).view(1, 3, 1, 1)
         for key in ("mean", "std")
     )
-    weights_hash = None
-    if args.weights is not None:
-        with args.weights.open("rb") as file:
-            weights_hash = hashlib.file_digest(file, "sha256").hexdigest()
+    weights_hash = _sha256_file(args.weights) if args.weights is not None else None
     metadata = {
         "dataset": args.dataset,
         "classes": classes,

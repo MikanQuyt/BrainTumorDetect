@@ -152,7 +152,12 @@ class TestWeek4Geometry(unittest.TestCase):
 class TestTinySAMTraining(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls._prev_threads = torch.get_num_threads()
         torch.set_num_threads(1)
+
+    @classmethod
+    def tearDownClass(cls):
+        torch.set_num_threads(cls._prev_threads)
 
     def test_checkpointing_preserves_forward_gradients_and_frozen_weights(self):
         torch.manual_seed(8)

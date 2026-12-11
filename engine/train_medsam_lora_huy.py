@@ -88,7 +88,7 @@ def export_prompts(args, partitions, manifest):
         raise ValueError('Expected Huy Week 3 DS2 loss_best.pth')
     if ck['identity']['records_sha256'] != manifest['records_sha256']:
         raise ValueError('ViT checkpoint and DS2 annotations differ')
-    selected = json.loads(args.vit_threshold.read_text(encoding='utf-8'))['best']['threshold']
+    selected = json.loads(args.vit_threshold.read_text(encoding='utf-8-sig'))['best']['threshold']
     if not 0.35 <= selected <= 0.40:
         raise ValueError('Expected the Week 3 threshold selected on validation')
     model = ViTLoRA(num_classes=4, lora_r=8, lora_alpha=16, use_box_head=True,
@@ -119,7 +119,7 @@ def export_prompts(args, partitions, manifest):
                'vit_threshold_sha256': file_digest(args.vit_threshold),
                'box_padding_applied': 0.0, 'rows': rows}
     path = args.out / 'raw_vit_prompts.json'
-    if path.exists() and json.loads(path.read_text(encoding='utf-8')) != payload:
+    if path.exists() and json.loads(path.read_text(encoding='utf-8-sig')) != payload:
         raise ValueError('Prompt cache exists with different predictions; use a new output directory')
     atomic_json(path, payload)
     sync_outputs(args)
@@ -128,7 +128,7 @@ def export_prompts(args, partitions, manifest):
 
 def read_prompts(args, partitions, manifest):
     path = args.out / 'raw_vit_prompts.json'
-    cache = json.loads(path.read_text(encoding='utf-8'))
+    cache = json.loads(path.read_text(encoding='utf-8-sig'))
     if cache['format_version'] != 1 or cache['manifest'] != manifest or cache['box_padding_applied'] != 0:
         raise ValueError('Prompt cache does not match the verified dataset or contains padded boxes')
     expected = {(part, row['sample_id']) for part in ('val', 'test') for row in partitions[part]}
@@ -229,31 +229,32 @@ def optimizer_for(model, args):
 
 def probe(args, partitions):
     """Real 1024px forward/backward; no MRI performance claims and no training checkpoint."""
-    if not args.device.startswith('cuda'):
+    dev = torch.device(args.device)
+    if dev.type != 'cuda':
         raise ValueError('The hardware probe requires CUDA; CPU smoke tests are separate')
-    torch.cuda.reset_peak_memory_stats()
+    torch.cuda.reset_peak_memory_stats(dev)
     seed_everything(args.seed)
     start = time.perf_counter()
     model = load_model(args)
     optimizer, scaler = optimizer_for(model, args)
     criterion = SegmentationLoss(mode=args.loss)
-    torch.cuda.synchronize()
+    torch.cuda.synchronize(dev)
     step_start = time.perf_counter()
     try:
         loss = train_epoch(model, partitions['train'], args, optimizer, scaler, criterion,
                            epoch=0, max_steps=args.probe_steps)
-        torch.cuda.synchronize()
+        torch.cuda.synchronize(dev)
     except torch.cuda.OutOfMemoryError:
         atomic_json(args.out / 'hardware_probe.json', {'passed': False, 'reason': 'CUDA out of memory',
-                    'gpu': torch.cuda.get_device_name(), 'batch_size': args.batch_size,
+                    'gpu': torch.cuda.get_device_name(dev), 'batch_size': args.batch_size,
                     'gradient_checkpointing': args.gradient_checkpointing})
         sync_outputs(args)
         raise RuntimeError('Full 1024px MedSAM-LoRA does not fit this GPU/config. Do not start the full run.') from None
     duration = time.perf_counter() - step_start
-    result = {'passed': True, 'gpu': torch.cuda.get_device_name(), 'torch': torch.__version__,
-              'total_vram_gib': torch.cuda.get_device_properties(0).total_memory / 2**30,
-              'peak_allocated_gib': torch.cuda.max_memory_allocated() / 2**30,
-              'peak_reserved_gib': torch.cuda.max_memory_reserved() / 2**30,
+    result = {'passed': True, 'gpu': torch.cuda.get_device_name(dev), 'torch': torch.__version__,
+              'total_vram_gib': torch.cuda.get_device_properties(dev).total_memory / 2**30,
+              'peak_allocated_gib': torch.cuda.max_memory_allocated(dev) / 2**30,
+              'peak_reserved_gib': torch.cuda.max_memory_reserved(dev) / 2**30,
               'steps': args.probe_steps, 'batch_size': args.batch_size,
               'gradient_checkpointing': args.gradient_checkpointing,
               'seconds_per_train_step_including_first_step': duration / args.probe_steps,
@@ -286,7 +287,9 @@ def train(args, partitions, prompts, identity):
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs)
     criterion = SegmentationLoss(mode=args.loss)
     latest_path, best_path = args.out / 'loss_latest.pth', args.out / 'loss_best.pth'
-    start_epoch, bad, best_epoch, best_loss, best_state, history = 1, 0, 0, float('inf'), None, []
+    start_epoch, bad, best_epoch, best_loss, patience_best_loss, best_state, history = (
+        1, 0, 0, float('inf'), float('inf'), None, []
+    )
     if latest_path.exists():
         if args.resume == 'never':
             raise ValueError('Run already exists; choose --resume auto or a new output directory')
@@ -298,6 +301,7 @@ def train(args, partitions, prompts, identity):
         restore_rng(ck['rng'])
         start_epoch, bad, best_epoch = ck['epoch'] + 1, ck['bad_epochs'], ck['best_epoch']
         best_loss, best_state, history = ck['best_loss'], ck['best_state'], ck['history']
+        patience_best_loss = ck.get('patience_best_loss', best_loss)
         atomic_checkpoint(best_path, best_payload(ck))
         print(f'RESUME epoch={start_epoch}; best={best_epoch}; patience={bad}/{args.patience}', flush=True)
     atomic_json(args.out / 'config.json', {'identity': identity, 'versions': versions(), 'params': model.param_counts(),
@@ -315,8 +319,12 @@ def train(args, partitions, prompts, identity):
             raise FloatingPointError('Nonfinite validation loss; last checkpoint is preserved')
         scheduler.step()
         improved = va['val_loss'] < best_loss
-        significant = va['val_loss'] < best_loss - args.min_delta
-        bad = 0 if significant else bad + 1
+        significant = va['val_loss'] < patience_best_loss - args.min_delta
+        if significant:
+            patience_best_loss = va['val_loss']
+            bad = 0
+        else:
+            bad += 1
         if improved:
             best_loss, best_epoch, best_state = va['val_loss'], epoch, model.trainable_state_dict()
         row = {'epoch': epoch, 'train_loss': tr_loss, **va, 'best_epoch': best_epoch,
@@ -326,7 +334,8 @@ def train(args, partitions, prompts, identity):
         latest = {'format_version': 1, 'identity': identity, 'epoch': epoch,
                   'model_state': model.trainable_state_dict(), 'optimizer': optimizer.state_dict(),
                   'scheduler': scheduler.state_dict(), 'scaler': scaler.state_dict(), 'rng': rng_state(),
-                  'best_loss': best_loss, 'best_epoch': best_epoch, 'best_state': best_state,
+                  'best_loss': best_loss, 'patience_best_loss': patience_best_loss,
+                  'best_epoch': best_epoch, 'best_state': best_state,
                   'bad_epochs': bad, 'history': history}
         atomic_checkpoint(latest_path, latest)
         if improved:
@@ -401,7 +410,7 @@ def select_padding(rows):
 
 
 def evaluate(args, partitions, prompts, identity):
-    completed = json.loads((args.out / 'training_complete.json').read_text(encoding='utf-8'))
+    completed = json.loads((args.out / 'training_complete.json').read_text(encoding='utf-8-sig'))
     if completed['identity'] != identity:
         raise ValueError('Training completion identity differs')
     best = load_run_checkpoint(args.out / 'loss_best.pth', identity)
@@ -450,7 +459,7 @@ def plot_results(out, groups):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    with (out / 'history.csv').open(encoding='utf-8') as file:
+    with (out / 'history.csv').open(encoding='utf-8-sig') as file:
         history = list(csv.DictReader(file))
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     epochs = [int(r['epoch']) for r in history]

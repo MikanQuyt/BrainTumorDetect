@@ -146,7 +146,7 @@ class MedSamRunner:
         from segment_anything import sam_model_registry
         self.torch, self.device = torch, device
         model = sam_model_registry["vit_b"](checkpoint=None)
-        state = torch.load(str(ckpt), map_location="cpu")
+        state = torch.load(str(ckpt), map_location="cpu", weights_only=True)
         if isinstance(state, dict) and "model" in state and not any(k.startswith("image_encoder") for k in state):
             state = state["model"]
         model.load_state_dict(state)
@@ -208,11 +208,15 @@ def case_key(r):
     for k in ("case_id", "patient_id"):
         if r.get(k):
             return str(r[k])
+    if r.get("volume") is not None:
+        return f"volume_{r['volume']}"
     return Path(str(r.get("img_path", ""))).stem
 
 
 def inspect_json(records, root):
     print(f"Tong so ban ghi: {len(records)}")
+    if not records:
+        return
     print("Cac truong cua ban ghi dau tien:", list(records[0].keys()))
     print("Ban ghi dau tien:", records[0])
     with_box = [r for r in records if r.get("gt_box") is not None]
@@ -253,7 +257,8 @@ def main():
     ap.add_argument("--inspect", action="store_true", help="In cau truc JSON roi thoat")
     args = ap.parse_args()
 
-    records = json.load(open(args.ann, encoding="utf-8"))
+    with open(args.ann, encoding="utf-8-sig") as f:
+        records = json.load(f)
     if args.inspect:
         inspect_json(records, args.root)
         return
@@ -272,15 +277,18 @@ def main():
         recs.append(r)
     if not recs:
         sys.exit("Khong co ban ghi nao thoa dieu kien (split/fold/gt_box). Chay lai voi --inspect de xem JSON.")
-    if args.limit and args.limit < len(recs):
-        pick = np.sort(np.random.RandomState(args.seed).permutation(len(recs))[: args.limit])
-        recs = [recs[i] for i in pick]
+    if args.limit is not None:
+        if args.limit <= 0:
+            sys.exit("--limit phai > 0 (hoac bo trong de chay toan bo).")
+        if args.limit < len(recs):
+            pick = np.sort(np.random.RandomState(args.seed).permutation(len(recs))[: args.limit])
+            recs = [recs[i] for i in pick]
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     csv_path = out_dir / "oracle_results.csv"
     done = set()
-    if args.resume and csv_path.exists():
+    if args.resume and csv_path.exists() and csv_path.stat().st_size > 0:
         done = set(pd.read_csv(csv_path)["idx"].tolist())
         print(f"Resume: bo qua {len(done)} anh da xong.")
     elif csv_path.exists():
@@ -354,8 +362,10 @@ def main():
                 row[f"dice_{rn.name}"], row[f"iou_{rn.name}"] = dice_iou(pred, mask)
                 row[f"empty_{rn.name}"] = int(pred.sum() == 0)
                 if rn.name in mask_dirs:
-                    cv2.imencode(".png", (pred.astype(np.uint8) * 255))[1].tofile(
-                        str(mask_dirs[rn.name] / f"{idx:06d}.png"))
+                    ok_enc, enc_buf = cv2.imencode(".png", (pred.astype(np.uint8) * 255))
+                    if not ok_enc:
+                        raise RuntimeError(f"Khong ma hoa duoc PNG mask cho idx={idx}")
+                    enc_buf.tofile(str(mask_dirs[rn.name] / f"{idx:06d}.png"))
             rows.append(row)
         except Exception as e:
             errors.append((idx, repr(e)))
@@ -365,15 +375,17 @@ def main():
 
     prev_path = out_dir / "run_info.json"
     if args.resume and prev_path.exists():
-        prev = json.load(open(prev_path, encoding="utf-8"))
+        with open(prev_path, encoding="utf-8") as f:
+            prev = json.load(f)
         for k, v in prev.get("box_conventions", {}).items():
             conv_counter[k] += v
         info["started"] = prev.get("started", info["started"])
     info.update(box_conventions=dict(conv_counter), n_errors=len(errors),
                 errors=[f"{i}: {e}" for i, e in errors[:20]], finished=time.strftime("%Y-%m-%d %H:%M:%S"))
-    json.dump(info, open(out_dir / "run_info.json", "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    with open(out_dir / "run_info.json", "w", encoding="utf-8") as f:
+        json.dump(info, f, indent=2, ensure_ascii=False)
 
-    if csv_path.exists():
+    if csv_path.exists() and csv_path.stat().st_size > 0:
         df = pd.read_csv(csv_path)
         print(f"\nDa luu {len(df)} dong vao {csv_path}")
         for rn in runners:

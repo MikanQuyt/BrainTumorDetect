@@ -15,7 +15,7 @@ BrainTumorDetect/
 ├── configs/
 │   └── default.yaml                # Cấu hình siêu tham số thống nhất (Data, ViT Baseline, ViT-LoRA, Auto-Prompt, MedSAM)
 ├── data/                           # [Tuần 1] Tiền xử lý hộp sọ, CLAHE, 3D-to-2D BraTS, EDA & Unified DataLoader
-│   ├── skull_crop.py               # Cắt khung sọ tự động (Otsu + Connected Components) & cân bằng sáng CLAHE
+│   ├── skull_crop.py               # Cắt khung sọ tự động (Fixed threshold + findContours) & cân bằng sáng CLAHE
 │   ├── build_ds1_ds2.py            # Chuẩn hóa Dataset 1 (Navoneel) & Dataset 2 (indk214)
 │   ├── build_ds3.py                # Chuẩn hóa Dataset 3 (BRISC 2025) & khử trùng lặp SHA-256
 │   ├── build_dataset.py            # Chuẩn hóa Dataset 4 (BraTS2020 NIfTI 3D -> PNG đa xung FLAIR, T1ce, T2)
@@ -43,6 +43,7 @@ BrainTumorDetect/
 │   ├── postprocess.py              # [Tuần 5] Hậu xử lý hình thái học (Opening, Closing, Fill Holes, Connected Component) & ánh xạ ngược tọa độ
 │   └── checkpoints.py              # Xác thực MD5 checkpoint SAM & MedSAM
 ├── engine/                         # Pipeline Huấn luyện, Đánh giá & Suy luận Hợp nhất
+│   ├── _common.py                  # Tiện ích dùng chung (seed, validate_device, atomic save/load, remap khóa ViT-LoRA 4.x/5.x)
 │   ├── train_vit.py                # Huấn luyện ViT Baseline (Tuần 2)
 │   ├── eval_sam.py                 # Đánh giá Zero-shot SAM / MedSAM với Oracle Box (Tuần 2)
 │   ├── train_vit_lora.py           # Huấn luyện & đánh giá ViT-LoRA + ViTDetBoxHead + AutoPromptGenerator (Tuần 3)

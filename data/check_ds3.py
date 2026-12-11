@@ -69,10 +69,13 @@ def main():
     pat_by_split = {sp: {r["patient_id"] for r in ds3 if r["split"] == sp} for sp in splits}
     sha_by_split = {sp: {r["sha256"] for r in ds3 if r["split"] == sp} for sp in splits}
 
+    total_leak_pat, total_leak_sha = 0, 0
     for i, s1 in enumerate(splits):
         for s2 in splits[i + 1:]:
             leak_pat = pat_by_split[s1] & pat_by_split[s2]
             leak_sha = sha_by_split[s1] & sha_by_split[s2]
+            total_leak_pat += len(leak_pat)
+            total_leak_sha += len(leak_sha)
             if leak_pat:
                 errors.append(f"Rò rỉ {len(leak_pat)} patient_id giữa {s1} và {s2}")
             if leak_sha:
@@ -85,8 +88,8 @@ def main():
         pct = 100.0 * len(sub) / max(1, n_total)
         cls_cnt = {CLASS_NAME[k]: v for k, v in sorted(Counter(r["sub_class_label"] for r in sub).items())}
         print(f"  - {sp:5s}: {len(sub):4d} mẫu ({pct:5.2f}%), {len(pat_by_split[sp]):4d} bệnh nhân | phân bố lớp: {cls_cnt}")
-    print("Kiểm tra rò rỉ patient_id giữa (train, val, test): 0 trùng lặp")
-    print("Kiểm tra rò rỉ SHA256 giữa (train, val, test): 0 trùng lặp")
+    print(f"Kiểm tra rò rỉ patient_id giữa (train, val, test): {total_leak_pat} trùng lặp")
+    print(f"Kiểm tra rò rỉ SHA256 giữa (train, val, test): {total_leak_sha} trùng lặp")
 
     # 3. Xuất lưới ảnh minh họa CLAHE + Mask (đỏ) + Bounding Box (xanh lá)
     rng = np.random.default_rng(args.seed)

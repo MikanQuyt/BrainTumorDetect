@@ -18,8 +18,9 @@ def rasterize_reference(root: Path, annotations: Path, out: Path) -> None:
     packet = json.loads(annotations.read_text(encoding="utf-8"))
     records = packet["images"]
     if (len(records) != 40 or len({row["sample_id"] for row in records}) != 40
+            or len({row["slot"] for row in records}) != 40
             or Counter(row["fold"] for row in records) != {fold: 8 for fold in range(1, 6)}):
-        raise ValueError("Expected 40 distinct images, eight from each Week 3 test fold")
+        raise ValueError("Expected 40 distinct images & slots, eight from each Week 3 test fold")
 
     pairs = []
     for row in records:

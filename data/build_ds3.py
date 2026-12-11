@@ -72,11 +72,16 @@ def assign_patient_groups(records, vecs, adj_corr_thresh=0.90, global_corr_thres
             else:
                 parent[ra] = rb
 
-    # 1. Liên kết tuyệt đối theo SHA256
+    # 1. Liên kết tuyệt đối theo SHA256 (có kiểm tra xung đột nhãn lớp)
     by_sha = defaultdict(list)
     for i, r in enumerate(records):
         by_sha[r["sha256"]].append(i)
-    for idxs in by_sha.values():
+    for sha, idxs in by_sha.items():
+        labels_in_group = {records[i]["sub_class_label"] for i in idxs}
+        if len(labels_in_group) > 1:
+            raise ValueError(
+                f"Xung đột nhãn trên cùng ảnh SHA256={sha[:12]}: labels={sorted(labels_in_group)}"
+            )
         for k in idxs[1:]:
             union(idxs[0], k)
 
