@@ -1,0 +1,161 @@
+{
+  "total_samples_audited": 8689,
+  "dataset_taxonomy": [
+    {
+      "dataset": "DS1_Navoneel",
+      "n_total": 253,
+      "n_seg_eval": 40,
+      "n_failures_total": 39,
+      "fn_missed_tumor": 7,
+      "fp_false_alarm": 19,
+      "low_dice_lt65": 16,
+      "fail_tiny_tumor": 3,
+      "fail_tiny_pct_of_fails": 7.7,
+      "fail_periventricular_or_fp": 23,
+      "fail_periv_pct_of_fails": 59.0,
+      "fail_boundary_or_blur_proxy": 13,
+      "fail_blur_pct_of_fails": 33.3,
+      "seg_fail_rate_pct": 40.0
+    },
+    {
+      "dataset": "DS2_indk214",
+      "n_total": 1361,
+      "n_seg_eval": 329,
+      "n_failures_total": 67,
+      "fn_missed_tumor": 2,
+      "fp_false_alarm": 3,
+      "low_dice_lt65": 62,
+      "fail_tiny_tumor": 27,
+      "fail_tiny_pct_of_fails": 40.3,
+      "fail_periventricular_or_fp": 39,
+      "fail_periv_pct_of_fails": 58.2,
+      "fail_boundary_or_blur_proxy": 35,
+      "fail_blur_pct_of_fails": 52.2,
+      "seg_fail_rate_pct": 18.84
+    },
+    {
+      "dataset": "DS3_BRISC2025",
+      "n_total": 900,
+      "n_seg_eval": 719,
+      "n_failures_total": 114,
+      "fn_missed_tumor": 3,
+      "fp_false_alarm": 3,
+      "low_dice_lt65": 92,
+      "fail_tiny_tumor": 20,
+      "fail_tiny_pct_of_fails": 17.5,
+      "fail_periventricular_or_fp": 37,
+      "fail_periv_pct_of_fails": 32.5,
+      "fail_boundary_or_blur_proxy": 91,
+      "fail_blur_pct_of_fails": 79.8,
+      "seg_fail_rate_pct": 15.44
+    },
+    {
+      "dataset": "DS4_BraTS2020",
+      "n_total": 6175,
+      "n_seg_eval": 3373,
+      "n_failures_total": 1446,
+      "fn_missed_tumor": 189,
+      "fp_false_alarm": 82,
+      "low_dice_lt65": 486,
+      "fail_tiny_tumor": 617,
+      "fail_tiny_pct_of_fails": 42.7,
+      "fail_periventricular_or_fp": 1204,
+      "fail_periv_pct_of_fails": 83.3,
+      "fail_boundary_or_blur_proxy": 747,
+      "fail_blur_pct_of_fails": 51.7,
+      "seg_fail_rate_pct": 40.44
+    }
+  ],
+  "fp_notumor_breakdown": {
+    "BRISC2025_Test": {
+      "n_fp_at_035": 3,
+      "pred_class_breakdown": {
+        "Glioma": 3
+      },
+      "nonempty_post_mask": 3
+    },
+    "Indk214_DS2_Test": {
+      "n_fp_at_035": 9,
+      "pred_class_breakdown": {
+        "No Tumor": 1,
+        "Glioma": 1,
+        "Meningioma": 5,
+        "Pituitary": 2
+      },
+      "nonempty_post_mask": 9
+    },
+    "Indk214_DS2_All": {
+      "n_fp_at_035": 77,
+      "pred_class_breakdown": {
+        "No Tumor": 22,
+        "Meningioma": 39,
+        "Glioma": 1,
+        "Pituitary": 15
+      },
+      "nonempty_post_mask": 77
+    }
+  },
+  "bilateral_symmetry_prototype_demo": [
+    {
+      "scenario": "Ca A: Não lành đối xứng\n(Vùng sáng não thất -> FP giả)",
+      "midline_x": 96.0,
+      "tilt_deg": 0.0,
+      "global_symmetry_corr": 1.0,
+      "roi_mean_asymmetry": 0.0,
+      "peak_before": [
+        100,
+        76
+      ],
+      "peak_after": [
+        100,
+        76
+      ],
+      "peak_suppression_ratio": 0.8574,
+      "saliency_energy_retained": 0.1606,
+      "used_midline_guard": false,
+      "is_bilateral_fp_suspect": true
+    },
+    {
+      "scenario": "Ca B: U cạnh não thất\n(Lệch một bên bán cầu)",
+      "midline_x": 96.0,
+      "tilt_deg": 0.0,
+      "global_symmetry_corr": 0.3191,
+      "roi_mean_asymmetry": 1.0,
+      "peak_before": [
+        90,
+        120
+      ],
+      "peak_after": [
+        89,
+        120
+      ],
+      "peak_suppression_ratio": 0.0414,
+      "saliency_energy_retained": 0.8582,
+      "used_midline_guard": false,
+      "is_bilateral_fp_suspect": false
+    },
+    {
+      "scenario": "Ca C: U đường giữa\n(Tuyến yên -> Midline Guard)",
+      "midline_x": 96.0,
+      "tilt_deg": 0.0,
+      "global_symmetry_corr": 1.0,
+      "roi_mean_asymmetry": 0.0,
+      "peak_before": [
+        108,
+        96
+      ],
+      "peak_after": [
+        108,
+        96
+      ],
+      "peak_suppression_ratio": 0.15,
+      "saliency_energy_retained": 0.6382,
+      "used_midline_guard": true,
+      "is_bilateral_fp_suspect": false
+    }
+  ],
+  "real_mri_colab_audit": {
+    "ran_with_images": false
+  },
+  "recommended_future_work": "Bilateral Symmetry Filtering (utils/symmetry_filter.py) kết hợp Midline Guard bảo vệ vùng tuyến yên."
+}

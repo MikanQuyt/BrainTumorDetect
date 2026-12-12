@@ -41,6 +41,7 @@ BrainTumorDetect/
 │   ├── losses.py                   # Weighted CE & Focal Loss, GIoU + L1 BoxRegressionLoss, SegmentationLoss (0.5 Dice + 0.5 Focal/BCE)
 │   ├── metrics.py                  # Tumor/Macro Recall, Mask Dice, Mask IoU, HD95, Box IoU, Pointing Game & Tối ưu ngưỡng τ ∈ [0.35, 0.40]
 │   ├── postprocess.py              # [Tuần 5] Hậu xử lý hình thái học (Opening, Closing, Fill Holes, Connected Component) & ánh xạ ngược tọa độ
+│   ├── symmetry_filter.py          # [Tuần 6] Prototype Bilateral Symmetry Filtering & chỉ số chất lượng/nhiễu chuyển động MRI (Hải)
 │   └── checkpoints.py              # Xác thực MD5 checkpoint SAM & MedSAM
 ├── engine/                         # Pipeline Huấn luyện, Đánh giá & Suy luận Hợp nhất
 │   ├── train_vit.py                # Huấn luyện ViT Baseline (Tuần 2)
@@ -67,13 +68,15 @@ BrainTumorDetect/
 │   ├── Week5_EndToEnd_Cascaded_Pipeline_Colab.ipynb  # [Tuần 5] Pipeline hợp nhất 2 nhánh End-to-End, FP16, Image Embedding Caching & Hậu xử lý
 │   ├── Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb # [Tuần 5] Kiểm thử End-to-End BRISC 2025 Test (900) & False Positive Test ảnh no_tumor (Hải)
 │   ├── Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb   # [Tuần 5] Kiểm thử End-to-End BraTS2020 Test (6.175 lát) & FP16 Hardware Profiling (Bảo)
-│   └── Week6_CrossDataset_ScenarioA_Colab.ipynb             # [Tuần 6] Kiểm thử Chéo Kịch bản A chống rò rỉ: Train (DS2+DS3) -> Zero-shot Test DS1 (253 ảnh)
+│   ├── Week6_CrossDataset_ScenarioA_Colab.ipynb             # [Tuần 6] Kiểm thử Chéo Kịch bản A chống rò rỉ: Train (DS2+DS3) -> Zero-shot Test DS1 (253 ảnh)
+│   └── Week6_FailureCase_4Datasets_BilateralSymmetry_Hai_Colab.ipynb # [Tuần 6] Kiểm định ảnh MRI thật Failure Cases 4 bộ dữ liệu & Bilateral Symmetry Filtering (Hải)
 ├── eval/                           # Kịch bản Đánh giá, Kiểm định Thống kê (Tuần 2) & Kiểm toán Nhất quán / Ca lỗi (Tuần 6)
 │   ├── zeroshot_oracle_eval.py
 │   ├── make_ds2_val_split.py
 │   ├── analyze_week2.py
 │   ├── audit_week6_consistency.py  # [Tuần 6] Kiểm toán nhất quán 20/20 chỉ số Tuần 1-5 & quét mã băm chống rò rỉ liên miền DS1-DS3
-│   └── extract_failure_cases.py    # [Tuần 6] Trích xuất & phân loại tự động 48 ca lỗi điển hình trên cả 4 bộ dữ liệu (DS1-DS4)
+│   ├── extract_failure_cases.py    # [Tuần 6] Trích xuất & phân loại tự động 48 ca lỗi điển hình trên cả 4 bộ dữ liệu (DS1-DS4)
+│   └── analyze_week6_failure_hai.py # [Tuần 6] Phân tích Failure Cases 4 bộ dữ liệu (u siêu nhỏ, sát não thất, mờ/nhiễu) & demo Bilateral Symmetry (Hải)
 ├── experiments/                    # Kịch bản Thực nghiệm Chi tiết theo Tuần
 │   ├── train_vit_baseline.py       # Thực nghiệm ViT Baseline trên DS1 (5-Fold CV) & DS2
 │   ├── unsupervised_and_ml_baselines.py # Phân tích Không giám sát (PCA, t-SNE, K-Means) & ML Cổ điển (PCA + SVM / RF vs ViT)
@@ -130,8 +133,9 @@ BrainTumorDetect/
 - **End-to-End `DS3 (BRISC 2025)` & False Positive Test (`DS2 + BRISC 2025`) — Nguyễn Thanh Hải:** Báo cáo [reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md](reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md) (`End-to-End Mask Dice = 83,86%`, `Tumor Recall = 99,58%`; `Specificity no_tumor = 98,34%` trên BRISC và `96,81%` trên DS2 Test), notebook [Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb](notebooks/Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb) và biểu đồ [fig1_e2e_brisc2025_overview.png](image/tuan5/hai/fig1_e2e_brisc2025_overview.png), [fig2_e2e_per_class_metrics.png](image/tuan5/hai/fig2_e2e_per_class_metrics.png), [fig3_fp_notumor_threshold_sweep.png](image/tuan5/hai/fig3_fp_notumor_threshold_sweep.png).
 - **End-to-End `DS4 (BraTS2020)` & FP16 Hardware Profiling — Lâm Gia Bảo:** Báo cáo [reports/tuan5/bao/BAO_CAO_TUAN5_BAO.md](reports/tuan5/bao/BAO_CAO_TUAN5_BAO.md) (`Case Mask Dice = 84,16%` TP / `79,80%` All Tumor; `Pure FP16` giảm `48,56%` Peak VRAM còn `1.595 MB`, `Clinical Mix = 212,53 ms/lát`), notebook [Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb](notebooks/Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb) và biểu đồ [fig1_e2e_brats2020_overview.png](image/tuan5/bao/fig1_e2e_brats2020_overview.png), [fig2_fp16_hardware_profiling.png](image/tuan5/bao/fig2_fp16_hardware_profiling.png), [fig3_threshold_tradeoff_curve.png](image/tuan5/bao/fig3_threshold_tradeoff_curve.png), [fig4_e2e_qualitative_grid.png](image/tuan5/bao/fig4_e2e_qualitative_grid.png).
 
-### Tuần 6 (`eval/`, `reports/tuan6/` & `image/tuan6/`) — Điều phối Kiểm thử Chéo (Kịch bản A), Kiểm toán Nhất quán & Trích xuất Ca lỗi
+### Tuần 6 (`eval/`, `reports/tuan6/` & `image/tuan6/`) — Điều phối Kiểm thử Chéo (Kịch bản A), Kiểm toán Nhất quán & Phân tích Failure Cases 4 Bộ dữ liệu
 - **Điều phối & Kiểm toán Toàn bộ Số liệu Tuần 1–5 — Huỳnh Nguyễn Nhân Quyết:** Báo cáo [reports/tuan6/BAO_CAO_TUAN6_QUYET.md](reports/tuan6/BAO_CAO_TUAN6_QUYET.md) (`20/20` phép tái tính toán từ raw CSV đạt `PASS`, kiểm tra rò rỉ liên miền `15.468` ảnh `DS1–DS3` phát hiện `0` trùng pixel tuyệt đối & `1` cận trùng `dHash`), bảng tổng hợp [master_3methods_baseline_table.csv](reports/tuan6/master_3methods_baseline_table.csv), danh mục ca lỗi [failure_cases_top_index.csv](reports/tuan6/failure_cases_top_index.csv), notebook [Week6_CrossDataset_ScenarioA_Colab.ipynb](notebooks/Week6_CrossDataset_ScenarioA_Colab.ipynb), và biểu đồ [fig1_master_progression_week2_to_week5.png](image/tuan6/fig1_master_progression_week2_to_week5.png), [fig2_cross_dataset_failure_overview.png](image/tuan6/fig2_cross_dataset_failure_overview.png).
+- **Phân tích Failure Cases 4 Bộ dữ liệu & Hướng phát triển Bilateral Symmetry Filtering — Nguyễn Thanh Hải:** Báo cáo [reports/tuan6/hai/BAO_CAO_TUAN6_HAI.md](reports/tuan6/hai/BAO_CAO_TUAN6_HAI.md) (phân tích `8.689` mẫu trên `DS1–DS4`: u siêu nhỏ `<1.5%`, u sát não thất / `FP` vùng đường giữa, và sai lệch biên / mờ nhiễu; cài đặt prototype [symmetry_filter.py](utils/symmetry_filter.py) kèm `Midline Guard`), notebook [Week6_FailureCase_4Datasets_BilateralSymmetry_Hai_Colab.ipynb](notebooks/Week6_FailureCase_4Datasets_BilateralSymmetry_Hai_Colab.ipynb), và biểu đồ [fig1_4datasets_failure_taxonomy.png](image/tuan6/hai/fig1_4datasets_failure_taxonomy.png), [fig2_tiny_vs_midline_quantitative.png](image/tuan6/hai/fig2_tiny_vs_midline_quantitative.png), [fig3_bilateral_symmetry_concept_and_demo.png](image/tuan6/hai/fig3_bilateral_symmetry_concept_and_demo.png).
 
 ---
 
@@ -205,4 +209,8 @@ python -m engine.eval_cross_dataset_scenario_a \
     --train-combined --dedup-audit reports/tuan6/scenario_a_dedup_audit.json \
     --epochs 15 --batch-size 32 --primary-tau 0.35 --amp \
     --out-dir /content/drive/MyDrive/BrainTumorDetect/week6_scenario_a
+
+# 11. Phân tích Failure Cases 4 Bộ dữ liệu & Prototype Bilateral Symmetry Filtering — Tuần 6 (Hải)
+python -m unittest tests.test_week6_hai_failure_symmetry -v
+python -m eval.analyze_week6_failure_hai
 ```
