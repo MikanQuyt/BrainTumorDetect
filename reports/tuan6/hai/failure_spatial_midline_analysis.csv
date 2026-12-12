@@ -1,0 +1,15 @@
+﻿dataset,zone_or_class,n_samples,mean_box_iou_pct,mean_mask_dice_pct,failure_rate_pct
+DS1_Navoneel,Vùng sát não thất / đường giữa,11,,62.47,36.36
+DS1_Navoneel,Vùng bán cầu ngoại vi,29,,57.93,41.38
+DS2_indk214,Vùng sát não thất / đường giữa,206,65.7,78.72,17.48
+DS2_indk214,Vùng bán cầu ngoại vi,123,62.96,73.6,21.14
+DS3_BRISC2025,Vùng sát não thất / đường giữa,287,72.59,84.9,11.85
+DS3_BRISC2025,Vùng bán cầu ngoại vi,203,68.8,79.42,25.12
+DS4_BraTS2020,Vùng sát não thất / đường giữa,2647,69.12,80.14,42.39
+DS4_BraTS2020,Vùng bán cầu ngoại vi,726,68.08,79.27,33.33
+DS3_BRISC2025_Class,DS3-glioma (Sát não thất/giữa),46,60.44,70.63,28.26
+DS3_BRISC2025_Class,DS3-glioma (Ngoại vi),101,55.43,66.29,44.55
+DS3_BRISC2025_Class,DS3-meningioma (Sát não thất/giữa),63,67.85,80.6,22.22
+DS3_BRISC2025_Class,DS3-meningioma (Ngoại vi),93,83.59,94.12,4.3
+DS3_BRISC2025_Class,DS3-pituitary (Sát não thất/giữa),176,77.47,90.04,3.98
+DS3_BRISC2025_Class,DS3-pituitary (Ngoại vi),11,67.14,78.6,18.18
