@@ -1,0 +1,9 @@
+method_config,precision,total_params,trainable_params,trainable_pct,storage_ckpt_mb,peak_vram_mb,latency_ms_per_slice,scan_155_slices_sec,auto_screening_and_prompt
+"1. SAM gốc (ViT-B, Zero-shot)",FP32 / FP16,93735472,0,0.0,357.67,,185.37,28.73,"Không (Thủ công Oracle Box; Everything Mode 17,82 s/ảnh)"
+"2. MedSAM (ViT-B, Zero-shot)",FP32 / FP16,93735472,0,0.0,357.67,,185.37,28.73,"Không (Cùng kiến trúc ViT-B 93,74M; bắt buộc bác sĩ vẽ hộp)"
+3a. ViTSAM + LoRA — Toàn luồng FP32 Baseline (Lát có u),FP32,180627703,5151915,2.85,19.73,3101.33,399.18,61.87,"Tự động 100% (Adapter 19,73 MB = 3,07 MB S1 + 16,66 MB S2)"
+3b. ViTSAM + LoRA — AMP FP16 (Lát có u),AMP FP16,180627703,5151915,2.85,19.73,1919.34,321.71,49.87,"Tự động 100% (Giảm 38,1% Peak VRAM vs FP32; |ΔDice|=0,0008)"
+"3c. ViTSAM + LoRA — Pure FP16 (.half() + Merged LoRA, Lát có u)",FP16 Weights,180332791,5151915,2.85,19.73,1595.2,342.88,53.15,"Tự động 100% (Giảm 48,56% Peak VRAM, Static 381 MB, gộp LoRA 0 overhead)"
+3d. ViTSAM + LoRA — FP16 Clinical Mix (Có u + Early Exit),AMP FP16,180332791,5151915,2.85,19.73,1919.34,212.53,32.94,"Tự động 100% (4,71 FPS; nhanh gấp 1,88× FP32 nhờ ngắt sớm lát lành)"
+3e. ViTSAM + LoRA — FP16 Early Exit (Chỉ lát không u),AMP FP16,86597319,798663,0.92,3.07,698.18,44.55,6.9,"Ngắt sớm Stage 1 (22,45 FPS; tăng tốc 8,96× so với chạy đầy đủ FP32)"
+3f. ViTSAM + LoRA — FP16 + Embedding Cache Hit (Tái nhắc),AMP FP16,180332791,5151915,2.85,19.73,1919.34,197.03,30.54,"Tương tác bác sĩ vẽ lại hộp (bỏ qua Stage 2 Image Encoder, 5,08 FPS)"
