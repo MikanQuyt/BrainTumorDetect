@@ -24,6 +24,7 @@ BrainTumorDetect/
 │   ├── eda_brats.py                # Phân tích thống kê khám phá (EDA) cho DS4
 │   ├── transforms.py               # Phép biến đổi đồng bộ Ảnh - Mask - Box
 │   ├── rasterize_huy_navoneel40.py # [Tuần 5] Chuyển 40 polygon tham chiếu Navoneel-40 sang mask PNG (Huy)
+│   ├── prepare_scenario_a_huy.py   # [Tuần 6] Tiền xử lý & lọc trùng pHash/pixel cho Kịch bản A DS2+DS3 -> DS1 (Huy)
 │   └── unified_dataset.py          # UnifiedBrainMRIDataset cung cấp đồng thời image_224, image_1024, mask_1024, box_1024
 ├── dataset/                        # Metadata chuẩn hóa (.json) của 4 bộ dữ liệu
 │   ├── ds1_annotations.json
@@ -57,7 +58,8 @@ BrainTumorDetect/
 │   ├── score_huy_week5_gold.py     # [Tuần 5] Chấm Mask Dice / Mask IoU trên 40 ảnh chuẩn Navoneel-40 (Huy)
 │   ├── eval_week5_hai.py           # [Tuần 5] Kiểm thử End-to-End BRISC 2025 Test (900) & False Positive Test ảnh no_tumor DS2 + BRISC 2025 (Hải)
 │   ├── eval_week5_bao.py           # [Tuần 5] Kiểm thử End-to-End BraTS2020 Test (6.175 lát / 55 ca) & Hardware Profiling FP16 (Bảo)
-│   └── eval_cross_dataset_scenario_a.py # [Tuần 6] Điều phối Kiểm thử Chéo Kịch bản A: Train (DS2+DS3) -> Zero-shot Test DS1 (253 ảnh)
+│   ├── eval_cross_dataset_scenario_a.py # [Tuần 6] Điều phối Kiểm thử Chéo Kịch bản A: Train (DS2+DS3) -> Zero-shot Test DS1 (253 ảnh)
+│   └── train_scenario_a_huy.py          # [Tuần 6] Huấn luyện & đánh giá Zero-shot Kịch bản A Indk214 + BRISC 2025 -> Navoneel (Huy)
 ├── notebooks/                      # Notebook Google Colab sạch output, sẵn sàng chạy GPU
 │   ├── Week3_ViT-LoRA_DS12.ipynb                     # [Tuần 3] DS1 (5-Fold CV) & DS2 + Threshold Moving + Localization (Huy)
 │   ├── Week3_ViT_LoRA_BRISC2025_Ablation_Colab.ipynb # [Tuần 3] BRISC 2025 Binary/Multiclass + Ablation r ∈ {4,8,16,32} vs Full FT (Hải)
@@ -77,6 +79,7 @@ BrainTumorDetect/
 │   ├── analyze_week2.py
 │   ├── audit_week6_consistency.py  # [Tuần 6] Kiểm toán nhất quán 20/20 chỉ số Tuần 1-5 & quét mã băm chống rò rỉ liên miền DS1-DS3
 │   ├── extract_failure_cases.py    # [Tuần 6] Trích xuất & phân loại tự động 48 ca lỗi điển hình trên cả 4 bộ dữ liệu (DS1-DS4)
+│   ├── build_week6_3methods_bao.py # [Tuần 6] Tổng hợp bảng đối sánh định lượng 3 phương pháp (SAM, MedSAM, ViTSAM+LoRA) & Wilcoxon (Bảo)
 │   └── analyze_week6_failure_hai.py # [Tuần 6] Phân tích Failure Cases 4 bộ dữ liệu (u siêu nhỏ, sát não thất, mờ/nhiễu) & demo Bilateral Symmetry (Hải)
 ├── experiments/                    # Kịch bản Thực nghiệm Chi tiết theo Tuần
 │   ├── train_vit_baseline.py       # Thực nghiệm ViT Baseline trên DS1 (5-Fold CV) & DS2
@@ -91,14 +94,14 @@ BrainTumorDetect/
 │   ├── tuan3/                      # Biểu đồ ViT-LoRA & Auto-Prompt Generator (gồm thư mục con huy/)
 │   ├── tuan4/                      # Biểu đồ MedSAM-LoRA Tuần 4 (hai/, bao/)
 │   ├── tuan5/                      # Biểu đồ Kiểm thử End-to-End, False Positive & FP16 Profiling Tuần 5 (huy/, hai/, bao/)
-│   └── tuan6/                      # Biểu đồ Kiểm toán Nhất quán Tuần 2-5 & Phân bố Ca lỗi 4 bộ dữ liệu (Tuần 6)
+│   └── tuan6/                      # Biểu đồ Kiểm toán Nhất quán, Đối sánh 3 Phương pháp, Failure Cases & Kịch bản A (bao/, hai/, huy/)
 ├── reports/                        # Báo cáo, Bảng số liệu (.csv, .json, .md) chia theo từng Tuần
 │   ├── tuan1/                      # build_ds1_ds2, build_ds3, build_ds4, eda_ds1_ds2, eda_ds3, eda_ds4
 │   ├── tuan2/                      # vit_baseline, brisc2025, week2 (Zero-shot SAM vs MedSAM), unsupervised_ml_baselines
 │   ├── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
 │   ├── tuan4/                      # medsam_lora_huy, medsam_lora_hai, medsam_lora_bao
 │   ├── tuan5/                      # BAO_CAO_TUAN5.md, huy_ds12/ (+ navoneel40/), hai/, bao/
-│   └── tuan6/                      # BAO_CAO_TUAN6_QUYET.md, master_consistency_audit.json, scenario_a_dedup_audit.json, failure_cases_*
+│   └── tuan6/                      # BAO_CAO_TUAN6_QUYET.md, bao/, hai/, huy_scenario_a/, master_consistency_audit.json, scenario_a_dedup_audit.json
 └── tests/                          # Bộ Unit Tests tự động (Unit Tests kiểm định toàn bộ pipeline Tuần 1–6)
 ```
 
@@ -134,9 +137,11 @@ BrainTumorDetect/
 - **End-to-End `DS3 (BRISC 2025)` & False Positive Test (`DS2 + BRISC 2025`) — Nguyễn Thanh Hải:** Báo cáo [reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md](reports/tuan5/hai/BAO_CAO_TUAN5_HAI.md) (`End-to-End Mask Dice = 83,86%`, `Tumor Recall = 99,58%`; `Specificity no_tumor = 98,34%` trên BRISC và `96,81%` trên DS2 Test), notebook [Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb](notebooks/Week5_EndToEnd_FP_Test_BRISC2025_DS2_Hai_Colab.ipynb) và biểu đồ [fig1_e2e_brisc2025_overview.png](image/tuan5/hai/fig1_e2e_brisc2025_overview.png), [fig2_e2e_per_class_metrics.png](image/tuan5/hai/fig2_e2e_per_class_metrics.png), [fig3_fp_notumor_threshold_sweep.png](image/tuan5/hai/fig3_fp_notumor_threshold_sweep.png).
 - **End-to-End `DS4 (BraTS2020)` & FP16 Hardware Profiling — Lâm Gia Bảo:** Báo cáo [reports/tuan5/bao/BAO_CAO_TUAN5_BAO.md](reports/tuan5/bao/BAO_CAO_TUAN5_BAO.md) (`Case Mask Dice = 84,16%` TP / `79,80%` All Tumor; `Pure FP16` giảm `48,56%` Peak VRAM còn `1.595 MB`, `Clinical Mix = 212,53 ms/lát`), notebook [Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb](notebooks/Week5_EndToEnd_Profiling_BraTS2020_Bao_Colab.ipynb) và biểu đồ [fig1_e2e_brats2020_overview.png](image/tuan5/bao/fig1_e2e_brats2020_overview.png), [fig2_fp16_hardware_profiling.png](image/tuan5/bao/fig2_fp16_hardware_profiling.png), [fig3_threshold_tradeoff_curve.png](image/tuan5/bao/fig3_threshold_tradeoff_curve.png), [fig4_e2e_qualitative_grid.png](image/tuan5/bao/fig4_e2e_qualitative_grid.png).
 
-### Tuần 6 (`eval/`, `reports/tuan6/` & `image/tuan6/`) — Điều phối Kiểm thử Chéo (Kịch bản A), Kiểm toán Nhất quán & Phân tích Failure Cases 4 Bộ dữ liệu
+### Tuần 6 (`eval/`, `reports/tuan6/` & `image/tuan6/`) — Kiểm thử Chéo (Kịch bản A), Đối sánh 3 Phương pháp, Kiểm toán Nhất quán & Phân tích Failure Cases 4 Bộ dữ liệu
 - **Điều phối & Kiểm toán Toàn bộ Số liệu Tuần 1–5 — Huỳnh Nguyễn Nhân Quyết:** Báo cáo [reports/tuan6/BAO_CAO_TUAN6_QUYET.md](reports/tuan6/BAO_CAO_TUAN6_QUYET.md) (`20/20` phép tái tính toán từ raw CSV đạt `PASS`, kiểm tra rò rỉ liên miền `15.468` ảnh `DS1–DS3` phát hiện `0` trùng pixel tuyệt đối & `1` cận trùng `dHash`), bảng tổng hợp [master_3methods_baseline_table.csv](reports/tuan6/master_3methods_baseline_table.csv), danh mục ca lỗi [failure_cases_top_index.csv](reports/tuan6/failure_cases_top_index.csv), notebook [Week6_CrossDataset_ScenarioA_Colab.ipynb](notebooks/Week6_CrossDataset_ScenarioA_Colab.ipynb), và biểu đồ [fig1_master_progression_week2_to_week5.png](image/tuan6/fig1_master_progression_week2_to_week5.png), [fig2_cross_dataset_failure_overview.png](image/tuan6/fig2_cross_dataset_failure_overview.png).
-- **Phân tích Failure Cases 4 Bộ dữ liệu & Hướng phát triển Bilateral Symmetry Filtering — Nguyễn Thanh Hải:** Báo cáo [reports/tuan6/hai/BAO_CAO_TUAN6_HAI.md](reports/tuan6/hai/BAO_CAO_TUAN6_HAI.md) (phân tích `8.689` mẫu trên `DS1–DS4`: u siêu nhỏ `<1.5%`, u sát não thất / `FP` vùng đường giữa, và sai lệch biên / mờ nhiễu; kiểm định ảnh MRI thật `295` lát trên Colab; cài đặt prototype [symmetry_filter.py](utils/symmetry_filter.py) kèm `Midline Guard`), notebook [Week6_FailureCase_4Datasets_BilateralSymmetry_Hai_Colab.ipynb](notebooks/Week6_FailureCase_4Datasets_BilateralSymmetry_Hai_Colab.ipynb), và biểu đồ [fig1_4datasets_failure_taxonomy.png](image/tuan6/hai/fig1_4datasets_failure_taxonomy.png), [fig2_tiny_vs_midline_quantitative.png](image/tuan6/hai/fig2_tiny_vs_midline_quantitative.png), [fig3_bilateral_symmetry_concept_and_demo.png](image/tuan6/hai/fig3_bilateral_symmetry_concept_and_demo.png), [fig4_real_mri_failure_grid_3categories.png](image/tuan6/hai/fig4_real_mri_failure_grid_3categories.png).
+- **Tổng hợp Đối sánh Định lượng 3 Phương pháp (`SAM gốc`, `MedSAM`, `ViTSAM+LoRA`) — Lâm Gia Bảo:** Báo cáo [reports/tuan6/bao/BAO_CAO_TUAN6_BAO.md](reports/tuan6/bao/BAO_CAO_TUAN6_BAO.md) (5 bảng CSV chuẩn hóa `table1`–`table5`, khớp mẫu 1–1 `329/329` DS2 & `9/9` kiểm định Wilcoxon ghép cặp `p < 10⁻⁷`, phân tích khoảng cách `Oracle → E2E` và hiệu năng FP16 trên `VGA 8 GB VRAM`), script [build_week6_3methods_bao.py](eval/build_week6_3methods_bao.py), và biểu đồ [fig1_3methods_overall_dice_iou_hd95.png](image/tuan6/bao/fig1_3methods_overall_dice_iou_hd95.png), [fig2_per_class_and_localization_gap.png](image/tuan6/bao/fig2_per_class_and_localization_gap.png), [fig3_screening_fp_and_hardware_efficiency.png](image/tuan6/bao/fig3_screening_fp_and_hardware_efficiency.png).
+- **Phân tích Failure Cases 4 Bộ dữ liệu & Hướng phát triển Bilateral Symmetry Filtering — Nguyễn Thanh Hải:** Báo cáo [reports/tuan6/hai/BAO_CAO_TUAN6_HAI.md](reports/tuan6/hai/BAO_CAO_TUAN6_HAI.md) (phân tích `8.689` mẫu trên `DS1–DS4`: u siêu nhỏ `<1,5%`, u sát não thất / `FP` vùng đường giữa, và sai lệch biên / mờ nhiễu; kiểm định ảnh MRI thật `295` lát trên Colab; cài đặt prototype [symmetry_filter.py](utils/symmetry_filter.py) kèm `Midline Guard`), notebook [Week6_FailureCase_4Datasets_BilateralSymmetry_Hai_Colab.ipynb](notebooks/Week6_FailureCase_4Datasets_BilateralSymmetry_Hai_Colab.ipynb), và biểu đồ [fig1_4datasets_failure_taxonomy.png](image/tuan6/hai/fig1_4datasets_failure_taxonomy.png), [fig2_tiny_vs_midline_quantitative.png](image/tuan6/hai/fig2_tiny_vs_midline_quantitative.png), [fig3_bilateral_symmetry_concept_and_demo.png](image/tuan6/hai/fig3_bilateral_symmetry_concept_and_demo.png), [fig4_real_mri_failure_grid_3categories.png](image/tuan6/hai/fig4_real_mri_failure_grid_3categories.png).
+- **Thực nghiệm Kiểm thử Chéo Kịch bản A (`Indk214 + BRISC 2025 → Navoneel`) — Thái Văn Huy:** Báo cáo [reports/tuan6/huy_scenario_a/README.md](reports/tuan6/huy_scenario_a/README.md) (huấn luyện mới `ViT-LoRA` trên hai bộ nguồn sau lọc rò rỉ, chấm Zero-shot độc lập trên toàn bộ `253` ảnh `Navoneel`: `ROC-AUC = 0,9053`, `AP = 0,9418`), script [prepare_scenario_a_huy.py](data/prepare_scenario_a_huy.py) & [train_scenario_a_huy.py](engine/train_scenario_a_huy.py), và biểu đồ [navoneel_zero_shot.png](image/tuan6/huy/navoneel_zero_shot.png).
 
 ---
 
@@ -211,7 +216,16 @@ python -m engine.eval_cross_dataset_scenario_a \
     --epochs 15 --batch-size 32 --primary-tau 0.35 --amp \
     --out-dir /content/drive/MyDrive/BrainTumorDetect/week6_scenario_a
 
-# 11. Phân tích Failure Cases 4 Bộ dữ liệu & Prototype Bilateral Symmetry Filtering — Tuần 6 (Hải)
-python -m unittest tests.test_week6_hai_failure_symmetry -v
+# 11. Tổng hợp đối sánh định lượng 3 phương pháp (SAM gốc, MedSAM, ViTSAM+LoRA) — Tuần 6 (Bảo)
+python -m eval.build_week6_3methods_bao
+python -m unittest tests.test_week6_bao_comparison -v
+
+# 12. Phân tích Failure Cases 4 Bộ dữ liệu & Prototype Bilateral Symmetry Filtering — Tuần 6 (Hải)
 python -m eval.analyze_week6_failure_hai
+python -m unittest tests.test_week6_hai_failure_symmetry -v
+
+# 13. Kiểm thử Chéo Kịch bản A (Indk214 + BRISC 2025 -> Navoneel 253 ảnh) — Tuần 6 (Huy)
+python -m data.prepare_scenario_a_huy --indk-root <indk-root> --indk-annotations <week3-ds2-annotations.json> --brisc-root <brisc-root> --navoneel-root <navoneel-root> --out runs/huy_week6/prepared
+python -m engine.train_scenario_a_huy train --prepared runs/huy_week6/prepared --out runs/huy_week6/train --epochs 5 --batch-size 20
+python -m engine.train_scenario_a_huy evaluate --checkpoint runs/huy_week6/train/best_adapter.pt --navoneel <navoneel-root> --out runs/huy_week6/test
 ```

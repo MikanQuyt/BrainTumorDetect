@@ -1,0 +1,65 @@
+{
+  "protocol": "Train and select on Indk214 + BRISC 2025; evaluate once on all Navoneel",
+  "selection": "Maximum mean source validation ROC-AUC across datasets; ties keep earlier epoch. Threshold maximizes mean source balanced accuracy on a 0.05-step grid; ties prefer 0.50.",
+  "checkpoint_sha256": "a35fc89c1b4a964e1ba5640ed93325d41150e9f3081792600ef272b773c6ab5f",
+  "checkpoint_epoch": 2,
+  "chosen_threshold": 0.85,
+  "source_validation_roc_auc": {
+    "indk214": 0.9986367778657543,
+    "brisc2025": 0.9977576039726876
+  },
+  "pr_auc_trapezoid": 0.9415729945886131,
+  "n_samples": 253,
+  "n_tumor_gt": 155,
+  "n_no_tumor_gt": 98,
+  "binary_roc_auc": 0.9052666227781436,
+  "pr_auc_ap": 0.9418154159418183,
+  "thresholds": {
+    "0.50": {
+      "threshold": 0.5,
+      "tp": 85,
+      "tn": 95,
+      "fp": 3,
+      "fn": 70,
+      "accuracy": 0.7114624505928854,
+      "tumor_precision": 0.9659090909090909,
+      "tumor_recall_sensitivity": 0.5483870967741935,
+      "specificity": 0.9693877551020408,
+      "tumor_f1": 0.6995884773662552,
+      "macro_recall": 0.7588874259381171,
+      "confusion_matrix": [
+        [
+          95,
+          3
+        ],
+        [
+          70,
+          85
+        ]
+      ]
+    },
+    "0.85": {
+      "threshold": 0.85,
+      "tp": 73,
+      "tn": 96,
+      "fp": 2,
+      "fn": 82,
+      "accuracy": 0.6679841897233202,
+      "tumor_precision": 0.9733333333333334,
+      "tumor_recall_sensitivity": 0.47096774193548385,
+      "specificity": 0.9795918367346939,
+      "tumor_f1": 0.6347826086956522,
+      "macro_recall": 0.7252797893350889,
+      "confusion_matrix": [
+        [
+          96,
+          2
+        ],
+        [
+          82,
+          73
+        ]
+      ]
+    }
+  }
+}
