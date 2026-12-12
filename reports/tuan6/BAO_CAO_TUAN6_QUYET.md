@@ -42,8 +42,8 @@ Trích từ [master_3methods_baseline_table.csv](master_3methods_baseline_table.
 | Bộ Dữ liệu | Phương pháp | Tập đánh giá (`n`) | Mask Dice (%) | Mask IoU (%) | HD95 ↓ (`px`) | Cơ chế Prompt |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | **`DS2: indk214`** | 1. `SAM gốc` (Zero-shot) | `2.192` | `84,79%` | `75,08%` | `—` | Oracle Box (Thủ công) |
-| **`DS2: indk214`** | 2. `MedSAM` (Zero-shot) | `2.192` / `329` Auto | `84,51%` | `74,34%` | `24,03` | Oracle (`Auto-Box = 72,41%`) |
-| **`DS2: indk214`** | 3a. **`ViTSAM + LoRA` (Oracle)** | `329` test | **`92,51%`** | **`86,44%`** | **`10,67`** | Oracle Upper-bound (Tuần 4) |
+| **`DS2: indk214`** | 2. `MedSAM` (Zero-shot) | `2.192` / `329` test | `84,51%` | `74,34%` | `11,81` | Oracle (`329 test = 84,21%`; `Auto-Box = 72,41%, HD95 = 24,03 px`) |
+| **`DS2: indk214`** | 3a. **`ViTSAM + LoRA` (Oracle)** | `329` test | **`92,51%`** | **`86,34%`** | **`6,02`** | Oracle Upper-bound (Tuần 4) |
 | **`DS2: indk214`** | 3b. **`ViTSAM + LoRA` (End-to-End)** | `329` test | **`76,81%`** | **`66,62%`** | **`21,58`** | **Tự động 100%** (Tuần 5) |
 | **`DS3: BRISC 2025`** | 1. `SAM gốc` (`Everything Mode`) | `50` ảnh (`18` GT) | `43,61%` | `—` | `—` | Không Prompt (`89,77%` bắt nhầm sọ) |
 | **`DS3: BRISC 2025`** | 2. `MedSAM` (Zero-shot) | `719` test | `88,54%` | `80,60%` | `21,51` | Oracle Box (Thủ công) |
@@ -71,7 +71,7 @@ Chạy [extract_failure_cases.py](../../eval/extract_failure_cases.py) trực ti
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **`DS1: Navoneel`** | `253` | `40` | `7` (`2,8%`) | `19` (`7,5%`) | `13` (`32,5%`) | Lệch hộp giám sát yếu (Rollout+LayerCAM) khi không có nhãn Box |
 | **`DS2: indk214`** | `1.361` | `329` | `2` (`0,1%`) | `3` (`0,2%`) | `62` (`18,8%`) | **`42/62` (`67,7%`) ca Dice thấp là khối u siêu nhỏ `< 1,5%` diện tích**; tương quan `Box IoU ↔ Mask Dice` đạt **`r = 0,94`** |
-| **`DS3: BRISC 2025`** | `900` | `719` | `3` (`0,3%`) | `3` (`0,3%`) | `103` (`14,3%`) | Tập trung chủ yếu ở nhóm `Glioma` biên mờ thâm nhiễm; tương quan `Box IoU ↔ Mask Dice` đạt **`r = 0,86`** |
+| **`DS3: BRISC 2025`** | `900` | `719` | `3` (`0,3%`) | `3` (`0,3%`) | `89` TP (`92` gồm `3` FN; `64` ca `HD95 > 50 px`) | Tập trung chủ yếu ở nhóm `Glioma` biên mờ thâm nhiễm; tương quan `Box IoU ↔ Mask Dice` đạt **`r = 0,86`** |
 | **`DS4: BraTS2020`** | `6.175` | `3.373` | `189` (`3,1%`) | `82` (`1,3%`) | `297` (`8,8%`) | `413` lát FN/Dice thấp liên quan lát cắt siêu nhỏ đỉnh/đáy khối u; tương quan `Box IoU ↔ Mask Dice` đạt **`r = 0,76`** |
 
 - **Hướng phát triển đề xuất:** Áp dụng **Bilateral Symmetry Filtering** (so sánh đối xứng hai bán cầu não trái – phải để loại điểm nóng đối xứng giả tại não thất bên/mạch máu sọ) giúp giảm các ca `FP` và sai lệch hộp ở vùng sát não thất.

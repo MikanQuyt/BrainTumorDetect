@@ -119,7 +119,7 @@
       "scenario": "Ca B: U cạnh não thất\n(Lệch một bên bán cầu)",
       "midline_x": 96.0,
       "tilt_deg": 0.0,
-      "global_symmetry_corr": 0.2295,
+      "global_symmetry_corr": 0.3191,
       "roi_mean_asymmetry": 1.0,
       "peak_before": [
         90,

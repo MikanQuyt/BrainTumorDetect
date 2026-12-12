@@ -6,13 +6,18 @@ Embeds all tables, formatted metrics, and qualitative images.
 import json
 import os
 from pathlib import Path
-import docx
-from docx import Document
-from docx.shared import Inches, Pt, RGBColor
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.oxml import parse_xml
-from docx.oxml.ns import nsdecls
+try:
+    import docx
+    from docx import Document
+    from docx.shared import Inches, Pt, RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.enum.table import WD_TABLE_ALIGNMENT
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+except ImportError:
+    docx = None
+    Document = None  # type: ignore[assignment]
+    Inches = Pt = RGBColor = WD_ALIGN_PARAGRAPH = WD_TABLE_ALIGNMENT = parse_xml = nsdecls = None  # type: ignore[assignment]
 
 REPO_ROOT    = Path(__file__).resolve().parents[2]
 ARTIFACT_DIR = Path(os.environ.get("BRISC_REPORT_DIR", str(REPO_ROOT / "reports" / "tuan2" / "brisc2025")))
@@ -90,6 +95,8 @@ def format_row(row, is_header=False, bg_hex="F1F5F9"):
                     run.font.size = Pt(9.5)
 
 def build_word_report():
+    if Document is None:
+        raise ImportError("Thiếu thư viện tùy chọn `python-docx`. Cài đặt bằng: pip install python-docx")
     data = _load_consolidated()
     lp = data.get("classification", {}).get("linear_probing", {})
     ft = data.get("classification", {}).get("full_finetuning", {})

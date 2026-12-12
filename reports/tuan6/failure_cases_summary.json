@@ -20,7 +20,8 @@
       "n_seg_eval": 719,
       "fn_missed_tumor": 3,
       "fp_false_alarm": 3,
-      "low_dice_lt65": 103
+      "low_dice_lt65": 89,
+      "high_hd95_gt50": 64
     },
     "DS4_BraTS2020": {
       "n_total": 6175,

@@ -23,12 +23,19 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).parent))
-from config import *
-from utils import (
-    seed_everything, get_device, compute_cls_metrics, save_json, save_csv,
-    setup_logging, timestamp,
-)
+if __package__:
+    from .config import *  # noqa: F403
+    from .utils import (
+        seed_everything, get_device, compute_cls_metrics, save_json, save_csv,
+        setup_logging, timestamp,
+    )
+else:
+    sys.path.insert(0, str(Path(__file__).parent))
+    from config import *  # noqa: F403
+    from utils import (
+        seed_everything, get_device, compute_cls_metrics, save_json, save_csv,
+        setup_logging, timestamp,
+    )
 
 log = logging.getLogger("vit_cls")
 

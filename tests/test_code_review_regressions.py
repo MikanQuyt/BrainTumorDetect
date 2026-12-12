@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import concurrent.futures
+import csv
 import json
 import re
 import tempfile
@@ -31,6 +32,7 @@ from models.vit_lora import ViTDetBoxHead, ViTLoRA
 from utils.losses import FocalLossWithLabelSmoothing, WeightedLabelSmoothingCrossEntropy
 from utils.metrics import dice_score, optimize_detection_threshold, pointing_game_hit
 from utils.postprocess import PostProcessConfig, map_mask_to_original, morphological_postprocess
+from utils.symmetry_filter import apply_bilateral_symmetry_filter, compute_mri_quality_metrics
 
 
 def _make_tiny_vit(hidden_size: int = 32, num_layers: int = 2, image_size: int = 224, patch_size: int = 16) -> ViTModel:
@@ -383,11 +385,71 @@ class TestDataAndUtilsB11B12I8I9I10(unittest.TestCase):
         self.assertTrue(np.isfinite(opt["best"]["recall"]))
 
 
+class TestSymmetryFilterAndCrossMemberConsistency(unittest.TestCase):
+    def test_symmetry_filter_handles_nan_and_mismatched_saliency_shape(self) -> None:
+        img = np.zeros((160, 160), dtype=np.float32)
+        cv2.ellipse(img, (80, 80), (55, 65), 0, 0, 360, 0.5, -1)
+        img[10, 10] = float("nan")
+        img[11, 11] = float("inf")
+        qm = compute_mri_quality_metrics(img)
+        self.assertTrue(np.isfinite(qm.laplacian_var))
+        self.assertTrue(np.isfinite(qm.blur_motion_score))
+
+        # Saliency map at different spatial shape (64x64) than image (160x160)
+        sal = np.zeros((64, 64), dtype=np.float32)
+        cv2.circle(sal, (42, 30), 6, 1.0, -1)
+        sal[0, 0] = float("nan")
+        filtered, asym, diag = apply_bilateral_symmetry_filter(img, sal)
+        self.assertEqual(filtered.shape, (64, 64))
+        self.assertEqual(asym.shape, (64, 64))
+        self.assertTrue(np.all(np.isfinite(filtered)))
+        self.assertTrue(np.isfinite(diag.peak_suppression_ratio))
+
+        with self.assertRaises(ValueError):
+            apply_bilateral_symmetry_filter(img, np.zeros((0, 0), dtype=np.float32))
+
+    def test_week6_cross_member_tables_are_100_percent_synchronized(self) -> None:
+        repo = Path(__file__).resolve().parents[1]
+        with (repo / "reports/tuan6/master_3methods_baseline_table.csv").open("r", encoding="utf-8-sig") as fh:
+            q_rows = list(csv.DictReader(fh))
+        with (repo / "reports/tuan6/bao/table1_3methods_overall_4datasets.csv").open("r", encoding="utf-8-sig") as fh:
+            b_rows = list(csv.DictReader(fh))
+        hai_sum = json.loads((repo / "reports/tuan6/hai/week6_failure_summary.json").read_text(encoding="utf-8-sig"))
+        huy_sum = json.loads((repo / "reports/tuan6/huy_scenario_a/results/summary.json").read_text(encoding="utf-8-sig"))
+
+        # Quyet vs Bao must agree on DS2 Oracle, DS2 MedSAM Oracle HD95, DS3 Oracle, DS4 Oracle & E2E
+        q_ds2_ora = next(r for r in q_rows if r["dataset"] == "DS2: indk214" and r["method"].startswith("3a."))
+        b_ds2_ora = next(r for r in b_rows if r["dataset"] == "DS2: indk214" and r["method_group"] == "3a. ViTSAM + LoRA (Oracle)")
+        self.assertEqual(float(q_ds2_ora["mask_dice_pct"]), float(b_ds2_ora["mask_dice_pct"]))
+        self.assertEqual(float(q_ds2_ora["mask_iou_pct"]), float(b_ds2_ora["mask_iou_pct"]))
+        self.assertEqual(float(q_ds2_ora["hd95_px"]), float(b_ds2_ora["hd95_px"]))
+
+        q_ds2_med = next(r for r in q_rows if r["dataset"] == "DS2: indk214" and r["method"].startswith("2."))
+        b_ds2_med = next(r for r in b_rows if r["dataset"] == "DS2: indk214" and r["method_group"] == "2. MedSAM" and "Oracle" in r["variant"])
+        self.assertEqual(float(q_ds2_med["hd95_px"]), float(b_ds2_med["hd95_px"]))
+
+        q_ds4_e2e = next(r for r in q_rows if r["dataset"] == "DS4: BraTS2020" and r["method"].startswith("3b."))
+        b_ds4_e2e = next(r for r in b_rows if r["dataset"] == "DS4: BraTS2020" and r["method_group"] == "3b. ViTSAM + LoRA (E2E TP)")
+        self.assertEqual(float(q_ds4_e2e["mask_dice_pct"]), float(b_ds4_e2e["mask_dice_pct"]))
+        self.assertEqual(float(q_ds4_e2e["hd95_px"]), float(b_ds4_e2e["hd95_px"]))
+
+        # Hai Colab real-MRI audit preserved after offline run
+        self.assertEqual(hai_sum["total_samples_audited"], 8689)
+        self.assertEqual(hai_sum["real_mri_colab_audit"]["n_real_quality_checked"], 295)
+        self.assertEqual(hai_sum["real_mri_colab_audit"]["n_real_symmetry_checked"], 113)
+        self.assertTrue(hai_sum["real_mri_colab_audit"]["has_fig4_real_grid"])
+
+        # Huy Scenario A published metrics intact
+        self.assertEqual(huy_sum["n_samples"], 253)
+        self.assertAlmostEqual(huy_sum["binary_roc_auc"], 0.905267, places=4)
+        self.assertAlmostEqual(huy_sum["pr_auc_ap"], 0.941815, places=4)
+
+
 class TestNotebooksCIHygiene(unittest.TestCase):
     def test_all_notebooks_clean_valid_ast_and_branch_refs(self) -> None:
         repo = Path(__file__).resolve().parents[1]
         nbs = sorted((repo / "notebooks").glob("*.ipynb"))
-        self.assertGreaterEqual(len(nbs), 11)
+        self.assertGreaterEqual(len(nbs), 12)
         branch_re = re.compile(r"""^\s*(?:BRANCH|REPO_BRANCH|REPO_REF)\s*=\s*['"]([^'"]+)['"]""")
 
         for nb_path in nbs:

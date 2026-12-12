@@ -43,7 +43,7 @@ Checkpoint epoch **2** tối đa hóa trung bình ROC-AUC nhị phân trên hai 
 
 ROC-AUC và AP mô tả khả năng xếp hạng qua nhiều ngưỡng. Khi áp ngưỡng 0,85 đã chọn trên nguồn, mô hình chỉ phát hiện 73/155 ảnh có u và bỏ sót 82 ảnh. Recall 47,10% cho thấy ngưỡng nguồn chuyển sang Navoneel với độ nhạy thấp.
 
-Ở ngưỡng đối chiếu cố định 0,50, mô hình có 85 TP, 70 FN, 95 TN và 3 FP.
+Ở ngưỡng đối chiếu cố định 0,50, mô hình có 85 TP, 70 FN, 95 TN và 3 FP (Accuracy 71,15%, Recall 54,84%, Specificity 96,94%, F1 69,96%). Ở ngưỡng sàng lọc chuẩn của dự án τ = 0,35 và 0,40 (tính trực tiếp từ `predictions_navoneel.csv`), mô hình đạt 90 TP, 65 FN, 95 TN và 3 FP (Accuracy 73,12%, Recall 58,06%, Specificity 96,94%, Precision 96,77%, F1 72,58%).
 
 ![Confusion Matrix, ROC và Precision–Recall của Navoneel](../../../image/tuan6/huy/navoneel_zero_shot.png)
 

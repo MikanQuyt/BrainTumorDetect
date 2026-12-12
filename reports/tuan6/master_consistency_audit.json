@@ -292,8 +292,8 @@
       "specificity": null,
       "macro_f1": null,
       "mask_dice": 92.51,
-      "mask_iou": 86.44,
-      "hd95_px": 10.67,
+      "mask_iou": 86.34,
+      "hd95_px": 6.02,
       "prompt_protocol": "Oracle GT Box (0% padding)"
     },
     {
@@ -375,19 +375,19 @@
     {
       "dataset": "DS2: indk214",
       "method": "2. MedSAM (Zero-shot Oracle / Auto-Box)",
-      "eval_n": "2.192 Oracle / 329 Auto",
+      "eval_n": "2.192 Oracle / 329 test",
       "mask_dice_pct": 84.51,
       "mask_iou_pct": 74.34,
-      "hd95_px": 24.03,
-      "auto_prompt": "Oracle (Auto-Box=72.41%)"
+      "hd95_px": 11.81,
+      "auto_prompt": "Oracle (329 test=84.21%, Auto-Box=72.41%, HD95 Auto=24.03px)"
     },
     {
       "dataset": "DS2: indk214",
       "method": "3a. ViTSAM + LoRA (Oracle Box, Tuần 4)",
       "eval_n": "329 test",
       "mask_dice_pct": 92.51,
-      "mask_iou_pct": 86.44,
-      "hd95_px": 10.67,
+      "mask_iou_pct": 86.34,
+      "hd95_px": 6.02,
       "auto_prompt": "No (Oracle Upper-bound)"
     },
     {

@@ -21,10 +21,15 @@ import cv2
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).parent))
-from config import *
-from utils import (seed_everything, get_device, load_binary_mask, mask_to_bbox,
-                   compute_seg_metrics, save_json, save_csv, file_md5, setup_logging, timestamp)
+if __package__:
+    from .config import *  # noqa: F403
+    from .utils import (seed_everything, get_device, load_binary_mask, mask_to_bbox,
+                        compute_seg_metrics, save_json, save_csv, file_md5, setup_logging, timestamp)
+else:
+    sys.path.insert(0, str(Path(__file__).parent))
+    from config import *  # noqa: F403
+    from utils import (seed_everything, get_device, load_binary_mask, mask_to_bbox,
+                       compute_seg_metrics, save_json, save_csv, file_md5, setup_logging, timestamp)
 
 log = logging.getLogger("medsam_seg")
 

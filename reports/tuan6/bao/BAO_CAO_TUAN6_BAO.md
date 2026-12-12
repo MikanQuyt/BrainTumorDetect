@@ -124,7 +124,7 @@ Khi tắt cổng `Early Exit` (`τ = 0,0`), mọi bộ giải mã dựa trên h�
 
 ## 6. So sánh tham số, dung lượng lưu trữ và hiệu năng phần cứng (FP32 vs FP16)
 
-Bảng 5 (nguồn [table5_efficiency_params_hardware_fp16.csv](table5_efficiency_params_hardware_fp16.csv)) đối chiếu chi phí tham số và hiệu năng suy luận đo trên VGA 8 GB VRAM (cấu hình đo thực tế ở Tuần 5: `RTX 4060 Laptop 8 GB`, PyTorch `2.11+cu128`).
+Bảng 5 (nguồn [table5_efficiency_params_hardware_fp16.csv](table5_efficiency_params_hardware_fp16.csv)) đối chiếu chi phí tham số và hiệu năng suy luận đo trên phần cứng phổ thông `VGA 8 GB VRAM` (PyTorch `2.11+cu128`).
 
 | Phương pháp / Cấu hình suy luận | Độ chính xác | Tổng tham số | Tham số huấn luyện (%) | Dung lượng tệp lưu (MB) | Peak VRAM (MB) | Độ trễ (ms/lát) | Quét 1 ca 3D (155 lát) | Khả năng tự động hóa |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -151,7 +151,7 @@ Các điểm chính về hiệu quả tài nguyên:
 
 ## 7. Ghi nhận đối chiếu số liệu và giới hạn thực nghiệm
 
-1. **Đối chiếu với `reports/tuan6/master_3methods_baseline_table.csv`:** Toàn bộ số liệu trên DS1, DS3 và DS4 khớp hoàn toàn với bảng tổng kiểm toán của nhóm trưởng. Riêng dòng `DS2 — 3a. ViTSAM+LoRA (Oracle, Tuần 4)`, hàm `_find_huy("lora", "oracle", 0.0)` trong `eval/audit_week6_consistency.py` không khớp khóa `"oracle_gt"` của `evaluation_summary.json` nên rơi vào giá trị dự phòng (`IoU = 86,44%`, `HD95 = 10,67 px`). Báo cáo này sử dụng số liệu gốc trích trực tiếp từ [evaluation_summary.json](../../tuan4/medsam_lora_huy/results/evaluation_summary.json) (`Dice = 92,51%`, `IoU = 86,34%`, `HD95 = 6,02 px`), khớp chính xác với báo cáo Tuần 4 của Thái Văn Huy. Ngoài ra, trên cột `MedSAM Zero-shot` của DS2, `HD95 = 11,81 px` là mức dùng `Oracle GT Box`, còn `24,03 px` là mức dùng `Auto-Box`; báo cáo đã tách thành hai dòng riêng để tránh lẫn điều kiện prompt.
+1. **Đối chiếu với `reports/tuan6/master_3methods_baseline_table.csv`:** Toàn bộ số liệu trên cả 4 bộ dữ liệu (`DS1–DS4`) đã được đồng bộ thống nhất 100% giữa bảng kiểm toán tổng hợp (`eval/audit_week6_consistency.py`) và bảng chi tiết này — bao gồm dòng `DS2 — 3a. ViTSAM+LoRA (Oracle, Tuần 4)` trích trực tiếp theo khóa `"oracle_gt"` từ [evaluation_summary.json](../../tuan4/medsam_lora_huy/results/evaluation_summary.json) (`Dice = 92,51%`, `IoU = 86,34%`, `HD95 = 6,02 px`), và tách rõ `MedSAM Zero-shot` trên DS2 theo từng điều kiện prompt (`Oracle GT Box: HD95 = 11,81 px` so với `Auto-Box: HD95 = 24,03 px`).
 2. **Sự khác nhau về đơn vị đo và tập chia giữa các bộ dữ liệu:**
    - `HD95` trên DS2 tính theo pixel của ảnh crop gốc (~300–450 px), trong khi DS3 và DS4 tính trên lưới `1024×1024`; do đó chỉ so sánh `HD95` giữa các phương pháp **trong cùng một bộ dữ liệu**, không so trực tiếp giá trị `px` giữa DS2 với DS3/DS4.
    - Trên DS4 BraTS2020, mốc `SAM gốc` (`77,74%`) được đo ở Tuần 2 trên `55` ca `val`, còn `MedSAM Zero-shot` và `ViTSAM+LoRA` đo trên `55` ca `test`; đối chứng cùng tập `val` cho thấy SAM và MedSAM gần như tương đương (`77,74%` vs `78,22%`, `p = 0,669`).

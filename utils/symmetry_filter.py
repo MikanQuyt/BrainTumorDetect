@@ -102,17 +102,25 @@ class MRIQualityMetrics:
 
 
 def _to_gray_float(image: np.ndarray) -> np.ndarray:
-    """Chuẩn hóa ảnh đầu vào (2D hoặc RGB/BGR) về mảng float32 trong đoạn `[0, 1]`."""
+    """Chuẩn hóa ảnh đầu vào (2D hoặc RGB/BGR) về mảng float32 hữu hạn trong đoạn `[0, 1]`."""
     arr = np.asarray(image)
+    if arr.size == 0 or arr.ndim < 2:
+        raise ValueError(f"Ảnh MRI đầu vào không hợp lệ: shape={arr.shape}")
     if arr.ndim == 3:
         if arr.shape[2] >= 3:
             arr = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
         else:
             arr = arr[..., 0]
     arr = arr.astype(np.float32)
-    mn, mx = float(np.nanmin(arr)), float(np.nanmax(arr))
+    finite = np.isfinite(arr)
+    if not finite.any():
+        return np.zeros(arr.shape, dtype=np.float32)
+    if not finite.all():
+        fill_val = float(np.median(arr[finite]))
+        arr = np.where(finite, arr, fill_val)
+    mn, mx = float(arr.min()), float(arr.max())
     if mx > 1.5:
-        arr = arr / 255.0 if mx <= 255.0 else (arr - mn) / max(mx - mn, 1e-6)
+        arr = arr / 255.0 if (mn >= 0.0 and mx <= 255.0) else (arr - mn) / max(mx - mn, 1e-6)
     elif mx > mn and (mn < 0.0 or mx > 1.0):
         arr = (arr - mn) / max(mx - mn, 1e-6)
     return np.clip(arr, 0.0, 1.0)
@@ -131,7 +139,7 @@ def estimate_brain_mask(gray: np.ndarray) -> np.ndarray:
     mask = ndimage.binary_fill_holes(mask)
     labeled, n_comp = ndimage.label(mask)
     if n_comp > 1:
-        sizes = ndimage.sum(mask, labeled, range(1, n_comp + 1))
+        sizes = np.bincount(labeled.ravel(), minlength=n_comp + 1)[1:]
         best_lbl = int(np.argmax(sizes)) + 1
         mask = labeled == best_lbl
     if mask.sum() < 0.04 * g.size:
@@ -308,13 +316,20 @@ def apply_bilateral_symmetry_filter(
       `|x - midline_x| <= midline_guard_frac * W` (ví dụ u tuyến yên vùng yên bướm).
     """
     cfg = config or SymmetryFilterConfig()
-    sal = np.asarray(saliency_map, dtype=np.float32)
+    sal = np.nan_to_num(np.asarray(saliency_map, dtype=np.float32), nan=0.0, posinf=1.0, neginf=0.0)
+    if sal.ndim != 2 or sal.size == 0:
+        raise ValueError(f"saliency_map phải là mảng 2D khác rỗng, nhận được shape={sal.shape}")
     h, w = sal.shape[:2]
-    s_max = float(np.nanmax(sal)) if sal.size else 0.0
+    s_max = float(sal.max()) if sal.size else 0.0
     if s_max <= 1e-8:
         asym_info = compute_asymmetry_map(image, brain_mask=brain_mask, smooth_sigma=cfg.smooth_sigma)
+        asym_out = asym_info["asymmetry_map"]
+        img_h, img_w = asym_out.shape[:2]
+        mx_out = asym_info["midline_x"] * (w / max(img_w, 1))
+        if asym_out.shape != (h, w):
+            asym_out = cv2.resize(asym_out, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32)
         diag = SymmetryFilterDiagnostics(
-            midline_x=asym_info["midline_x"],
+            midline_x=mx_out,
             tilt_deg=asym_info["tilt_deg"],
             global_symmetry_corr=asym_info["global_symmetry_corr"],
             roi_mean_asymmetry=0.0,
@@ -325,7 +340,7 @@ def apply_bilateral_symmetry_filter(
             used_midline_guard=False,
             is_bilateral_fp_suspect=False,
         )
-        return sal.copy(), asym_info["asymmetry_map"], diag
+        return sal.copy(), asym_out, diag
 
     sal_norm = np.clip(sal / s_max, 0.0, 1.0)
     asym_info = compute_asymmetry_map(
@@ -336,8 +351,11 @@ def apply_bilateral_symmetry_filter(
         max_angle_deg=cfg.max_angle_deg,
     )
     asym_map = asym_info["asymmetry_map"]
-    mx = asym_info["midline_x"]
-    cy = asym_info["cy"]
+    img_h, img_w = asym_map.shape[:2]
+    mx = asym_info["midline_x"] * (w / max(img_w, 1))
+    cy = asym_info["cy"] * (h / max(img_h, 1))
+    if asym_map.shape != (h, w):
+        asym_map = np.clip(cv2.resize(asym_map, (w, h), interpolation=cv2.INTER_LINEAR), 0.0, 1.0).astype(np.float32)
     ang = asym_info["tilt_deg"]
 
     # Kiểm tra đối xứng ngay trên bản đồ saliency sau căn trục giữa
@@ -362,9 +380,12 @@ def apply_bilateral_symmetry_filter(
             y0, y1 = max(0, int(peak_y - band_half)), min(h, int(peak_y + band_half + 1))
             x_l = max(0, int(round(mx - band_half)))
             x_r = min(w, int(round(mx + band_half + 1)))
-            center_patch = float(sal_norm[y0:y1, x_l:x_r].mean())
-            flank_l = float(sal_norm[y0:y1, max(0, x_l - 2 * band_half):x_l].mean()) if x_l > 0 else 0.0
-            flank_r = float(sal_norm[y0:y1, x_r:min(w, x_r + 2 * band_half)].mean()) if x_r < w else 0.0
+            center_roi = sal_norm[y0:y1, x_l:x_r]
+            center_patch = float(center_roi.mean()) if center_roi.size else 0.0
+            flank_l_roi = sal_norm[y0:y1, max(0, x_l - 2 * band_half):x_l]
+            flank_r_roi = sal_norm[y0:y1, x_r:min(w, x_r + 2 * band_half)]
+            flank_l = float(flank_l_roi.mean()) if flank_l_roi.size else 0.0
+            flank_r = float(flank_r_roi.mean()) if flank_r_roi.size else 0.0
             if center_patch >= max(flank_l, flank_r):
                 xx = np.arange(w, dtype=np.float32)[None, :]
                 yy = np.arange(h, dtype=np.float32)[:, None]

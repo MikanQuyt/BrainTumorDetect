@@ -778,7 +778,8 @@
   ],
   "reconciliation": {
     "ds2_oracle_prompt_key_fix": {
-      "issue": "Trong eval/audit_week6_consistency.py (dòng 354), hàm _find_huy tìm khóa prompt='oracle' thay vì 'oracle_gt' có trong evaluation_summary.json, nên rơi vào giá trị dự phòng (IoU=86,44%, HD95=10,67 px).",
+      "issue": "Đã đồng bộ khóa prompt='oracle_gt' giữa eval/audit_week6_consistency.py và reports/tuan4/medsam_lora_huy/results/evaluation_summary.json (IoU=86,34%, HD95=6,02 px; MedSAM Zero-shot Oracle HD95=11,81 px tách biệt với Auto-Box HD95=24,03 px).",
+      "status": "RECONCILED",
       "verified_raw_values": {
         "mask_dice_pct": 92.51,
         "mask_iou_pct": 86.34,

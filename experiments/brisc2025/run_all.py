@@ -14,9 +14,13 @@ import logging
 import argparse
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
-from config import RESULTS_ROOT, CLS_RESULTS, SEG_RESULTS, SAM_RESULTS, ensure_output_dirs
-from utils import save_json, setup_logging, timestamp
+if __package__:
+    from .config import RESULTS_ROOT, CLS_RESULTS, SEG_RESULTS, SAM_RESULTS, ensure_output_dirs
+    from .utils import save_json, setup_logging, timestamp
+else:
+    sys.path.insert(0, str(Path(__file__).parent))
+    from config import RESULTS_ROOT, CLS_RESULTS, SEG_RESULTS, SAM_RESULTS, ensure_output_dirs
+    from utils import save_json, setup_logging, timestamp
 
 log = logging.getLogger("master_runner")
 
@@ -179,17 +183,26 @@ def main():
 
     if args.exp in ("1", "all"):
         log.info("\n>>> STARTING EXPERIMENT 1: ViT Baseline Classification...")
-        from exp1_vit_classification import main as run_exp1
+        if __package__:
+            from .exp1_vit_classification import main as run_exp1
+        else:
+            from exp1_vit_classification import main as run_exp1
         run_exp1()
 
     if args.exp in ("2", "all"):
         log.info("\n>>> STARTING EXPERIMENT 2: Zero-shot MedSAM Oracle Box...")
-        from exp2_medsam_oracle_box import main as run_exp2
+        if __package__:
+            from .exp2_medsam_oracle_box import main as run_exp2
+        else:
+            from exp2_medsam_oracle_box import main as run_exp2
         run_exp2()
 
     if args.exp in ("3", "all"):
         log.info("\n>>> STARTING EXPERIMENT 3: SAM Everything Mode (50 Images)...")
-        from exp3_sam_everything import main as run_exp3
+        if __package__:
+            from .exp3_sam_everything import main as run_exp3
+        else:
+            from exp3_sam_everything import main as run_exp3
         run_exp3()
 
     rpt_path = generate_consolidated_report()

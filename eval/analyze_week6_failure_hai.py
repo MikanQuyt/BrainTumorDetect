@@ -65,6 +65,17 @@ def _read_json(path: Path) -> list[dict[str, Any]]:
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
+def _parse_bool(val: Any) -> bool:
+    if isinstance(val, bool):
+        return val
+    return str(val).strip().lower() in ("1", "true", "yes", "y")
+
+
+def _read_gray_pil(path: Path) -> np.ndarray:
+    with Image.open(path) as im:
+        return np.array(im.convert("L"))
+
+
 def _f(val: Any, default: float = float("nan")) -> float:
     if val is None or val == "" or str(val).strip().lower() in ("nan", "none"):
         return default
@@ -135,7 +146,7 @@ def load_unified_samples(repo_root: Path) -> list[dict[str, Any]]:
             mp = g40_masks.get(p.name)
             if mp and mp.is_file():
                 mask_path = str(mp.relative_to(repo_root)).replace("\\", "/")
-                m_arr = np.array(Image.open(mp).convert("L")) > 127
+                m_arr = _read_gray_pil(mp) > 127
                 ys, xs = np.where(m_arr)
                 if xs.size > 0:
                     cb = ann.get("crop_box") or [0, 0, m_arr.shape[1], m_arr.shape[0]]
@@ -227,7 +238,7 @@ def load_unified_samples(repo_root: Path) -> list[dict[str, Any]]:
         fname = r["file"]
         ann = ds3_ann.get(fname, {})
         has_tum = int(r["has_tumor_gt"])
-        ee = r["early_exit"] == "True"
+        ee = _parse_bool(r["early_exit"])
         pred_tum = 0 if ee else 1
         cx = cy = dmid = area_pct = float("nan")
         if has_tum == 1 and ann.get("gt_box"):
@@ -473,12 +484,14 @@ def compute_tables(enriched: list[dict[str, Any]], repo_root: Path) -> dict[str,
         lat = [r for r in csub if not (r["midline_dist"] <= 0.16 and 0.25 <= r["cy_norm"] <= 0.65)]
         for zname, grp in [(f"DS3-{cname} (Sát não thất/giữa)", peri), (f"DS3-{cname} (Ngoại vi)", lat)]:
             if grp:
+                bious = [r["box_iou"] for r in grp if not np.isnan(r["box_iou"])]
+                dices = [r["mask_dice"] for r in grp if not np.isnan(r["mask_dice"])]
                 spatial_rows.append({
                     "dataset": "DS3_BRISC2025_Class",
                     "zone_or_class": zname,
                     "n_samples": len(grp),
-                    "mean_box_iou_pct": round(100.0 * float(np.mean([r["box_iou"] for r in grp])), 2),
-                    "mean_mask_dice_pct": round(100.0 * float(np.mean([r["mask_dice"] for r in grp])), 2),
+                    "mean_box_iou_pct": round(100.0 * float(np.mean(bious)), 2) if bious else "",
+                    "mean_mask_dice_pct": round(100.0 * float(np.mean(dices)), 2) if dices else "",
                     "failure_rate_pct": round(100.0 * sum(1 for r in grp if r["is_failure"]) / len(grp), 2),
                 })
 
@@ -769,7 +782,7 @@ def run_real_mri_colab_audit(
         for group_tag, cand_list in [("CONTROL_OK", healthy_ok), ("TINY_TUMOR", fail_tiny), ("PERIVENTRICULAR_MIDLINE", fail_peri), ("BOUNDARY_CANDIDATE", fail_bound)]:
             for rec in cand_list:
                 img_p = repo_root / rec["img_path"]
-                img = np.array(Image.open(img_p).convert("L"))
+                img = _read_gray_pil(img_p)
                 qm = compute_mri_quality_metrics(img)
                 row = {
                     "dataset": ds,
@@ -787,10 +800,10 @@ def run_real_mri_colab_audit(
         scored_bound.sort(key=lambda x: (x[0], x[1]))
         if fail_tiny:
             t_rec = fail_tiny[0]
-            grid_cells[(ds, "TINY_TUMOR")] = {"rec": t_rec, "img": np.array(Image.open(repo_root / t_rec["img_path"]).convert("L"))}
+            grid_cells[(ds, "TINY_TUMOR")] = {"rec": t_rec, "img": _read_gray_pil(repo_root / t_rec["img_path"])}
         if fail_peri:
             p_rec = fail_peri[0]
-            grid_cells[(ds, "PERIVENTRICULAR_MIDLINE")] = {"rec": p_rec, "img": np.array(Image.open(repo_root / p_rec["img_path"]).convert("L"))}
+            grid_cells[(ds, "PERIVENTRICULAR_MIDLINE")] = {"rec": p_rec, "img": _read_gray_pil(repo_root / p_rec["img_path"])}
         if scored_bound:
             _, _, m_rec, m_img, m_qm = scored_bound[0]
             grid_cells[(ds, "MOTION_BLUR")] = {"rec": m_rec, "img": m_img, "qm": m_qm}
@@ -799,7 +812,7 @@ def run_real_mri_colab_audit(
         #   - Ca có u cạnh não thất / lệch bán cầu (kỳ vọng giữ >70% bất đối xứng)
         #   - Ca FP no_tumor (kỳ vọng dập tắt điểm nóng đối xứng)
         for p_rec in fail_peri[:6]:
-            img = np.array(Image.open(repo_root / p_rec["img_path"]).convert("L"), dtype=np.float32) / 255.0
+            img = _read_gray_pil(repo_root / p_rec["img_path"]).astype(np.float32) / 255.0
             h, w = img.shape
             sal = np.zeros((h, w), dtype=np.float32)
             # Tạo saliency proxy tại vùng ROI hoặc tâm khối u nếu có
@@ -822,7 +835,7 @@ def run_real_mri_colab_audit(
             continue
         rel = ds3_ann.get(r["file"]) if r["dataset"].startswith("BRISC") else ds2_ann.get(Path(r["file"]).stem)
         if rel and (repo_root / rel).is_file():
-            img = np.array(Image.open(repo_root / rel).convert("L"), dtype=np.float32) / 255.0
+            img = _read_gray_pil(repo_root / rel).astype(np.float32) / 255.0
             # Thử nghiệm với điểm nóng giả lập vùng đám rối / não thất đối xứng (1/3 trung tâm)
             h, w = img.shape
             sal = np.zeros((h, w), dtype=np.float32)
@@ -877,13 +890,70 @@ def run_real_mri_colab_audit(
 
 def _save_csv(path: Path, rows: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
     if not rows:
-        path.write_text("", encoding="utf-8")
+        tmp.write_text("", encoding="utf-8")
+        tmp.replace(path)
         return
-    with path.open("w", encoding="utf-8-sig", newline="") as fh:
+    with tmp.open("w", encoding="utf-8-sig", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
+    tmp.replace(path)
+
+
+def _load_existing_real_mri_extras(out_dir: Path, fig_dir: Path) -> dict[str, Any] | None:
+    """Tải lại kết quả kiểm định ảnh MRI thật đã chạy trên Colab (nếu tồn tại) để không ghi đè mất Mục 4 khi chạy offline."""
+    q_csv = out_dir / "failure_real_mri_quality_metrics.csv"
+    s_csv = out_dir / "bilateral_symmetry_real_mri_eval.csv"
+    fig4 = fig_dir / "fig4_real_mri_failure_grid_3categories.png"
+    if not (q_csv.is_file() and s_csv.is_file() and fig4.is_file()):
+        return None
+    q_rows = _read_csv(q_csv)
+    s_rows = _read_csv(s_csv)
+    if not q_rows and not s_rows:
+        return None
+
+    quality_table: list[dict[str, Any]] = []
+    for ds in DATASET_ORDER:
+        ctrl = [r for r in q_rows if r.get("dataset") == ds and r.get("group") == "CONTROL_OK"]
+        bnd = [r for r in q_rows if r.get("dataset") == ds and r.get("group") == "BOUNDARY_CANDIDATE"]
+        if not (ctrl and bnd):
+            continue
+        c_lap = float(np.mean([_f(r["laplacian_var"], 0.0) for r in ctrl]))
+        b_lap = float(np.mean([_f(r["laplacian_var"], 0.0) for r in bnd]))
+        c_gh = float(np.mean([_f(r["ghosting_ratio"], 0.0) for r in ctrl]))
+        b_gh = float(np.mean([_f(r["ghosting_ratio"], 0.0) for r in bnd]))
+        quality_table.append({
+            "dataset": ds.replace("_", " "),
+            "n_ctrl": len(ctrl),
+            "n_bnd": len(bnd),
+            "ctrl_lap": c_lap,
+            "bnd_lap": b_lap,
+            "ctrl_ghost": c_gh,
+            "bnd_ghost": b_gh,
+        })
+
+    fp_sym = [r for r in s_rows if r.get("sub_class") == "no_tumor"]
+    tum_sym = [r for r in s_rows if r.get("sub_class") != "no_tumor"]
+    return {
+        "n_real_quality_checked": len(q_rows),
+        "n_real_symmetry_checked": len(s_rows),
+        "has_fig4_real_grid": True,
+        "quality_table": quality_table,
+        "fp_sym_stats": {
+            "n": len(fp_sym),
+            "mean_peak_supp_pct": round(100.0 * float(np.mean([_f(r["peak_suppression_ratio"], 0.0) for r in fp_sym])), 1) if fp_sym else 0.0,
+            "mean_roi_asym": round(float(np.mean([_f(r["roi_mean_asymmetry"], 0.0) for r in fp_sym])), 3) if fp_sym else 0.0,
+            "n_flagged": sum(1 for r in fp_sym if _parse_bool(r.get("is_bilateral_fp_suspect"))),
+        },
+        "tumor_sym_stats": {
+            "n": len(tum_sym),
+            "mean_peak_supp_pct": round(100.0 * float(np.mean([_f(r["peak_suppression_ratio"], 0.0) for r in tum_sym])), 1) if tum_sym else 0.0,
+            "n_midline_guard": sum(1 for r in tum_sym if _parse_bool(r.get("used_midline_guard"))),
+            "n_flagged": sum(1 for r in tum_sym if _parse_bool(r.get("is_bilateral_fp_suspect"))),
+        },
+    }
 
 
 def build_markdown_report(
@@ -950,7 +1020,13 @@ def build_markdown_report(
     if fp_sum:
         lines.append("\n- **Phân tích lớp bị báo giả (`FP @ τ = 0.35`) trên tập `no_tumor`:**")
         for ds_lbl, info in fp_sum.items():
-            lines.append(f"  - `{ds_lbl}`: **`{info['n_fp_at_035']}` ca FP** (`{info['nonempty_post_mask']}/{info['n_fp_at_035']}` sinh mask giả khác rỗng) — phân bố nhãn Nhánh 1 dự đoán nhầm: `{info['pred_class_breakdown']}` (chủ yếu nhầm sang **Meningioma vùng liềm não/vỏ** và **Pituitary vùng đường giữa**).")
+            bd = info["pred_class_breakdown"]
+            top_cls = sorted(bd.items(), key=lambda kv: (-kv[1], kv[0]))
+            dom_txt = ", ".join(f"**{k}** ({v})" for k, v in top_cls[:2])
+            lines.append(
+                f"  - `{ds_lbl}`: **`{info['n_fp_at_035']}` ca FP** (`{info['nonempty_post_mask']}/{info['n_fp_at_035']}` sinh mask giả khác rỗng) "
+                f"— phân bố nhãn Nhánh 1 dự đoán nhầm: `{bd}` (tập trung nhiều nhất ở {dom_txt})."
+            )
     lines.append("\n![Định lượng u siêu nhỏ và tọa độ vùng đường giữa](../../../image/tuan6/hai/fig2_tiny_vs_midline_quantitative.png)\n")
 
     lines.extend([
@@ -981,10 +1057,41 @@ def build_markdown_report(
         lines.extend([
             "---\n",
             "## 4. Kết quả Kiểm định Bổ sung trên Ảnh MRI Thật (Google Colab)\n",
-            f"- Đã quét trực tiếp **{online_extras['n_real_quality_checked']}** ảnh MRI thật (chỉ số `Laplacian`, `Tenengrad`, `Motion Ghosting Ratio`) và đánh giá **`Bilateral Symmetry Filtering`** trên **{online_extras['n_real_symmetry_checked']}** ảnh ca lỗi/FP thật thuộc 4 bộ dữ liệu.\n",
+            f"- Đã quét trực tiếp **{online_extras['n_real_quality_checked']}** ảnh MRI thật (chỉ số `Laplacian`, `Tenengrad`, `Motion Ghosting Ratio`) và đánh giá **`Bilateral Symmetry Filtering`** trên **{online_extras['n_real_symmetry_checked']}** ảnh ca lỗi/FP thật thuộc 4 bộ dữ liệu (`DS1–DS4`).",
             "- Chi tiết xem tại [failure_real_mri_quality_metrics.csv](failure_real_mri_quality_metrics.csv) và [bilateral_symmetry_real_mri_eval.csv](bilateral_symmetry_real_mri_eval.csv).\n",
-            "![Lưới ảnh MRI thật 3 nhóm Failure Case](../../../image/tuan6/hai/fig4_real_mri_failure_grid_3categories.png)\n",
         ])
+        q_tbl = online_extras.get("quality_table") or []
+        if q_tbl:
+            lines.extend([
+                "| Bộ Dữ liệu | Nhóm mẫu ảnh thật | Số ảnh | `Laplacian Var` TB | `Ghosting Ratio` TB |",
+                "|---|---|---:|---:|---:|",
+            ])
+            for qr in q_tbl:
+                lines.append(
+                    f"| `{qr['dataset']}` | `CONTROL_OK` vs `BOUNDARY_CANDIDATE` | {qr['n_ctrl']} vs {qr['n_bnd']} | "
+                    f"`{qr['ctrl_lap']:.4f}` → **`{qr['bnd_lap']:.4f}`** | `{qr['ctrl_ghost']:.4f}` → `{qr['bnd_ghost']:.4f}` |"
+                )
+            lines.append("")
+        fp_s = online_extras.get("fp_sym_stats")
+        tum_s = online_extras.get("tumor_sym_stats")
+        if fp_s and fp_s["n"] > 0:
+            fp_rate = 100.0 * fp_s["n_flagged"] / max(fp_s["n"], 1)
+            lines.append(
+                f"- **Kết quả chạy thực tế `Bilateral Symmetry Filtering` trên `{online_extras['n_real_symmetry_checked']}` lát cắt thật:**\n"
+                f"  - Trên **`{fp_s['n']}` ca `FP / No Tumor` thật:** độ suy giảm đỉnh kích hoạt trung bình đạt **`{fp_s['mean_peak_supp_pct']:.1f}%`** "
+                f"(`roi_mean_asymmetry = {fp_s['mean_roi_asym']:.3f}`), bắt cờ loại **`{fp_s['n_flagged']} / {fp_s['n']}` (`{fp_rate:.1f}%`) ca FP đối xứng giả**."
+            )
+            if tum_s and tum_s["n"] > 0:
+                lines.append(
+                    f"  - Trên **`{tum_s['n']}` ca u sát não thất / đường giữa thật:** mức suy giảm đỉnh trung bình còn **`{tum_s['mean_peak_supp_pct']:.1f}%`**, "
+                    f"**`{tum_s['n_midline_guard']} / {tum_s['n']}` ca** được `Midline Guard` tự động bảo vệ (`{tum_s['n_flagged']} / {tum_s['n']}` ca bị gắn cờ ở lát cắt nghiêng/đối xứng qua đường giữa)."
+                )
+            lines.append(
+                "  - *Lưu ý hiệu chỉnh kỹ thuật:* Trên ảnh MRI thực tế đã tăng tương phản `CLAHE`, phương sai `Laplacian` nền nằm trong khoảng `0.05–0.51`, "
+                "do đó ngưỡng nhận diện mờ/nhiễu tự động cần chuẩn hóa theo phân vị nội bộ từng bộ dữ liệu thay vì ngưỡng cứng."
+            )
+            lines.append("")
+        lines.append("![Lưới ảnh MRI thật 3 nhóm Failure Case](../../../image/tuan6/hai/fig4_real_mri_failure_grid_3categories.png)\n")
 
     lines.extend([
         "---\n",
@@ -1000,7 +1107,9 @@ def build_markdown_report(
     ])
     text = "\n".join(lines)
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(text, encoding="utf-8")
+    tmp_md = report_path.with_suffix(".md.tmp")
+    tmp_md.write_text(text, encoding="utf-8")
+    tmp_md.replace(report_path)
     return text
 
 
@@ -1026,23 +1135,35 @@ def run_analysis(
     _save_csv(out_p / "failure_top_cases_by_category.csv", tables["top_cases"])
 
     offline_extras = plot_offline_figures(enriched, tables, fig_p)
-    online_extras = (
-        run_real_mri_colab_audit(repo_root, enriched, tables, out_p, fig_p)
-        if with_images
-        else None
-    )
+    if with_images:
+        online_extras = run_real_mri_colab_audit(repo_root, enriched, tables, out_p, fig_p)
+        reloaded = _load_existing_real_mri_extras(out_p, fig_p)
+        if reloaded is not None:
+            online_extras = reloaded
+    else:
+        online_extras = _load_existing_real_mri_extras(out_p, fig_p)
 
+    summary_online = (
+        {
+            "n_real_quality_checked": online_extras["n_real_quality_checked"],
+            "n_real_symmetry_checked": online_extras["n_real_symmetry_checked"],
+            "has_fig4_real_grid": online_extras["has_fig4_real_grid"],
+        }
+        if online_extras
+        else {"ran_with_images": False}
+    )
     summary = {
         "total_samples_audited": len(enriched),
         "dataset_taxonomy": tables["taxonomy_rows"],
         "fp_notumor_breakdown": tables["fp_summary"],
         "bilateral_symmetry_prototype_demo": offline_extras["demo_symmetry_stats"],
-        "real_mri_colab_audit": online_extras or {"ran_with_images": False},
+        "real_mri_colab_audit": summary_online,
         "recommended_future_work": "Bilateral Symmetry Filtering (utils/symmetry_filter.py) kết hợp Midline Guard bảo vệ vùng tuyến yên.",
     }
-    (out_p / "week6_failure_summary.json").write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    sum_path = out_p / "week6_failure_summary.json"
+    tmp_json = sum_path.with_suffix(".json.tmp")
+    tmp_json.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp_json.replace(sum_path)
     build_markdown_report(tables, offline_extras, online_extras, out_p / "BAO_CAO_TUAN6_HAI.md")
     return summary
 

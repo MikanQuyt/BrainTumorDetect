@@ -401,15 +401,22 @@ def build_master_tables(repo_root: Path) -> Tuple[List[Dict[str, Any]], List[Dic
                 return float(r[col])
         return float("nan")
 
-    # Lấy Huy Week 4 test groups
+    # Lấy Huy Week 4 test groups (evaluation_summary.json dùng prompt='oracle_gt' / 'auto')
     huy_groups = w4_huy.get("test_groups") or w4_huy.get("groups") or []
-    def _find_huy(variant: str, prompt: str, pad: float = 0.0) -> Optional[Dict[str, Any]]:
+    def _find_huy(variant: str, prompt: str | Sequence[str], pad: float = 0.0) -> Optional[Dict[str, Any]]:
+        prompts = (prompt,) if isinstance(prompt, str) else tuple(prompt)
         for g in huy_groups:
-            if g.get("split") == "test" and g.get("variant") == variant and g.get("prompt") == prompt and abs(float(g.get("padding", 0.0)) - pad) < 1e-6:
+            if (
+                g.get("split") == "test"
+                and g.get("variant") == variant
+                and g.get("prompt") in prompts
+                and abs(float(g.get("padding", 0.0)) - pad) < 1e-6
+            ):
                 return g["overall"]
         return None
 
-    huy_w4_ora = _find_huy("lora", "oracle", 0.0)
+    huy_w4_ora = _find_huy("lora", ("oracle_gt", "oracle"), 0.0)
+    huy_w4_zs_ora = _find_huy("pretrained", ("oracle_gt", "oracle"), 0.0)
     huy_w4_zs_auto = _find_huy("pretrained", "auto", 0.0)
     huy_w4_lora_auto = _find_huy("lora", "auto", 0.0)
 
@@ -441,8 +448,8 @@ def build_master_tables(repo_root: Path) -> Tuple[List[Dict[str, Any]], List[Dic
             "specificity": None,
             "macro_f1": None,
             "mask_dice": round(huy_w4_ora["dice"]["mean"] * 100, 2) if huy_w4_ora else 92.51,
-            "mask_iou": round(huy_w4_ora["iou"]["mean"] * 100, 2) if huy_w4_ora else 86.44,
-            "hd95_px": round(huy_w4_ora["hd95_pixels"]["mean"], 2) if huy_w4_ora else 10.67,
+            "mask_iou": round(huy_w4_ora["iou"]["mean"] * 100, 2) if huy_w4_ora else 86.34,
+            "hd95_px": round(huy_w4_ora["hd95_pixels"]["mean"], 2) if huy_w4_ora else 6.02,
             "prompt_protocol": "Oracle GT Box (0% padding)",
         },
         {
@@ -516,8 +523,8 @@ def build_master_tables(repo_root: Path) -> Tuple[List[Dict[str, Any]], List[Dic
     three_methods: List[Dict[str, Any]] = [
         # DS2
         {"dataset": "DS2: indk214", "method": "1. SAM gốc (Zero-shot Oracle Box)", "eval_n": "2.192 (val/all)", "mask_dice_pct": round(_w2_val("ds2", "SAM", "DICE") * 100, 2), "mask_iou_pct": round(_w2_val("ds2", "SAM", "IOU") * 100, 2), "hd95_px": None, "auto_prompt": "No (Oracle)"},
-        {"dataset": "DS2: indk214", "method": "2. MedSAM (Zero-shot Oracle / Auto-Box)", "eval_n": "2.192 Oracle / 329 Auto", "mask_dice_pct": round(_w2_val("ds2", "MedSAM", "DICE") * 100, 2), "mask_iou_pct": round(_w2_val("ds2", "MedSAM", "IOU") * 100, 2), "hd95_px": round(huy_w4_zs_auto["hd95_pixels"]["mean"], 2) if huy_w4_zs_auto else None, "auto_prompt": f"Oracle (Auto-Box={huy_w4_zs_auto['dice']['mean']*100:.2f}%)" if huy_w4_zs_auto else "Oracle"},
-        {"dataset": "DS2: indk214", "method": "3a. ViTSAM + LoRA (Oracle Box, Tuần 4)", "eval_n": "329 test", "mask_dice_pct": round(huy_w4_ora["dice"]["mean"] * 100, 2) if huy_w4_ora else 92.51, "mask_iou_pct": round(huy_w4_ora["iou"]["mean"] * 100, 2) if huy_w4_ora else 86.44, "hd95_px": round(huy_w4_ora["hd95_pixels"]["mean"], 2) if huy_w4_ora else 10.67, "auto_prompt": "No (Oracle Upper-bound)"},
+        {"dataset": "DS2: indk214", "method": "2. MedSAM (Zero-shot Oracle / Auto-Box)", "eval_n": "2.192 Oracle / 329 test", "mask_dice_pct": round(_w2_val("ds2", "MedSAM", "DICE") * 100, 2), "mask_iou_pct": round(_w2_val("ds2", "MedSAM", "IOU") * 100, 2), "hd95_px": round(huy_w4_zs_ora["hd95_pixels"]["mean"], 2) if huy_w4_zs_ora else None, "auto_prompt": f"Oracle (329 test={huy_w4_zs_ora['dice']['mean']*100:.2f}%, Auto-Box={huy_w4_zs_auto['dice']['mean']*100:.2f}%, HD95 Auto={huy_w4_zs_auto['hd95_pixels']['mean']:.2f}px)" if (huy_w4_zs_ora and huy_w4_zs_auto) else "Oracle"},
+        {"dataset": "DS2: indk214", "method": "3a. ViTSAM + LoRA (Oracle Box, Tuần 4)", "eval_n": "329 test", "mask_dice_pct": round(huy_w4_ora["dice"]["mean"] * 100, 2) if huy_w4_ora else 92.51, "mask_iou_pct": round(huy_w4_ora["iou"]["mean"] * 100, 2) if huy_w4_ora else 86.34, "hd95_px": round(huy_w4_ora["hd95_pixels"]["mean"], 2) if huy_w4_ora else 6.02, "auto_prompt": "No (Oracle Upper-bound)"},
         {"dataset": "DS2: indk214", "method": "3b. ViTSAM + LoRA (End-to-End Tự động, Tuần 5)", "eval_n": "329 test", "mask_dice_pct": round(w5_huy_ds2["segmentation"]["dice_final"]["mean"] * 100, 2), "mask_iou_pct": round(w5_huy_ds2["segmentation"]["iou_final"]["mean"] * 100, 2), "hd95_px": round(huy_w4_lora_auto["hd95_pixels"]["mean"], 2) if huy_w4_lora_auto else 21.58, "auto_prompt": "Yes (100% Auto)"},
         # DS3
         {"dataset": "DS3: BRISC 2025", "method": "1. SAM gốc (Everything Mode — không Prompt)", "eval_n": "50 ảnh (18 có GT)", "mask_dice_pct": 43.61, "mask_iou_pct": None, "hd95_px": None, "auto_prompt": "No Prompt (89.77% bắt nhầm sọ/mô lành)"},
@@ -701,27 +708,34 @@ def run_consistency_audit(
     """Chạy trọn bộ kiểm toán Tuần 6 và ghi các tệp CSV/JSON/PNG chuẩn hóa."""
     out_dir.mkdir(parents=True, exist_ok=True)
     splits_audit = audit_dataset_splits(repo_root)
+    dedup_path = out_dir / "scenario_a_dedup_audit.json"
     cross_overlap = audit_cross_dataset_overlap(repo_root, scan_images=scan_images)
+    if cross_overlap.get("status") == "SKIPPED_NO_LOCAL_IMAGES" and dedup_path.is_file():
+        existing_dedup = _read_json(dedup_path)
+        if existing_dedup.get("ds1_scanned", 0) > 0:
+            cross_overlap = existing_dedup
     recalc_checks, reconciliation_notes = audit_recalculations(repo_root)
     master_rows, three_methods = build_master_tables(repo_root)
 
     n_pass = sum(1 for c in recalc_checks if c["status"] == "PASS")
     n_fail = sum(1 for c in recalc_checks if c["status"] != "PASS")
 
-    # Ghi CSV bảng Master & bảng 3 phương pháp
-    with (out_dir / "master_metrics_summary.csv").open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(master_rows[0].keys()))
-        w.writeheader()
-        w.writerows(master_rows)
+    # Ghi CSV bảng Master & bảng 3 phương pháp (nguyên tử)
+    for csv_name, rows_data in (
+        ("master_metrics_summary.csv", master_rows),
+        ("master_3methods_baseline_table.csv", three_methods),
+    ):
+        dst_csv = out_dir / csv_name
+        tmp_csv = dst_csv.with_suffix(".csv.tmp")
+        with tmp_csv.open("w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows_data[0].keys()))
+            w.writeheader()
+            w.writerows(rows_data)
+        tmp_csv.replace(dst_csv)
 
-    with (out_dir / "master_3methods_baseline_table.csv").open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(three_methods[0].keys()))
-        w.writeheader()
-        w.writerows(three_methods)
-
-    (out_dir / "scenario_a_dedup_audit.json").write_text(
-        json.dumps(cross_overlap, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    tmp_dedup = dedup_path.with_suffix(".json.tmp")
+    tmp_dedup.write_text(json.dumps(cross_overlap, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp_dedup.replace(dedup_path)
 
     summary = {
         "coordinator": "Huỳnh Nguyễn Nhân Quyết",
@@ -735,9 +749,10 @@ def run_consistency_audit(
         "master_metrics_summary": master_rows,
         "three_methods_table": three_methods,
     }
-    (out_dir / "master_consistency_audit.json").write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    audit_path = out_dir / "master_consistency_audit.json"
+    tmp_audit = audit_path.with_suffix(".json.tmp")
+    tmp_audit.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp_audit.replace(audit_path)
 
     plot_master_progression(three_methods, master_rows, fig_path, repo_root=repo_root)
     return summary

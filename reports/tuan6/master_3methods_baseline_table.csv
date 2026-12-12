@@ -1,7 +1,7 @@
 dataset,method,eval_n,mask_dice_pct,mask_iou_pct,hd95_px,auto_prompt
 DS2: indk214,1. SAM gốc (Zero-shot Oracle Box),2.192 (val/all),84.79,75.08,,No (Oracle)
-DS2: indk214,2. MedSAM (Zero-shot Oracle / Auto-Box),2.192 Oracle / 329 Auto,84.51,74.34,24.03,Oracle (Auto-Box=72.41%)
-DS2: indk214,"3a. ViTSAM + LoRA (Oracle Box, Tuần 4)",329 test,92.51,86.44,10.67,No (Oracle Upper-bound)
+DS2: indk214,2. MedSAM (Zero-shot Oracle / Auto-Box),2.192 Oracle / 329 test,84.51,74.34,11.81,"Oracle (329 test=84.21%, Auto-Box=72.41%, HD95 Auto=24.03px)"
+DS2: indk214,"3a. ViTSAM + LoRA (Oracle Box, Tuần 4)",329 test,92.51,86.34,6.02,No (Oracle Upper-bound)
 DS2: indk214,"3b. ViTSAM + LoRA (End-to-End Tự động, Tuần 5)",329 test,76.81,66.62,21.58,Yes (100% Auto)
 DS3: BRISC 2025,1. SAM gốc (Everything Mode — không Prompt),50 ảnh (18 có GT),43.61,,,No Prompt (89.77% bắt nhầm sọ/mô lành)
 DS3: BRISC 2025,2. MedSAM (Zero-shot Oracle Box),719 test,88.54,80.6,21.51,No (Oracle; 50-slice W2=89.64%)

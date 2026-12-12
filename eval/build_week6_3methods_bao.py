@@ -37,15 +37,30 @@ def _read_csv(path: Path) -> List[Dict[str, str]]:
         return list(csv.DictReader(fh))
 
 
+def _parse_bool(val: Any) -> bool:
+    if isinstance(val, bool):
+        return val
+    return str(val).strip().lower() in ("1", "true", "yes", "y")
+
+
+def _iou_pct(entry: Dict[str, Any]) -> float:
+    for k in ("IoU Mean (%)", "Mask IoU Mean (%)"):
+        if k in entry:
+            return float(entry[k])
+    raise KeyError(f"Missing IoU Mean (%) key in {list(entry.keys())}")
+
+
 def _write_csv(path: Path, rows: Sequence[Dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if not rows:
         return
     fieldnames = list(rows[0].keys())
-    with path.open("w", encoding="utf-8", newline="") as fh:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    with tmp.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
+    tmp.replace(path)
 
 
 def _r2(val: Optional[float]) -> Optional[float]:
@@ -71,6 +86,16 @@ def _paired_summary(
     mask = np.isfinite(a) & np.isfinite(b)
     a, b = a[mask], b[mask]
     diff = b - a
+    if len(diff) == 0:
+        return {
+            "n": 0,
+            "mean_a": float("nan"),
+            "mean_b": float("nan"),
+            "delta_mean": float("nan"),
+            "delta_median": float("nan"),
+            "win_rate_pct": 0.0,
+            "wilcoxon_p": 1.0,
+        }
     if higher_is_better:
         win_rate = float(np.mean(diff > 0)) * 100.0
     else:
@@ -281,7 +306,7 @@ def compute_box_mask_correlations(src: Dict[str, Any]) -> Dict[str, Dict[str, fl
     ds3_box = np.array([float(r["box_iou"]) if r["box_iou"] not in ("", "nan", "None") else 0.0 for r in ds3_seg])
     ds3_mask = np.array([float(r["post_dice"]) for r in ds3_seg])
     r3_all, p3_all = pearsonr(ds3_box, ds3_mask)
-    ds3_tp = [r for r in ds3_seg if r.get("early_exit") != "True"]
+    ds3_tp = [r for r in ds3_seg if not _parse_bool(r.get("early_exit"))]
     r3_tp, _ = pearsonr(
         np.array([float(r["box_iou"]) for r in ds3_tp]),
         np.array([float(r["post_dice"]) for r in ds3_tp]),
@@ -521,7 +546,7 @@ def build_all_tables(repo_root: Path) -> Dict[str, Any]:
             "tumor_recall_pct": None,
             "specificity_pct": None,
             "mask_dice_pct": _r2(ds3_w4_zs["Dice Mean (%)"]),
-            "mask_iou_pct": _r2(ds3_w4_zs["IoU Mean (%)"]),
+            "mask_iou_pct": _r2(_iou_pct(ds3_w4_zs)),
             "hd95_px": _r2(ds3_w4_zs["HD95 Mean (px)"]),
             "hd95_unit": "px (@1024)",
             "note": f"Tập con 50 lát Tuần 2 đạt {src['w2_brisc_medsam_50']['mean_dice']*100:.2f}% Dice",
@@ -537,7 +562,7 @@ def build_all_tables(repo_root: Path) -> Dict[str, Any]:
             "tumor_recall_pct": None,
             "specificity_pct": None,
             "mask_dice_pct": _r2(ds3_w4_lora["Dice Mean (%)"]),
-            "mask_iou_pct": _r2(ds3_w4_lora["IoU Mean (%)"]),
+            "mask_iou_pct": _r2(_iou_pct(ds3_w4_lora)),
             "hd95_px": _r2(ds3_w4_lora["HD95 Mean (px)"]),
             "hd95_unit": "px (@1024)",
             "note": f"Tăng +{ds3_p['overall']['paired_dice']['delta_mean']:.2f}% Dice, giảm 41,9% HD95; nhiễu hộp ±15px vẫn giữ {ds3_w4_jit['Dice Mean (%)']:.2f}% Dice",
@@ -1036,10 +1061,11 @@ def build_all_tables(repo_root: Path) -> Dict[str, Any]:
     reconciliation = {
         "ds2_oracle_prompt_key_fix": {
             "issue": (
-                "Trong eval/audit_week6_consistency.py (dòng 354), hàm _find_huy tìm khóa prompt='oracle' "
-                "thay vì 'oracle_gt' có trong evaluation_summary.json, nên rơi vào giá trị dự phòng "
-                "(IoU=86,44%, HD95=10,67 px)."
+                "Đã đồng bộ khóa prompt='oracle_gt' giữa eval/audit_week6_consistency.py và "
+                "reports/tuan4/medsam_lora_huy/results/evaluation_summary.json (IoU=86,34%, HD95=6,02 px; "
+                "MedSAM Zero-shot Oracle HD95=11,81 px tách biệt với Auto-Box HD95=24,03 px)."
             ),
+            "status": "RECONCILED",
             "verified_raw_values": {
                 "mask_dice_pct": _r2(huy_lora_ora["dice"]["mean"] * 100.0),
                 "mask_iou_pct": _r2(huy_lora_ora["iou"]["mean"] * 100.0),
@@ -1324,8 +1350,23 @@ def plot_fig2_per_class_and_gap(data: Dict[str, Any], out_png: Path) -> None:
         corrs["DS3_BRISC2025"]["mean_box_iou_tp_pct"],
         corrs["DS4_BraTS2020"]["mean_box_iou_tp_pct"],
     ]
-    e2e_dices = [76.81, 83.86, 84.16]
-    ora_dices = [92.51, 93.94, 89.46]
+    t1 = data["table1_overall"]
+    def _pick_t1(ds: str, grp: str) -> float:
+        for r in t1:
+            if r["dataset"] == ds and r["method_group"] == grp and r["mask_dice_pct"] is not None:
+                return float(r["mask_dice_pct"])
+        raise KeyError(f"Missing table1 entry: {ds}/{grp}")
+
+    e2e_dices = [
+        _pick_t1("DS2: indk214", "3b. ViTSAM + LoRA (E2E)"),
+        _pick_t1("DS3: BRISC 2025", "3b. ViTSAM + LoRA (E2E)"),
+        _pick_t1("DS4: BraTS2020", "3b. ViTSAM + LoRA (E2E TP)"),
+    ]
+    ora_dices = [
+        _pick_t1("DS2: indk214", "3a. ViTSAM + LoRA (Oracle)"),
+        _pick_t1("DS3: BRISC 2025", "3a. ViTSAM + LoRA (Oracle)"),
+        _pick_t1("DS4: BraTS2020", "3a. ViTSAM + LoRA (Oracle)"),
+    ]
     gaps = [o - e for o, e in zip(ora_dices, e2e_dices)]
 
     x2 = np.arange(3)
@@ -1470,10 +1511,13 @@ def run_build(repo_root: Path, out_dir: Path, img_dir: Path) -> Dict[str, Any]:
     _write_csv(out_dir / "table4_screening_fp_and_early_exit.csv", data["table4_screening_fp"])
     _write_csv(out_dir / "table5_efficiency_params_hardware_fp16.csv", data["table5_efficiency_hardware"])
 
-    (out_dir / "week6_3methods_summary.json").write_text(
+    summary_path = out_dir / "week6_3methods_summary.json"
+    tmp_json = summary_path.with_suffix(".json.tmp")
+    tmp_json.write_text(
         json.dumps(data, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
+    tmp_json.replace(summary_path)
 
     plot_fig1_overall_comparison(data, img_dir / "fig1_3methods_overall_dice_iou_hd95.png")
     plot_fig2_per_class_and_gap(data, img_dir / "fig2_per_class_and_localization_gap.png")

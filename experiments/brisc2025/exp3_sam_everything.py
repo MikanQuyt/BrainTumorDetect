@@ -22,12 +22,19 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).parent))
-from config import *
-from utils import (
-    seed_everything, get_device, load_binary_mask, compute_seg_metrics,
-    save_json, save_csv, file_md5, setup_logging,
-)
+if __package__:
+    from .config import *  # noqa: F403
+    from .utils import (
+        seed_everything, get_device, load_binary_mask, compute_seg_metrics,
+        save_json, save_csv, file_md5, setup_logging,
+    )
+else:
+    sys.path.insert(0, str(Path(__file__).parent))
+    from config import *  # noqa: F403
+    from utils import (
+        seed_everything, get_device, load_binary_mask, compute_seg_metrics,
+        save_json, save_csv, file_md5, setup_logging,
+    )
 
 log = logging.getLogger("sam_everything")
 

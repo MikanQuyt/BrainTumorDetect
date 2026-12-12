@@ -22,12 +22,27 @@ MAX_HAMMING = 10
 MIN_CORRELATION = 0.965
 
 
+_POPCOUNT_LUT = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
+
+
+def _popcount_u64(arr: np.ndarray) -> np.ndarray:
+    """Hamming weight for uint64 arrays compatible with both NumPy 1.x and NumPy 2.x."""
+    u64 = np.ascontiguousarray(arr, dtype=np.uint64)
+    if hasattr(np, "bitwise_count"):
+        return np.bitwise_count(u64)
+    return _POPCOUNT_LUT[u64.view(np.uint8)].reshape(*u64.shape, 8).sum(axis=-1, dtype=np.uint16)
+
+
 def load_json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def write_json(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
 
 
 def summaries(records):
@@ -117,8 +132,10 @@ def compare_images(left, right, hashes, vectors, digests):
         (1, 2, "mirrored_crop_phash_correlation"),
     ]:
         remaining = np.asarray([i for i in left if i not in matches], dtype=int)
+        if len(remaining) == 0 or len(right) == 0:
+            continue
         for block in np.array_split(remaining, max(1, (len(remaining) + 127) // 128)):
-            distance = np.bitwise_count(hashes[block, left_view, None] ^ hashes[right, right_view][None, :])
+            distance = _popcount_u64(hashes[block, left_view, None] ^ hashes[right, right_view][None, :])
             aa, bb = np.nonzero(distance <= MAX_HAMMING)
             for a, b in zip(aa, bb):
                 i, j = int(block[a]), int(right[b])
@@ -155,6 +172,7 @@ def prepare(args):
             if (i + 1) % 2000 == 0 or i + 1 == total:
                 print(f"Prepared pixels and fingerprints: {i+1}/{total}", flush=True)
     cache.flush()
+    del cache
 
     exclusions = []
     known_paths = load_json(args.team_audit)["recommended_exclude_from_scenario_a_train"]
@@ -183,10 +201,13 @@ def prepare(args):
         row["keep"] = i not in target_matches and i not in source_matches
 
     fields = ["sample_id", "dataset", "subset", "reason", "match", "method", "hamming_distance", "correlation"]
-    with (args.out / "exclusions.csv").open("w", encoding="utf-8", newline="") as stream:
+    excl_path = args.out / "exclusions.csv"
+    excl_tmp = excl_path.with_suffix(".csv.tmp")
+    with excl_tmp.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(exclusions)
+    excl_tmp.replace(excl_path)
     write_json(args.out / "source_manifest.json", rows)
     summary = dict(image_size=args.image_size, input="skull crop + grayscale CLAHE + resize",
                    source_before=summaries(rows), source_after=summaries([r for r in rows if r["keep"]]),
