@@ -132,6 +132,7 @@ BrainTumorDetect/
 
 ### Tuần 6 (`eval/`, `reports/tuan6/` & `image/tuan6/`) — Điều phối Kiểm thử Chéo (Kịch bản A), Kiểm toán Nhất quán & Trích xuất Ca lỗi
 - **Điều phối & Kiểm toán Toàn bộ Số liệu Tuần 1–5 — Huỳnh Nguyễn Nhân Quyết:** Báo cáo [reports/tuan6/BAO_CAO_TUAN6_QUYET.md](reports/tuan6/BAO_CAO_TUAN6_QUYET.md) (`20/20` phép tái tính toán từ raw CSV đạt `PASS`, kiểm tra rò rỉ liên miền `15.468` ảnh `DS1–DS3` phát hiện `0` trùng pixel tuyệt đối & `1` cận trùng `dHash`), bảng tổng hợp [master_3methods_baseline_table.csv](reports/tuan6/master_3methods_baseline_table.csv), danh mục ca lỗi [failure_cases_top_index.csv](reports/tuan6/failure_cases_top_index.csv), notebook [Week6_CrossDataset_ScenarioA_Colab.ipynb](notebooks/Week6_CrossDataset_ScenarioA_Colab.ipynb), và biểu đồ [fig1_master_progression_week2_to_week5.png](image/tuan6/fig1_master_progression_week2_to_week5.png), [fig2_cross_dataset_failure_overview.png](image/tuan6/fig2_cross_dataset_failure_overview.png).
+- **Thực nghiệm Kịch bản A, Indk214 + BRISC 2025 → Navoneel — Thái Văn Huy.** Huấn luyện ViT-LoRA trên hai nguồn, chấm zero-shot trên 253 ảnh Navoneel và xuất Confusion Matrix, ROC-AUC và Precision–Recall. [Báo cáo và kết quả](reports/tuan6/huy_scenario_a/README.md) · [Biểu đồ](image/tuan6/huy/navoneel_zero_shot.png).
 
 ---
 

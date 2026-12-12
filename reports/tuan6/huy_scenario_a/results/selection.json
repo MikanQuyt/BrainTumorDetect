@@ -1,0 +1,114 @@
+{
+  "config": {
+    "epochs": 5,
+    "batch_size": 20,
+    "seed": 42,
+    "image_size": 224,
+    "source_manifest_sha256": "50e153fbaa6e23d50d9ed909730cc63675e361489cb5dbefb50ac95947360320",
+    "source_audit_sha256": "307b5e7737e04a3b7983c222e783c9619a3ca155e82e018a393ea20a275a5261",
+    "frozen_backbone_sha256": "7c45f2193cb060751217f2ac71ad3d829ebae3138d1f8189d99bf7fbdeffe846",
+    "model_name": "google/vit-base-patch16-224-in21k",
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "classifier_classes": [
+      "no_tumor",
+      "glioma",
+      "meningioma",
+      "pituitary"
+    ],
+    "attention": "sdpa",
+    "amp": true,
+    "device": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "torch_version": "2.6.0+cu126",
+    "numpy_version": "2.2.6"
+  },
+  "epoch": 2,
+  "threshold": 0.85,
+  "validation_auc": 0.998197190919221,
+  "threshold_criterion": {
+    "threshold": 0.85,
+    "macro_balanced_accuracy": 0.989993206736627
+  },
+  "threshold_curve": [
+    {
+      "threshold": 0.05,
+      "macro_balanced_accuracy": 0.9601078263117917
+    },
+    {
+      "threshold": 0.1,
+      "macro_balanced_accuracy": 0.9745140341390521
+    },
+    {
+      "threshold": 0.15,
+      "macro_balanced_accuracy": 0.9773198440797427
+    },
+    {
+      "threshold": 0.2,
+      "macro_balanced_accuracy": 0.9796579573043599
+    },
+    {
+      "threshold": 0.25,
+      "macro_balanced_accuracy": 0.9806701030533478
+    },
+    {
+      "threshold": 0.3,
+      "macro_balanced_accuracy": 0.9819960705289771
+    },
+    {
+      "threshold": 0.35,
+      "macro_balanced_accuracy": 0.983008216277965
+    },
+    {
+      "threshold": 0.4,
+      "macro_balanced_accuracy": 0.9867981398047305
+    },
+    {
+      "threshold": 0.45,
+      "macro_balanced_accuracy": 0.9867981398047305
+    },
+    {
+      "threshold": 0.5,
+      "macro_balanced_accuracy": 0.9867981398047305
+    },
+    {
+      "threshold": 0.55,
+      "macro_balanced_accuracy": 0.9888224313027063
+    },
+    {
+      "threshold": 0.6,
+      "macro_balanced_accuracy": 0.9888224313027063
+    },
+    {
+      "threshold": 0.65,
+      "macro_balanced_accuracy": 0.9888224313027063
+    },
+    {
+      "threshold": 0.7,
+      "macro_balanced_accuracy": 0.9898345770516941
+    },
+    {
+      "threshold": 0.75,
+      "macro_balanced_accuracy": 0.9891362530293477
+    },
+    {
+      "threshold": 0.8,
+      "macro_balanced_accuracy": 0.9895686094608893
+    },
+    {
+      "threshold": 0.85,
+      "macro_balanced_accuracy": 0.989993206736627
+    },
+    {
+      "threshold": 0.9,
+      "macro_balanced_accuracy": 0.9859057833334989
+    },
+    {
+      "threshold": 0.95,
+      "macro_balanced_accuracy": 0.9733585895784771
+    }
+  ],
+  "validation_source_auc": {
+    "indk214": 0.9986367778657543,
+    "brisc2025": 0.9977576039726876
+  }
+}
