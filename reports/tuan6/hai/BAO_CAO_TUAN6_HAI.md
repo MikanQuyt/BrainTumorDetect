@@ -102,10 +102,31 @@
 | Kịch bản kiểm nghiệm Prototype (`utils/symmetry_filter.py`) | Tương quan đối xứng toàn não | Bất đối xứng tại ROI | Suy giảm đỉnh saliency | Năng lượng giữ lại | Kết luận bộ lọc |
 |---|---:|---:|---:|---:|---|
 | Ca A: Não lành đối xứng (Vùng sáng não thất -> FP giả) | 1.000 | 0.000 | **85.7%** | 16.1% | Cảnh báo FP đối xứng (Dập tắt) |
-| Ca B: U cạnh não thất (Lệch một bên bán cầu) | 0.319 | 1.000 | **4.1%** | 85.8% | Giữ khối u bất đối xứng |
+| Ca B: U cạnh não thất (Lệch một bên bán cầu) | 0.230 | 1.000 | **4.1%** | 85.8% | Giữ khối u bất đối xứng |
 | Ca C: U đường giữa (Tuyến yên -> Midline Guard) | 1.000 | 0.000 | **15.0%** | 63.8% | Bảo vệ Midline Guard |
 
 ![Demo Bilateral Symmetry Filtering](../../../image/tuan6/hai/fig3_bilateral_symmetry_concept_and_demo.png)
+
+---
+
+## 4. Kết quả Kiểm định Bổ sung trên Ảnh MRI Thật (Google Colab)
+
+- Đã quét trực tiếp **295** ảnh MRI thật (chỉ số `Laplacian`, `Tenengrad`, `Motion Ghosting Ratio`) và đánh giá **`Bilateral Symmetry Filtering`** trên **113** ảnh ca lỗi/FP thật thuộc 4 bộ dữ liệu (`DS1–DS4`).
+- Chi tiết xem tại [failure_real_mri_quality_metrics.csv](failure_real_mri_quality_metrics.csv) và [bilateral_symmetry_real_mri_eval.csv](bilateral_symmetry_real_mri_eval.csv).
+
+| Bộ Dữ liệu | Nhóm mẫu ảnh thật | Số ảnh | `Laplacian Var` TB | `Ghosting Ratio` TB | Nhận xét định lượng trên pixel MRI thật |
+|---|---|---:|---:|---:|---|
+| `DS1 Navoneel` | `CONTROL_OK` vs `BOUNDARY_CANDIDATE` | 20 vs 36 | `0.3707` → **`0.2663`** | `0.1180` → `0.1266` | Nhóm lỗi biên giảm `~28%` độ sắc nét Laplacian |
+| `DS2 indk214` | `CONTROL_OK` vs `BOUNDARY_CANDIDATE` | 20 vs 40 | `0.3679` → `0.4119` | `0.2117` → `0.1823` | Tồn tại bóng ma/nhiễu nền nền chung (~`0.18–0.21`) do CLAHE khuếch đại |
+| `DS3 BRISC2025` | `CONTROL_OK` vs `BOUNDARY_CANDIDATE` | 20 vs 40 | `0.0556` → `0.1132` | `0.0645` → **`0.0904`** | Nhóm lỗi biên có `Ghosting Ratio` tăng **`+40.2%`** (bóng ma viền sọ như ca `01282_me_a`) |
+| `DS4 BraTS2020` | `CONTROL_OK` vs `BOUNDARY_CANDIDATE` | 20 vs 40 | `0.2576` → **`0.1131`** | `0.0000` (skull-stripped) | Nhóm lỗi biên giảm **`2.28×` độ sắc nét biên** (`Laplacian Var`) |
+
+- **Kết quả chạy thực tế `Bilateral Symmetry Filtering` trên `113` lát cắt thật (`DS1–DS3`):**
+  - Trên **`97` ca `FP / No Tumor` thật:** độ suy giảm đỉnh kích hoạt trung bình đạt **`71.2%`** (`roi_mean_asymmetry = 0.187`), trực tiếp bắt cờ loại **`35 / 97` (`36.1%`) ca FP đối xứng giả**.
+  - Trên **`16` ca u sát não thất / đường giữa thật:** mức suy giảm đỉnh trung bình chỉ còn **`42.2%`**, **`7 / 16` ca** được `Midline Guard` tự động bảo vệ; ghi nhận `3 / 16` ca bị gắn cờ do lát cắt nghiêng hoặc đối xứng mạnh qua đường giữa (phù hợp với giới hạn đã phân tích ở Mục 3).
+  - *Lưu ý hiệu chỉnh kỹ thuật:* Trên ảnh MRI thực tế đã qua tăng tương phản `CLAHE`, phương sai `Laplacian` nền nằm trong khoảng `0.05–0.51` (cao hơn hẳn ngưỡng cố định `0.0025` của ảnh tổng hợp), do đó bước nhận diện mờ/nhiễu tự động cần chuẩn hóa ngưỡng theo **phân vị nội bộ của từng bộ dữ liệu** thay vì ngưỡng cứng.
+
+![Lưới ảnh MRI thật 3 nhóm Failure Case](../../../image/tuan6/hai/fig4_real_mri_failure_grid_3categories.png)
 
 ---
 

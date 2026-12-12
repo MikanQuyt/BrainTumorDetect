@@ -119,7 +119,7 @@
       "scenario": "Ca B: U cạnh não thất\n(Lệch một bên bán cầu)",
       "midline_x": 96.0,
       "tilt_deg": 0.0,
-      "global_symmetry_corr": 0.3191,
+      "global_symmetry_corr": 0.2295,
       "roi_mean_asymmetry": 1.0,
       "peak_before": [
         90,
@@ -155,7 +155,9 @@
     }
   ],
   "real_mri_colab_audit": {
-    "ran_with_images": false
+    "n_real_quality_checked": 295,
+    "n_real_symmetry_checked": 113,
+    "has_fig4_real_grid": true
   },
   "recommended_future_work": "Bilateral Symmetry Filtering (utils/symmetry_filter.py) kết hợp Midline Guard bảo vệ vùng tuyến yên."
 }

@@ -1,0 +1,114 @@
+﻿dataset,case_type,sample_id,sub_class,midline_x,tilt_deg,global_symmetry_corr,roi_mean_asymmetry,peak_before,peak_after,peak_suppression_ratio,saliency_energy_retained,used_midline_guard,is_bilateral_fp_suspect
+DS1_Navoneel,NO_TUMOR_FP,dataset/navoneel/no/36 no.jpg,no_tumor,64.86,-2.0,0.5643,0.1721,"[93, 71]","[93, 66]",0.4609,0.5906,True,False
+DS1_Navoneel,NO_TUMOR_FP,dataset/navoneel/no/N15.jpg,no_tumor,81.33,0.0,0.7255,0.0957,"[101, 81]","[101, 81]",0.1508,0.483,True,False
+DS1_Navoneel,NO_TUMOR_FP,dataset/navoneel/no/N19.JPG,no_tumor,94.35,-2.0,0.4416,0.298,"[113, 94]","[113, 94]",0.1507,0.6444,True,False
+DS1_Navoneel,PERIVENTRICULAR_FAIL,dataset/navoneel/yes/Y75.JPG,tumor,130.26,2.0,0.4906,0.3312,"[191, 132]","[191, 131]",0.1592,0.5631,True,False
+DS1_Navoneel,NO_TUMOR_FP,dataset/navoneel/no/3 no.jpg,no_tumor,70.02,-2.0,0.6397,0.1014,"[92, 72]","[92, 70]",0.1881,0.5171,True,False
+DS1_Navoneel,NO_TUMOR_FP,dataset/navoneel/no/N16.jpg,no_tumor,88.52,-2.0,0.679,0.3126,"[96, 88]","[96, 88]",0.1518,0.5177,True,False
+DS2_indk214,NO_TUMOR_FP,dataset/indk214/DATASET/classification/Training/notumor/enh_Tr-no_0085.jpg,no_tumor,117.34,2.0,0.2076,0.2001,"[112, 115]","[112, 117]",0.1714,0.6011,True,False
+DS2_indk214,NO_TUMOR_FP,dataset/indk214/DATASET/classification/Training/notumor/enh_Tr-no_0093.jpg,no_tumor,114.95,0.0,0.5036,0.169,"[146, 114]","[146, 115]",0.1536,0.5682,True,False
+DS2_indk214,NO_TUMOR_FP,dataset/indk214/DATASET/classification/Training/notumor/enh_Tr-no_0103.jpg,no_tumor,210.69,0.0,0.4903,0.2524,"[255, 219]","[255, 212]",0.2219,0.583,True,False
+DS2_indk214,PERIVENTRICULAR_FAIL,dataset/indk214/DATASET/Segmentation/Glioma/enh_1862.png,glioma,159.04,4.0,0.7076,0.1843,"[130, 110]","[129, 114]",0.658,0.458,False,False
+DS2_indk214,PERIVENTRICULAR_FAIL,dataset/indk214/DATASET/Segmentation/Glioma/enh_1900.png,glioma,189.94,-2.0,0.44,0.2566,"[173, 243]","[171, 244]",0.0262,0.5399,False,False
+DS2_indk214,PERIVENTRICULAR_FAIL,dataset/indk214/DATASET/Segmentation/Glioma/enh_1929.png,glioma,141.99,-4.0,0.602,0.2597,"[76, 146]","[76, 143]",0.1906,0.62,True,False
+DS3_BRISC2025,PERIVENTRICULAR_FAIL,brisc2025_train_00021_gl_ax_t1.png,glioma,254.26,0.0,0.456,0.1832,"[240, 286]","[238, 285]",0.2209,0.424,False,False
+DS3_BRISC2025,PERIVENTRICULAR_FAIL,brisc2025_train_00051_gl_ax_t1.png,glioma,252.3,2.0,0.4001,0.1207,"[296, 264]","[296, 254]",0.2527,0.5237,True,False
+DS3_BRISC2025,PERIVENTRICULAR_FAIL,brisc2025_train_00147_gl_ax_t1.png,glioma,247.6,-4.0,0.5353,0.2881,"[135, 174]","[134, 167]",0.4173,0.5538,False,False
+DS3_BRISC2025,PERIVENTRICULAR_FAIL,brisc2025_train_00158_gl_ax_t1.png,glioma,254.49,-4.0,0.209,0.1436,"[230, 203]","[235, 207]",0.4407,0.3775,False,False
+DS3_BRISC2025,PERIVENTRICULAR_FAIL,brisc2025_train_00162_gl_ax_t1.png,glioma,256.42,0.0,0.4523,0.228,"[163, 262]","[163, 257]",0.1746,0.5292,True,False
+DS3_BRISC2025,PERIVENTRICULAR_FAIL,brisc2025_train_00165_gl_ax_t1.png,glioma,257.13,6.0,0.4175,0.1937,"[163, 287]","[166, 312]",0.88,0.4004,False,False
+DS4_BraTS2020,PERIVENTRICULAR_FAIL,BraTS20_Training_014_z027,whole_tumor,114.25,-2.0,0.2534,0.0,"[86, 108]","[86, 113]",0.2809,0.438,True,False
+DS4_BraTS2020,PERIVENTRICULAR_FAIL,BraTS20_Training_014_z028,whole_tumor,114.25,-2.0,0.2165,0.0,"[85, 110]","[85, 114]",0.2133,0.4446,True,False
+DS4_BraTS2020,PERIVENTRICULAR_FAIL,BraTS20_Training_014_z037,whole_tumor,143.26,6.0,0.1368,0.027,"[77, 131]","[87, 141]",0.8257,0.2139,False,True
+DS4_BraTS2020,PERIVENTRICULAR_FAIL,BraTS20_Training_014_z038,whole_tumor,138.57,6.0,0.1399,0.0483,"[76, 131]","[76, 137]",0.3351,0.4685,True,False
+DS4_BraTS2020,PERIVENTRICULAR_FAIL,BraTS20_Training_014_z039,whole_tumor,147.95,0.0,0.0978,0.0292,"[76, 131]","[87, 142]",0.833,0.2132,False,True
+DS4_BraTS2020,PERIVENTRICULAR_FAIL,BraTS20_Training_014_z040,whole_tumor,147.99,0.0,0.0758,0.0392,"[75, 132]","[91, 140]",0.8372,0.2132,False,True
+BRISC2025_Test,FP_Glioma,brisc2025_train_02649_no_ax_t1.png,no_tumor,264.72,6.0,0.2146,0.0931,"[235, 216]","[228, 197]",0.6832,0.2637,False,True
+BRISC2025_Test,FP_Glioma,brisc2025_train_02760_no_ax_t1.png,no_tumor,283.71,-6.0,0.7089,0.066,"[235, 216]","[239, 198]",0.7382,0.2308,False,True
+BRISC2025_Test,FP_Glioma,brisc2025_train_02803_no_ax_t1.png,no_tumor,234.29,2.0,0.6923,0.0706,"[235, 216]","[235, 232]",0.3797,0.3952,True,False
+Indk214_DS2_Test,FP_No Tumor,training_notumor_enh_Tr-no_0085.png,no_tumor,117.34,2.0,0.2076,0.2601,"[103, 97]","[104, 88]",0.8263,0.4321,False,False
+Indk214_DS2_Test,FP_Glioma,training_notumor_enh_Tr-no_0103.png,no_tumor,210.69,0.0,0.4903,0.2736,"[235, 185]","[226, 172]",0.8426,0.4332,False,False
+Indk214_DS2_Test,FP_Meningioma,training_notumor_enh_Tr-no_0464.png,no_tumor,88.4,2.0,0.7461,0.2327,"[89, 75]","[86, 76]",0.6095,0.3898,False,False
+Indk214_DS2_Test,FP_Meningioma,training_notumor_enh_Tr-no_1306.png,no_tumor,88.27,2.0,0.7397,0.2167,"[89, 75]","[86, 75]",0.6342,0.3766,False,False
+Indk214_DS2_Test,FP_Meningioma,training_notumor_enh_Tr-no_1343.png,no_tumor,111.06,4.0,0.4683,0.1933,"[122, 94]","[123, 86]",0.88,0.3354,False,False
+Indk214_DS2_Test,FP_Pituitary,training_notumor_enh_Tr-no_1436.png,no_tumor,146.46,-2.0,0.5766,0.2519,"[146, 124]","[151, 120]",0.7573,0.377,False,False
+Indk214_DS2_Test,FP_Meningioma,training_notumor_enh_Tr-no_1553.png,no_tumor,54.63,0.0,0.7495,0.1956,"[73, 46]","[69, 44]",0.8262,0.333,False,False
+Indk214_DS2_Test,FP_Meningioma,testing_notumor_enh_Te-no_0177.png,no_tumor,111.04,4.0,0.4561,0.1722,"[122, 94]","[123, 85]",0.88,0.3178,False,True
+Indk214_DS2_Test,FP_Pituitary,testing_notumor_enh_Te-no_0228.png,no_tumor,145.18,2.0,0.5388,0.2414,"[146, 124]","[150, 120]",0.7115,0.3592,False,False
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0085.png,no_tumor,117.34,2.0,0.2076,0.2601,"[103, 97]","[104, 88]",0.8263,0.4321,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0097.png,no_tumor,231.88,0.0,0.4667,0.2136,"[276, 199]","[267, 193]",0.8259,0.3895,False,False
+Indk214_DS2_All,FP_Glioma,training_notumor_enh_Tr-no_0103.png,no_tumor,210.69,0.0,0.4903,0.2736,"[235, 185]","[226, 172]",0.8426,0.4332,False,False
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0106.png,no_tumor,129.51,0.0,0.7449,0.1626,"[155, 108]","[148, 104]",0.7994,0.3035,False,True
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0111.png,no_tumor,119.1,0.0,0.6242,0.1282,"[135, 99]","[132, 110]",0.8644,0.2594,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0138.png,no_tumor,701.06,-4.0,0.3871,0.2379,"[665, 580]","[625, 594]",0.8798,0.3765,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0150.png,no_tumor,178.36,0.0,0.6287,0.1345,"[211, 153]","[209, 163]",0.6572,0.2543,False,True
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0159.png,no_tumor,119.1,0.0,0.6242,0.1282,"[135, 99]","[132, 110]",0.8644,0.2594,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0164.png,no_tumor,178.36,0.0,0.6287,0.1345,"[211, 153]","[209, 163]",0.6572,0.2543,False,True
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_0174.png,no_tumor,472.68,-2.0,0.1557,0.2947,"[298, 365]","[312, 344]",0.1679,0.5277,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_0184.png,no_tumor,211.56,6.0,0.1409,0.1929,"[173, 175]","[180, 157]",0.7033,0.3929,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_0189.png,no_tumor,472.68,-2.0,0.1557,0.2947,"[298, 365]","[312, 344]",0.1679,0.5277,False,False
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0191.png,no_tumor,91.7,0.0,0.8623,0.0891,"[95, 78]","[87, 86]",0.7653,0.2195,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0227.png,no_tumor,111.05,-4.0,0.4568,0.1375,"[122, 94]","[121, 103]",0.783,0.2869,False,True
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0235.png,no_tumor,91.7,0.0,0.8623,0.0891,"[95, 78]","[87, 86]",0.7653,0.2195,False,True
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0240.png,no_tumor,142.68,-2.0,0.442,0.2706,"[149, 125]","[140, 126]",0.7684,0.4341,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0242.png,no_tumor,178.36,0.0,0.6287,0.1345,"[211, 153]","[209, 163]",0.6572,0.2543,False,True
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0258.png,no_tumor,99.95,0.0,0.7506,0.2405,"[111, 87]","[117, 88]",0.8758,0.3648,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0264.png,no_tumor,323.93,-2.0,0.6026,0.1439,"[352, 273]","[342, 260]",0.8666,0.2763,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0270.png,no_tumor,323.93,-2.0,0.6026,0.1439,"[352, 273]","[342, 260]",0.8666,0.2763,False,True
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0279.png,no_tumor,91.7,0.0,0.8623,0.0891,"[95, 78]","[87, 86]",0.7653,0.2195,False,True
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0320.png,no_tumor,89.06,2.0,0.6319,0.2071,"[103, 75]","[98, 76]",0.866,0.3494,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_0354.png,no_tumor,107.13,0.0,0.6951,0.1885,"[120, 92]","[127, 94]",0.88,0.3416,False,False
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_0392.png,no_tumor,99.84,0.0,0.5432,0.2847,"[109, 84]","[106, 86]",0.4419,0.4269,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0405.png,no_tumor,53.88,0.0,0.6779,0.1952,"[73, 46]","[71, 44]",0.678,0.3956,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0464.png,no_tumor,88.4,2.0,0.7461,0.2327,"[89, 75]","[86, 76]",0.6095,0.3898,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_0465.png,no_tumor,146.95,2.0,0.6645,0.2174,"[147, 123]","[141, 118]",0.8641,0.3677,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0490.png,no_tumor,111.06,-4.0,0.4626,0.0745,"[122, 94]","[128, 108]",0.88,0.2269,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0584.png,no_tumor,87.67,2.0,0.5999,0.2405,"[89, 74]","[91, 78]",0.8359,0.3383,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0587.png,no_tumor,111.05,4.0,0.4637,0.1928,"[122, 94]","[124, 86]",0.88,0.3333,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0613.png,no_tumor,89.61,-2.0,0.631,0.1941,"[89, 75]","[85, 76]",0.8476,0.3772,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0898.png,no_tumor,111.07,-4.0,0.4558,0.1482,"[122, 94]","[121, 103]",0.7729,0.3,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0908.png,no_tumor,76.35,4.0,0.6835,0.2601,"[92, 66]","[91, 63]",0.8335,0.4051,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_0991.png,no_tumor,81.31,0.0,0.7228,0.085,"[93, 68]","[88, 78]",0.8544,0.2129,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_0992.png,no_tumor,89.07,-2.0,0.5376,0.2194,"[89, 74]","[95, 79]",0.8175,0.384,False,False
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_1045.png,no_tumor,53.04,0.0,0.6528,0.2237,"[69, 45]","[70, 46]",0.4191,0.3829,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1074.png,no_tumor,88.66,-2.0,0.5735,0.2238,"[89, 74]","[95, 79]",0.8019,0.3789,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_1086.png,no_tumor,147.69,-2.0,0.5429,0.2353,"[146, 124]","[146, 133]",0.8514,0.384,False,False
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_1114.png,no_tumor,119.1,0.0,0.6242,0.1282,"[135, 99]","[132, 110]",0.8644,0.2594,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1117.png,no_tumor,178.36,0.0,0.6287,0.1345,"[211, 153]","[209, 163]",0.6572,0.2543,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1124.png,no_tumor,111.03,-4.0,0.458,0.1391,"[122, 94]","[120, 102]",0.7796,0.2904,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1128.png,no_tumor,111.05,-4.0,0.4568,0.1375,"[122, 94]","[121, 103]",0.783,0.2869,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1149.png,no_tumor,323.93,-2.0,0.6026,0.1439,"[352, 273]","[342, 260]",0.8666,0.2763,False,True
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_1218.png,no_tumor,56.3,0.0,0.7364,0.1911,"[74, 47]","[71, 45]",0.7385,0.3777,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1245.png,no_tumor,111.03,-4.0,0.4639,0.0721,"[122, 94]","[128, 108]",0.88,0.2244,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1306.png,no_tumor,88.27,2.0,0.7397,0.2167,"[89, 75]","[86, 75]",0.6342,0.3766,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1343.png,no_tumor,111.06,4.0,0.4683,0.1933,"[122, 94]","[123, 86]",0.88,0.3354,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_1410.png,no_tumor,145.4,2.0,0.559,0.2412,"[147, 124]","[147, 132]",0.8672,0.4018,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_1415.png,no_tumor,145.44,2.0,0.5486,0.2523,"[146, 124]","[146, 132]",0.7228,0.393,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_1436.png,no_tumor,146.46,-2.0,0.5766,0.2519,"[146, 124]","[151, 120]",0.7573,0.377,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1440.png,no_tumor,113.96,-2.0,0.4525,0.1223,"[122, 94]","[117, 87]",0.8547,0.2673,False,True
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_1446.png,no_tumor,161.15,0.0,0.5498,0.1924,"[189, 136]","[179, 138]",0.5358,0.3635,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1453.png,no_tumor,88.66,2.0,0.5785,0.2549,"[89, 74]","[93, 71]",0.5915,0.3819,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_1455.png,no_tumor,147.57,2.0,0.5521,0.2578,"[146, 124]","[152, 119]",0.6965,0.3987,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1457.png,no_tumor,111.05,4.0,0.4565,0.1891,"[122, 94]","[121, 86]",0.8794,0.3325,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-no_1463.png,no_tumor,208.29,-2.0,0.549,0.1106,"[226, 177]","[206, 185]",0.8069,0.2571,False,True
+Indk214_DS2_All,FP_No Tumor,training_notumor_enh_Tr-no_1482.png,no_tumor,56.53,0.0,0.7282,0.2042,"[73, 47]","[76, 46]",0.8372,0.3762,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1528.png,no_tumor,87.57,2.0,0.678,0.2529,"[89, 75]","[86, 75]",0.5638,0.4162,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1529.png,no_tumor,113.97,2.0,0.4423,0.0849,"[122, 94]","[134, 89]",0.88,0.2531,False,True
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-no_1553.png,no_tumor,54.63,0.0,0.7495,0.1956,"[73, 46]","[69, 44]",0.8262,0.333,False,False
+Indk214_DS2_All,FP_Pituitary,training_notumor_enh_Tr-noTr_0000.png,no_tumor,147.79,-4.0,0.6381,0.1789,"[149, 125]","[141, 123]",0.3907,0.3113,False,False
+Indk214_DS2_All,FP_Meningioma,training_notumor_enh_Tr-noTr_0001.png,no_tumor,126.89,-2.0,0.5838,0.2431,"[143, 108]","[134, 114]",0.8797,0.4015,False,False
+Indk214_DS2_All,FP_No Tumor,testing_notumor_enh_Te-no_0045.png,no_tumor,91.7,0.0,0.8623,0.0891,"[95, 78]","[87, 86]",0.7653,0.2195,False,True
+Indk214_DS2_All,FP_No Tumor,testing_notumor_enh_Te-no_0050.png,no_tumor,91.7,0.0,0.8623,0.0891,"[95, 78]","[87, 86]",0.7653,0.2195,False,True
+Indk214_DS2_All,FP_No Tumor,testing_notumor_enh_Te-no_0054.png,no_tumor,91.7,0.0,0.8623,0.0891,"[95, 78]","[87, 86]",0.7653,0.2195,False,True
+Indk214_DS2_All,FP_Pituitary,testing_notumor_enh_Te-no_0090.png,no_tumor,107.13,0.0,0.6951,0.1885,"[120, 92]","[127, 94]",0.88,0.3416,False,False
+Indk214_DS2_All,FP_No Tumor,testing_notumor_enh_Te-no_0128.png,no_tumor,113.96,2.0,0.4554,0.1135,"[122, 94]","[120, 107]",0.8341,0.2571,False,True
+Indk214_DS2_All,FP_Meningioma,testing_notumor_enh_Te-no_0158.png,no_tumor,74.46,0.0,0.4148,0.3046,"[95, 65]","[91, 67]",0.4194,0.4585,False,False
+Indk214_DS2_All,FP_Meningioma,testing_notumor_enh_Te-no_0177.png,no_tumor,111.04,4.0,0.4561,0.1722,"[122, 94]","[123, 85]",0.88,0.3178,False,True
+Indk214_DS2_All,FP_Meningioma,testing_notumor_enh_Te-no_0216.png,no_tumor,111.07,-4.0,0.4617,0.1422,"[122, 94]","[120, 103]",0.7746,0.2926,False,True
+Indk214_DS2_All,FP_Pituitary,testing_notumor_enh_Te-no_0228.png,no_tumor,145.18,2.0,0.5388,0.2414,"[146, 124]","[150, 120]",0.7115,0.3592,False,False
+Indk214_DS2_All,FP_Meningioma,testing_notumor_enh_Te-no_0262.png,no_tumor,113.98,-2.0,0.4435,0.1025,"[122, 94]","[118, 85]",0.88,0.2677,False,True
+Indk214_DS2_All,FP_Meningioma,testing_notumor_enh_Te-no_0287.png,no_tumor,111.07,4.0,0.4529,0.1779,"[122, 94]","[123, 85]",0.88,0.3256,False,True
+Indk214_DS2_All,FP_Meningioma,testing_notumor_enh_Te-no_0344.png,no_tumor,88.16,2.0,0.6225,0.2245,"[89, 74]","[85, 75]",0.8421,0.3819,False,False
+Indk214_DS2_All,FP_Meningioma,testing_notumor_enh_Te-no_0350.png,no_tumor,87.93,-2.0,0.6412,0.2519,"[89, 74]","[91, 78]",0.861,0.3734,False,False
+Indk214_DS2_All,FP_No Tumor,testing_notumor_enh_Te-noTr_0003.png,no_tumor,89.06,2.0,0.6319,0.2071,"[103, 75]","[98, 76]",0.866,0.3494,False,False
+Indk214_DS2_All,FP_No Tumor,testing_notumor_enh_Te-noTr_0005.png,no_tumor,99.95,0.0,0.7506,0.2405,"[111, 87]","[117, 88]",0.8758,0.3648,False,False

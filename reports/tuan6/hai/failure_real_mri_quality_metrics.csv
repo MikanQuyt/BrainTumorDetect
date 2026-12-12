@@ -1,0 +1,296 @@
+﻿dataset,group,sample_id,img_path,mask_dice,laplacian_var,tenengrad,ghosting_ratio,edge_contrast_cnr,snr_estimate,blur_motion_score,is_motion_or_blur_suspect
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/11 no.jpg,dataset/ds1_cropped/no/11 no.png,,0.533035,0.741194,0.043604,6.5617,16.8411,0.9564,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/12 no.jpg,dataset/ds1_cropped/no/12 no.png,,0.391934,0.700875,0.030121,7.3977,43.6042,0.9699,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/14 no.jpg,dataset/ds1_cropped/no/14 no.png,,0.556459,1.189858,0.072575,3.9212,15.9867,0.9274,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/17 no.jpg,dataset/ds1_cropped/no/17 no.png,,0.28565,0.758744,0.06372,7.0213,36.1191,0.9363,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/24 no.jpg,dataset/ds1_cropped/no/24 no.png,,0.233657,0.841201,0.048999,4.6959,35.3144,0.951,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/25 no.jpg,dataset/ds1_cropped/no/25 no.png,,0.912083,1.444979,0.024161,4.1934,56.8573,0.9758,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/27 no.jpg,dataset/ds1_cropped/no/27 no.png,,0.28565,0.758744,0.06372,7.0213,36.1191,0.9363,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/30 no.jpg,dataset/ds1_cropped/no/30 no.png,,0.527342,0.937574,0.262038,5.259,23.7715,0.85,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/32 no.jpg,dataset/ds1_cropped/no/32 no.png,,0.728648,0.84647,0.07076,5.0415,9.3152,0.9292,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/45 no.jpg,dataset/ds1_cropped/no/45 no.png,,0.264618,0.739476,0.022512,3.4572,101.4349,0.9775,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/46 no.jpg,dataset/ds1_cropped/no/46 no.png,,0.096557,0.406314,0.035361,2.7461,17.2682,0.9646,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/N22.JPG,dataset/ds1_cropped/no/N22.png,,0.12671,0.396797,0.36679,3.487,4.8394,0.85,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/N3.jpg,dataset/ds1_cropped/no/N3.png,,0.558183,0.787795,0.144349,6.682,12.719,0.8557,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/No21.jpg,dataset/ds1_cropped/no/No21.png,,0.16937,0.623399,0.185398,3.9045,23.8317,0.85,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/no 3.jpg,dataset/ds1_cropped/no/no 3.png,,0.677623,0.88344,0.244583,5.1923,12.6308,0.85,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/no 4.jpg,dataset/ds1_cropped/no/no 4.png,,0.558183,0.787795,0.144349,6.682,12.719,0.8557,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/no/no 91.jpeg,dataset/ds1_cropped/no/no 91.png,,0.172153,0.413607,0.165559,4.4458,13.692,0.85,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/yes/Y100.JPG,dataset/ds1_cropped/yes/Y100.png,,0.153011,0.372131,0.098622,4.6027,18.7198,0.9014,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/yes/Y101.jpg,dataset/ds1_cropped/yes/Y101.png,,0.168453,0.477276,0.071621,7.609,39.0986,0.9284,False
+DS1_Navoneel,CONTROL_OK,dataset/navoneel/yes/Y103.jpg,dataset/ds1_cropped/yes/Y103.png,0.729,0.015154,0.094199,0.200163,1.731,14.8118,0.85,False
+DS1_Navoneel,TINY_TUMOR,dataset/navoneel/yes/Y75.JPG,dataset/ds1_cropped/yes/Y75.png,0.3598,0.169039,0.54979,0.086468,4.8623,15.1245,0.9135,False
+DS1_Navoneel,TINY_TUMOR,dataset/navoneel/yes/Y3.jpg,dataset/ds1_cropped/yes/Y3.png,0.1905,0.029791,0.207044,0.053461,2.6511,11.2003,0.9465,False
+DS1_Navoneel,TINY_TUMOR,dataset/navoneel/yes/Y188.jpg,dataset/ds1_cropped/yes/Y188.png,0.0,0.023615,0.159468,0.048541,1.3968,45.4931,0.9515,False
+DS1_Navoneel,PERIVENTRICULAR_MIDLINE,dataset/navoneel/no/36 no.jpg,dataset/ds1_cropped/no/36 no.png,,0.575276,0.812547,0.181155,5.5082,6.3806,0.85,False
+DS1_Navoneel,PERIVENTRICULAR_MIDLINE,dataset/navoneel/no/N15.jpg,dataset/ds1_cropped/no/N15.png,,0.640069,1.122178,0.022758,6.4831,86.9203,0.9772,False
+DS1_Navoneel,PERIVENTRICULAR_MIDLINE,dataset/navoneel/no/N19.JPG,dataset/ds1_cropped/no/N19.png,,0.491823,0.820966,0.144045,6.5393,28.3265,0.856,False
+DS1_Navoneel,PERIVENTRICULAR_MIDLINE,dataset/navoneel/yes/Y75.JPG,dataset/ds1_cropped/yes/Y75.png,0.3598,0.169039,0.54979,0.086468,4.8623,15.1245,0.9135,False
+DS1_Navoneel,PERIVENTRICULAR_MIDLINE,dataset/navoneel/no/3 no.jpg,dataset/ds1_cropped/no/3 no.png,,0.349841,0.602405,0.419506,5.7794,5.5901,0.85,False
+DS1_Navoneel,PERIVENTRICULAR_MIDLINE,dataset/navoneel/no/N16.jpg,dataset/ds1_cropped/no/N16.png,,0.610712,1.032635,0.136934,8.9216,29.0612,0.8631,False
+DS1_Navoneel,PERIVENTRICULAR_MIDLINE,dataset/navoneel/no/no 96.jpg,dataset/ds1_cropped/no/no 96.png,,0.04039,0.251265,0.1846,3.3849,21.86,0.85,False
+DS1_Navoneel,PERIVENTRICULAR_MIDLINE,dataset/navoneel/yes/Y3.jpg,dataset/ds1_cropped/yes/Y3.png,0.1905,0.029791,0.207044,0.053461,2.6511,11.2003,0.9465,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y86.JPG,dataset/ds1_cropped/yes/Y86.png,0.0,0.087551,0.268832,0.155697,3.0017,9.0286,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y257.jpg,dataset/ds1_cropped/yes/Y257.png,0.0,0.011302,0.100259,0.02937,1.6677,74.3846,0.9445,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y67.JPG,dataset/ds1_cropped/yes/Y67.png,0.0,0.466599,1.270519,0.032996,4.8716,40.8164,0.967,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y22.jpg,dataset/ds1_cropped/yes/Y22.png,0.0,0.089362,0.4216,0.104638,2.3429,15.0542,0.8954,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y249.JPG,dataset/ds1_cropped/yes/Y249.png,0.0,0.17577,0.624346,0.067851,4.4721,26.9259,0.9321,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y108.jpg,dataset/ds1_cropped/yes/Y108.png,0.1155,0.033371,0.189698,0.035648,1.5938,17.7189,0.9644,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y107.jpg,dataset/ds1_cropped/yes/Y107.png,0.3164,0.091411,0.439603,0.099286,3.4045,27.1894,0.9007,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y47.JPG,dataset/ds1_cropped/yes/Y47.png,0.3464,0.198302,0.412623,0.38143,2.8312,8.0611,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y154.jpg,dataset/ds1_cropped/yes/Y154.png,0.4558,0.061031,0.285883,0.041623,3.1884,81.2826,0.9584,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y81.jpg,dataset/ds1_cropped/yes/Y81.png,0.5201,0.324955,0.557028,0.344671,3.77,16.2103,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y246.JPG,dataset/ds1_cropped/yes/Y246.png,0.5335,0.070388,0.230234,0.067692,3.3393,16.9299,0.9323,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y50.JPG,dataset/ds1_cropped/yes/Y50.png,0.6106,0.11386,0.346459,0.210258,3.6571,7.758,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y11.jpg,dataset/ds1_cropped/yes/Y11.png,0.6398,0.073575,0.323947,0.038398,3.6422,103.7711,0.9616,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/36 no.jpg,dataset/ds1_cropped/no/36 no.png,,0.575276,0.812547,0.181155,5.5082,6.3806,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/N15.jpg,dataset/ds1_cropped/no/N15.png,,0.640069,1.122178,0.022758,6.4831,86.9203,0.9772,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/N19.JPG,dataset/ds1_cropped/no/N19.png,,0.491823,0.820966,0.144045,6.5393,28.3265,0.856,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y115.JPG,dataset/ds1_cropped/yes/Y115.png,,0.247273,0.656372,0.15773,3.4344,6.041,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y187.jpg,dataset/ds1_cropped/yes/Y187.png,,0.53814,0.756172,0.23012,4.8692,15.3318,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y24.jpg,dataset/ds1_cropped/yes/Y24.png,,0.009064,0.081486,0.063109,2.1304,54.9403,0.8268,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/yes/Y252.jpg,dataset/ds1_cropped/yes/Y252.png,,0.427471,0.667442,0.119573,3.6684,6.9952,0.8804,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/3 no.jpg,dataset/ds1_cropped/no/3 no.png,,0.349841,0.602405,0.419506,5.7794,5.5901,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/N16.jpg,dataset/ds1_cropped/no/N16.png,,0.610712,1.032635,0.136934,8.9216,29.0612,0.8631,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/no 96.jpg,dataset/ds1_cropped/no/no 96.png,,0.04039,0.251265,0.1846,3.3849,21.86,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/35 no.jpg,dataset/ds1_cropped/no/35 no.png,,0.768834,1.02173,0.060122,5.5148,22.2832,0.9399,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/43 no.jpg,dataset/ds1_cropped/no/43 no.png,,1.301783,1.410327,0.164341,6.9479,18.5634,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/N11.jpg,dataset/ds1_cropped/no/N11.png,,0.03732,0.229287,0.047999,2.3546,113.4703,0.952,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/N17.jpg,dataset/ds1_cropped/no/N17.png,,0.187161,0.625767,0.140289,6.572,32.9939,0.8597,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/N21.jpg,dataset/ds1_cropped/no/N21.png,,0.013381,0.122166,0.067449,1.9589,20.7483,0.9326,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/N6.jpg,dataset/ds1_cropped/no/N6.png,,0.488653,0.734926,0.089219,5.2314,16.8062,0.9108,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/No16.jpg,dataset/ds1_cropped/no/No16.png,,0.385536,0.934854,0.089492,4.2042,13.7496,0.9105,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/no.jpg,dataset/ds1_cropped/no/no.png,,0.062133,0.326716,0.16008,3.7867,38.9119,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/No15.jpg,dataset/ds1_cropped/no/No15.png,,0.09359,0.362714,0.161176,2.8043,10.3883,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/No17.jpg,dataset/ds1_cropped/no/No17.png,,0.09359,0.362714,0.161176,2.8043,10.3883,0.85,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/15 no.jpg,dataset/ds1_cropped/no/15 no.png,,0.192698,0.645411,0.066643,3.292,10.7388,0.9334,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/N1.JPG,dataset/ds1_cropped/no/N1.png,,0.206386,0.465678,0.029443,3.343,28.8871,0.9706,False
+DS1_Navoneel,BOUNDARY_CANDIDATE,dataset/navoneel/no/No12.jpg,dataset/ds1_cropped/no/No12.png,,0.029809,0.22057,0.050678,2.282,12.933,0.9493,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0015.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0015.png,,0.354445,0.724691,0.263351,3.6546,8.4223,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0016.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0016.png,,0.350043,0.74738,0.224872,3.4473,10.7628,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0023.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0023.png,,0.320591,0.693426,0.166287,3.7459,10.2631,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0026.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0026.png,,0.332345,0.68151,0.179108,3.7712,9.7706,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0027.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0027.png,,0.392612,0.79964,0.15034,3.8111,9.4238,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0033.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0033.png,,0.388124,0.83992,0.17625,3.8271,15.6358,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0036.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0036.png,,0.357204,0.759528,0.173914,3.7965,15.3735,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0040.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0040.png,,0.235342,0.512226,0.264814,2.863,7.1624,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0041.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0041.png,,0.455561,0.82373,0.229404,4.0023,10.7162,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0044.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0044.png,,0.349042,0.724196,0.245665,3.8632,10.0292,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0050.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0050.png,,0.319455,0.564715,0.294116,3.0911,8.3083,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0051.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0051.png,,0.428286,0.824068,0.219179,5.7202,13.0938,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0059.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0059.png,,0.335647,0.717752,0.232647,3.2071,9.7451,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0060.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0060.png,,0.411382,0.729132,0.240915,4.7464,9.0544,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0073.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0073.png,,0.402875,0.841093,0.185103,4.1419,13.1538,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0085.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0085.png,,0.372076,0.663679,0.204697,5.2041,13.1363,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0114.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0114.png,,0.247309,0.510895,0.237741,2.9215,8.397,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0132.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0132.png,,0.568377,0.922145,0.183964,6.8308,13.2242,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0145.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0145.png,,0.312737,0.558035,0.166695,4.0872,17.9003,0.85,False
+DS2_indk214,CONTROL_OK,dataset/indk214/DATASET/classification/Training/glioma/enh_Tr-gl_0152.jpg,dataset/ds2_cropped/images/training_glioma_enh_Tr-gl_0152.png,,0.424704,0.753683,0.195747,5.3923,9.8794,0.85,False
+DS2_indk214,TINY_TUMOR,dataset/indk214/DATASET/Segmentation/Glioma/enh_1900.png,dataset/ds2_cropped/images/glioma_enh_1900.png,0.242,0.366826,0.820969,0.213512,3.2879,8.7189,0.85,False
+DS2_indk214,TINY_TUMOR,dataset/indk214/DATASET/Segmentation/Glioma/enh_1947.png,dataset/ds2_cropped/images/glioma_enh_1947.png,0.0,0.340813,0.864928,0.166056,4.5072,9.8298,0.85,False
+DS2_indk214,TINY_TUMOR,dataset/indk214/DATASET/Segmentation/Glioma/enh_1970.png,dataset/ds2_cropped/images/glioma_enh_1970.png,0.0,0.353796,0.867746,0.151322,5.3116,12.6216,0.85,False
+DS2_indk214,TINY_TUMOR,dataset/indk214/DATASET/Segmentation/Glioma/enh_2001.png,dataset/ds2_cropped/images/glioma_enh_2001.png,0.6443,0.273584,0.717314,0.205091,4.6606,9.6034,0.85,False
+DS2_indk214,TINY_TUMOR,dataset/indk214/DATASET/Segmentation/Glioma/enh_2037.png,dataset/ds2_cropped/images/glioma_enh_2037.png,0.1045,0.267622,0.647379,0.142215,4.5412,14.8919,0.8578,False
+DS2_indk214,TINY_TUMOR,dataset/indk214/DATASET/Segmentation/Glioma/enh_2038.png,dataset/ds2_cropped/images/glioma_enh_2038.png,0.3159,0.301669,0.748805,0.146461,4.0303,13.7329,0.8535,False
+DS2_indk214,TINY_TUMOR,dataset/indk214/DATASET/Segmentation/Glioma/enh_2048.png,dataset/ds2_cropped/images/glioma_enh_2048.png,0.1234,0.288627,0.713853,0.131057,5.8744,14.0857,0.8689,False
+DS2_indk214,TINY_TUMOR,dataset/indk214/DATASET/Segmentation/Glioma/enh_2056.png,dataset/ds2_cropped/images/glioma_enh_2056.png,0.4664,0.384333,0.90031,0.219649,5.2666,8.6042,0.85,False
+DS2_indk214,PERIVENTRICULAR_MIDLINE,dataset/indk214/DATASET/classification/Training/notumor/enh_Tr-no_0085.jpg,dataset/ds2_cropped/images/training_notumor_enh_Tr-no_0085.png,,1.576816,1.517584,0.23081,5.568,13.1615,0.85,False
+DS2_indk214,PERIVENTRICULAR_MIDLINE,dataset/indk214/DATASET/classification/Training/notumor/enh_Tr-no_0093.jpg,dataset/ds2_cropped/images/training_notumor_enh_Tr-no_0093.png,,0.407331,0.930667,0.135927,4.0119,12.8143,0.8641,False
+DS2_indk214,PERIVENTRICULAR_MIDLINE,dataset/indk214/DATASET/classification/Training/notumor/enh_Tr-no_0103.jpg,dataset/ds2_cropped/images/training_notumor_enh_Tr-no_0103.png,,0.407691,0.689581,0.224512,3.9182,7.9923,0.85,False
+DS2_indk214,PERIVENTRICULAR_MIDLINE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1862.png,dataset/ds2_cropped/images/glioma_enh_1862.png,0.5355,0.27936,0.70447,0.181125,4.2961,11.7245,0.85,False
+DS2_indk214,PERIVENTRICULAR_MIDLINE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1900.png,dataset/ds2_cropped/images/glioma_enh_1900.png,0.242,0.366826,0.820969,0.213512,3.2879,8.7189,0.85,False
+DS2_indk214,PERIVENTRICULAR_MIDLINE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1929.png,dataset/ds2_cropped/images/glioma_enh_1929.png,0.3474,0.270615,0.676253,0.215312,3.244,10.3552,0.85,False
+DS2_indk214,PERIVENTRICULAR_MIDLINE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1937.png,dataset/ds2_cropped/images/glioma_enh_1937.png,0.2996,0.438326,0.984694,0.183044,6.2255,9.9536,0.85,False
+DS2_indk214,PERIVENTRICULAR_MIDLINE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1947.png,dataset/ds2_cropped/images/glioma_enh_1947.png,0.0,0.340813,0.864928,0.166056,4.5072,9.8298,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1965.png,dataset/ds2_cropped/images/glioma_enh_1965.png,0.0,0.339332,0.854633,0.16242,4.5767,10.4455,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1966.png,dataset/ds2_cropped/images/glioma_enh_1966.png,0.0,0.370816,0.873322,0.164472,5.1348,10.8196,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_2141.png,dataset/ds2_cropped/images/glioma_enh_2141.png,0.0,0.285099,0.734893,0.181966,5.1211,10.9178,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_257.png,dataset/ds2_cropped/images/meningioma_enh_257.png,0.0,0.275402,0.762131,0.169018,3.9975,11.0599,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_297.png,dataset/ds2_cropped/images/meningioma_enh_297.png,0.0,0.248216,0.695468,0.167568,4.4446,11.3226,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_348.png,dataset/ds2_cropped/images/meningioma_enh_348.png,0.0,0.259637,0.735282,0.206771,4.0322,10.4098,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Pituitary tumor/enh_1090.png,dataset/ds2_cropped/images/pituitary_tumor_enh_1090.png,0.0,0.238374,0.656261,0.155011,3.3764,13.0251,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_590.png,dataset/ds2_cropped/images/meningioma_enh_590.png,0.0046,0.251805,0.706457,0.188944,3.0666,10.3322,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1954.png,dataset/ds2_cropped/images/glioma_enh_1954.png,0.0975,0.252937,0.667479,0.179306,4.6956,11.7882,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_562.png,dataset/ds2_cropped/images/meningioma_enh_562.png,0.1122,0.26111,0.630467,0.259943,3.384,8.3775,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1849.png,dataset/ds2_cropped/images/glioma_enh_1849.png,0.2633,0.257286,0.555117,0.176287,3.5393,11.9728,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1937.png,dataset/ds2_cropped/images/glioma_enh_1937.png,0.2996,0.438326,0.984694,0.183044,6.2255,9.9536,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1929.png,dataset/ds2_cropped/images/glioma_enh_1929.png,0.3474,0.270615,0.676253,0.215312,3.244,10.3552,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Pituitary tumor/enh_1366.png,dataset/ds2_cropped/images/pituitary_tumor_enh_1366.png,0.3917,0.288489,0.76595,0.247372,3.6617,8.8426,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1988.png,dataset/ds2_cropped/images/glioma_enh_1988.png,0.4047,0.305524,0.804681,0.176425,4.9622,11.2557,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_2029.png,dataset/ds2_cropped/images/glioma_enh_2029.png,0.4416,0.350867,0.834912,0.161375,6.2067,12.1269,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_542.png,dataset/ds2_cropped/images/meningioma_enh_542.png,0.4843,0.209479,0.596138,0.167221,3.6229,11.866,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Pituitary tumor/enh_1330.png,dataset/ds2_cropped/images/pituitary_tumor_enh_1330.png,0.4895,0.298131,0.789435,0.283448,3.397,8.1368,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Pituitary tumor/enh_1711.png,dataset/ds2_cropped/images/pituitary_tumor_enh_1711.png,0.528,0.300961,0.73556,0.141014,6.574,12.9786,0.859,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_2031.png,dataset/ds2_cropped/images/glioma_enh_2031.png,0.5298,0.257274,0.643234,0.164003,5.3522,12.3387,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Pituitary tumor/enh_1800.png,dataset/ds2_cropped/images/pituitary_tumor_enh_1800.png,0.5331,0.358234,0.892266,0.141525,4.4629,12.0738,0.8585,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1862.png,dataset/ds2_cropped/images/glioma_enh_1862.png,0.5355,0.27936,0.70447,0.181125,4.2961,11.7245,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Pituitary tumor/enh_1082.png,dataset/ds2_cropped/images/pituitary_tumor_enh_1082.png,0.5397,0.166468,0.498358,0.201155,3.2853,8.2504,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Pituitary tumor/enh_957.png,dataset/ds2_cropped/images/pituitary_tumor_enh_957.png,0.5411,0.20271,0.517044,0.192433,3.2993,11.1825,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_286.png,dataset/ds2_cropped/images/meningioma_enh_286.png,0.5919,0.260697,0.681417,0.219289,3.5042,9.8115,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_2020.png,dataset/ds2_cropped/images/glioma_enh_2020.png,0.6065,0.173753,0.477462,0.12208,4.4038,15.8651,0.8779,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_460.png,dataset/ds2_cropped/images/meningioma_enh_460.png,0.6077,0.275148,0.631833,0.248054,3.623,9.1069,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_1962.png,dataset/ds2_cropped/images/glioma_enh_1962.png,0.614,0.349562,0.814834,0.172417,5.8536,11.8013,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_518.png,dataset/ds2_cropped/images/meningioma_enh_518.png,0.6202,0.242392,0.658417,0.20011,3.945,9.6648,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Glioma/enh_2192.png,dataset/ds2_cropped/images/glioma_enh_2192.png,0.621,0.3186,0.862451,0.168522,4.6107,11.1689,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Pituitary tumor/enh_1413.png,dataset/ds2_cropped/images/pituitary_tumor_enh_1413.png,0.6218,0.338599,0.865218,0.29954,3.3134,7.0191,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_332.png,dataset/ds2_cropped/images/meningioma_enh_332.png,0.6329,0.217237,0.600432,0.149446,4.8042,10.9887,0.8506,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Pituitary tumor/enh_1629.png,dataset/ds2_cropped/images/pituitary_tumor_enh_1629.png,0.6387,0.149302,0.521066,0.215595,2.847,8.3256,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_158.png,dataset/ds2_cropped/images/meningioma_enh_158.png,0.6425,0.285467,0.755445,0.113831,4.0827,11.4676,0.8862,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/Segmentation/Meningioma/enh_543.png,dataset/ds2_cropped/images/meningioma_enh_543.png,0.646,0.224382,0.626757,0.181856,3.9194,10.7728,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/classification/Training/meningioma/enh_Tr-me_0303.jpg,dataset/ds2_cropped/images/training_meningioma_enh_Tr-me_0303.png,,2.240776,2.181162,0.072394,5.259,23.3466,0.9276,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/classification/Training/notumor/enh_Tr-no_0085.jpg,dataset/ds2_cropped/images/training_notumor_enh_Tr-no_0085.png,,1.576816,1.517584,0.23081,5.568,13.1615,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/classification/Training/notumor/enh_Tr-no_0093.jpg,dataset/ds2_cropped/images/training_notumor_enh_Tr-no_0093.png,,0.407331,0.930667,0.135927,4.0119,12.8143,0.8641,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/classification/Training/notumor/enh_Tr-no_0103.jpg,dataset/ds2_cropped/images/training_notumor_enh_Tr-no_0103.png,,0.407691,0.689581,0.224512,3.9182,7.9923,0.85,False
+DS2_indk214,BOUNDARY_CANDIDATE,dataset/indk214/DATASET/classification/Testing/meningioma/enh_Te-me_0108.jpg,dataset/ds2_cropped/images/testing_meningioma_enh_Te-me_0108.png,,2.240776,2.181162,0.072394,5.259,23.3466,0.9276,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00009_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00009_gl_ax_t1.png,0.9483,0.071785,0.269612,0.076808,2.7796,21.2079,0.9232,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00019_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00019_gl_ax_t1.png,0.9044,0.049467,0.183688,0.078042,2.5429,20.4738,0.922,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00026_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00026_gl_ax_t1.png,0.9511,0.057132,0.25203,0.05637,3.6347,31.211,0.9436,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00030_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00030_gl_ax_t1.png,0.8678,0.055623,0.225736,0.058707,4.4063,25.4186,0.9413,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00035_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00035_gl_ax_t1.png,0.8001,0.04984,0.205254,0.07003,5.717,24.0111,0.93,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00038_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00038_gl_ax_t1.png,0.7264,0.041193,0.183237,0.059544,5.3584,27.0357,0.9405,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00052_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00052_gl_ax_t1.png,0.9546,0.071642,0.247387,0.057,4.7891,30.3227,0.943,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00053_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00053_gl_ax_t1.png,0.9218,0.079462,0.263263,0.058407,5.8813,27.6177,0.9416,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00115_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00115_gl_ax_t1.png,0.8434,0.035843,0.150948,0.062865,3.5087,29.8358,0.9371,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00145_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00145_gl_ax_t1.png,0.733,0.059315,0.228427,0.066757,4.7459,22.4403,0.9332,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00146_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00146_gl_ax_t1.png,0.7534,0.050923,0.210492,0.066345,4.6369,23.7345,0.9337,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00148_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00148_gl_ax_t1.png,0.7422,0.037373,0.169475,0.069505,3.9091,23.6053,0.9305,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00149_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00149_gl_ax_t1.png,0.9457,0.036344,0.159394,0.067589,3.3213,26.2999,0.9324,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00164_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00164_gl_ax_t1.png,0.6993,0.071317,0.268039,0.067682,6.4149,19.8137,0.9323,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00166_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00166_gl_ax_t1.png,0.853,0.053929,0.211008,0.067369,5.9532,23.1818,0.9326,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00167_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00167_gl_ax_t1.png,0.9518,0.047964,0.191908,0.067486,5.3915,24.6664,0.9325,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00168_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00168_gl_ax_t1.png,0.833,0.037443,0.16214,0.065273,5.3425,26.1287,0.9347,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00217_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00217_gl_ax_t1.png,0.9181,0.08589,0.34243,0.057321,3.8621,26.383,0.9427,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00218_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00218_gl_ax_t1.png,0.8397,0.069631,0.297657,0.058256,4.1494,27.1234,0.9417,False
+DS3_BRISC2025,CONTROL_OK,brisc2025_train_00220_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00220_gl_ax_t1.png,0.8452,0.050134,0.249899,0.05939,3.4139,27.1323,0.9406,False
+DS3_BRISC2025,TINY_TUMOR,brisc2025_train_00021_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00021_gl_ax_t1.png,0.0087,0.039953,0.183773,0.072766,5.1504,20.9707,0.9272,False
+DS3_BRISC2025,TINY_TUMOR,brisc2025_train_00158_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00158_gl_ax_t1.png,0.0,0.057179,0.245205,0.058887,4.7287,24.0472,0.9411,False
+DS3_BRISC2025,TINY_TUMOR,brisc2025_train_00320_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00320_gl_ax_t1.png,0.5445,0.043176,0.208891,0.056209,6.1544,34.1314,0.9438,False
+DS3_BRISC2025,TINY_TUMOR,brisc2025_train_00398_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00398_gl_co_t1.png,0.1712,0.057659,0.24338,0.080744,4.6523,18.4897,0.9193,False
+DS3_BRISC2025,TINY_TUMOR,brisc2025_train_00829_gl_sa_t1.png,dataset/ds3_processed/images/brisc2025_train_00829_gl_sa_t1.png,0.0,0.034195,0.141983,0.114498,2.0995,21.9617,0.8855,False
+DS3_BRISC2025,TINY_TUMOR,brisc2025_train_00913_gl_sa_t1.png,dataset/ds3_processed/images/brisc2025_train_00913_gl_sa_t1.png,0.0,0.051425,0.196601,0.092078,2.0624,25.7594,0.9079,False
+DS3_BRISC2025,TINY_TUMOR,brisc2025_train_00959_gl_sa_t1.png,dataset/ds3_processed/images/brisc2025_train_00959_gl_sa_t1.png,0.0,0.058169,0.248784,0.103194,2.4139,22.5055,0.8968,False
+DS3_BRISC2025,TINY_TUMOR,brisc2025_train_01025_gl_sa_t1.png,dataset/ds3_processed/images/brisc2025_train_01025_gl_sa_t1.png,0.6185,0.056478,0.238697,0.130369,5.0958,18.3356,0.8696,False
+DS3_BRISC2025,PERIVENTRICULAR_MIDLINE,brisc2025_train_00021_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00021_gl_ax_t1.png,0.0087,0.039953,0.183773,0.072766,5.1504,20.9707,0.9272,False
+DS3_BRISC2025,PERIVENTRICULAR_MIDLINE,brisc2025_train_00051_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00051_gl_ax_t1.png,0.0,0.067042,0.231433,0.055836,3.8414,33.7642,0.9442,False
+DS3_BRISC2025,PERIVENTRICULAR_MIDLINE,brisc2025_train_00147_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00147_gl_ax_t1.png,0.4784,0.037339,0.1716,0.066496,4.186,24.2963,0.9335,False
+DS3_BRISC2025,PERIVENTRICULAR_MIDLINE,brisc2025_train_00158_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00158_gl_ax_t1.png,0.0,0.057179,0.245205,0.058887,4.7287,24.0472,0.9411,False
+DS3_BRISC2025,PERIVENTRICULAR_MIDLINE,brisc2025_train_00162_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00162_gl_ax_t1.png,0.5795,0.039833,0.183706,0.066111,5.1499,24.0583,0.9339,False
+DS3_BRISC2025,PERIVENTRICULAR_MIDLINE,brisc2025_train_00165_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00165_gl_ax_t1.png,0.6492,0.072926,0.282125,0.067891,5.9956,19.8683,0.9321,False
+DS3_BRISC2025,PERIVENTRICULAR_MIDLINE,brisc2025_train_00243_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00243_gl_ax_t1.png,0.3063,0.061276,0.237642,0.048512,4.4024,38.1931,0.9515,False
+DS3_BRISC2025,PERIVENTRICULAR_MIDLINE,brisc2025_train_00246_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00246_gl_ax_t1.png,0.544,0.058189,0.244807,0.046593,5.4371,42.5798,0.9534,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00051_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00051_gl_ax_t1.png,0.0,0.067042,0.231433,0.055836,3.8414,33.7642,0.9442,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00216_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00216_gl_ax_t1.png,0.0,0.067866,0.261376,0.058771,3.3667,26.5437,0.9412,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00713_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00713_gl_co_t1.png,0.0,0.0581,0.266419,0.060866,3.6955,21.6729,0.9391,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00741_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00741_gl_co_t1.png,0.0,0.061104,0.27585,0.060813,4.7349,25.3606,0.9392,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00855_gl_sa_t1.png,dataset/ds3_processed/images/brisc2025_train_00855_gl_sa_t1.png,0.0,0.045291,0.194088,0.096727,4.1127,17.3078,0.9033,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_01289_me_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_01289_me_ax_t1.png,0.0,0.236743,0.7343,0.030474,5.1425,45.215,0.9695,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_01356_me_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_01356_me_ax_t1.png,0.0,0.626215,1.136691,0.157937,4.439,25.2082,0.85,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00010_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_test_00010_gl_ax_t1.png,0.0,0.067059,0.266666,0.064609,4.3617,22.1884,0.9354,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00060_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_test_00060_gl_ax_t1.png,0.0,0.057858,0.241223,0.046274,2.5896,35.4967,0.9537,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00177_gl_sa_t1.png,dataset/ds3_processed/images/brisc2025_test_00177_gl_sa_t1.png,0.0,0.046855,0.209722,0.099384,3.919,22.8556,0.9006,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00281_me_ax_t1.png,dataset/ds3_processed/images/brisc2025_test_00281_me_ax_t1.png,0.0,0.175323,0.475827,0.038851,3.3386,56.2371,0.9611,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00300_me_ax_t1.png,dataset/ds3_processed/images/brisc2025_test_00300_me_ax_t1.png,0.0,0.236743,0.7343,0.030474,5.1425,45.215,0.9695,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00320_me_ax_t1.png,dataset/ds3_processed/images/brisc2025_test_00320_me_ax_t1.png,0.0,0.626215,1.136691,0.157937,4.439,25.2082,0.85,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00219_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00219_gl_ax_t1.png,0.0069,0.070282,0.312441,0.057285,3.9883,28.7845,0.9427,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_01091_gl_sa_t1.png,dataset/ds3_processed/images/brisc2025_train_01091_gl_sa_t1.png,0.0115,0.043338,0.178386,0.100124,1.8901,19.6319,0.8999,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00052_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_test_00052_gl_ax_t1.png,0.0291,0.055206,0.254224,0.053094,3.3809,31.9852,0.9469,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00664_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00664_gl_co_t1.png,0.0481,0.058976,0.261107,0.079992,2.1217,19.993,0.92,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_01856_me_co_t1.png,dataset/ds3_processed/images/brisc2025_train_01856_me_co_t1.png,0.0493,0.057699,0.282713,0.178036,4.0935,15.082,0.85,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00318_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00318_gl_ax_t1.png,0.0736,0.04805,0.221363,0.056377,7.6992,31.9968,0.9436,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00711_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00711_gl_co_t1.png,0.0809,0.04812,0.223109,0.057718,3.855,28.4252,0.9423,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00742_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00742_gl_co_t1.png,0.0833,0.055726,0.24124,0.05762,4.4837,28.5713,0.9424,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00486_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00486_gl_co_t1.png,0.1976,0.062828,0.275183,0.068793,3.1933,20.1374,0.9312,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_01615_me_co_t1.png,dataset/ds3_processed/images/brisc2025_train_01615_me_co_t1.png,0.2037,0.057974,0.282999,0.181135,4.0822,14.8003,0.85,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00048_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_test_00048_gl_ax_t1.png,0.2104,0.03068,0.134058,0.066456,4.9563,29.0181,0.9335,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00163_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00163_gl_ax_t1.png,0.2195,0.031519,0.149279,0.065608,5.3467,26.8742,0.9344,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00422_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00422_gl_co_t1.png,0.2357,0.055926,0.243646,0.07319,3.3952,26.6457,0.9268,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_01929_me_co_t1.png,dataset/ds3_processed/images/brisc2025_train_01929_me_co_t1.png,0.2806,0.05764,0.266165,0.072704,2.8677,24.463,0.9273,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_01108_gl_sa_t1.png,dataset/ds3_processed/images/brisc2025_train_01108_gl_sa_t1.png,0.2999,0.04446,0.197857,0.112981,2.8765,19.4685,0.887,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00842_pi_co_t1.png,dataset/ds3_processed/images/brisc2025_test_00842_pi_co_t1.png,0.3053,0.040362,0.193165,0.177901,3.7267,15.5303,0.85,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00243_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00243_gl_ax_t1.png,0.3063,0.061276,0.237642,0.048512,4.4024,38.1931,0.9515,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00069_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_test_00069_gl_ax_t1.png,0.3831,0.037098,0.183089,0.057346,8.0262,36.9863,0.9427,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00478_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00478_gl_co_t1.png,0.3854,0.061074,0.245959,0.076137,3.897,16.2271,0.9239,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00386_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00386_gl_ax_t1.png,0.411,0.041549,0.191521,0.06737,4.8925,22.4302,0.9326,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00475_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00475_gl_co_t1.png,0.4207,0.063067,0.265475,0.071892,3.8969,18.4091,0.9281,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_04154_pi_co_t1.png,dataset/ds3_processed/images/brisc2025_train_04154_pi_co_t1.png,0.4304,0.040957,0.194274,0.186563,3.8189,15.1258,0.85,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_01282_me_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_01282_me_ax_t1.png,0.4435,0.417284,0.655252,0.243667,3.2158,30.7869,0.85,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_test_00290_me_ax_t1.png,dataset/ds3_processed/images/brisc2025_test_00290_me_ax_t1.png,0.4501,0.417284,0.655252,0.243667,3.2158,30.7869,0.85,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00361_gl_ax_t1.png,dataset/ds3_processed/images/brisc2025_train_00361_gl_ax_t1.png,0.4576,0.071511,0.267178,0.060596,4.6022,24.4963,0.9394,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00524_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00524_gl_co_t1.png,0.4608,0.061171,0.285563,0.065513,3.372,28.164,0.9345,False
+DS3_BRISC2025,BOUNDARY_CANDIDATE,brisc2025_train_00484_gl_co_t1.png,dataset/ds3_processed/images/brisc2025_train_00484_gl_co_t1.png,0.4611,0.063361,0.290172,0.076705,2.5126,16.8008,0.9233,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z000,dataset/brats2020_png/images/BraTS20_Training_014_z000.png,,0.303573,0.565444,0.0,16.2104,4173.5825,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z001,dataset/brats2020_png/images/BraTS20_Training_014_z001.png,,0.357636,0.519691,0.0,14.4297,4188.3284,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z003,dataset/brats2020_png/images/BraTS20_Training_014_z003.png,,0.325536,0.36926,0.0,12.6548,4305.9421,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z004,dataset/brats2020_png/images/BraTS20_Training_014_z004.png,,0.256741,0.343687,0.0,12.0607,4416.568,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z005,dataset/brats2020_png/images/BraTS20_Training_014_z005.png,,0.278413,0.350524,0.0,11.883,4470.1946,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z006,dataset/brats2020_png/images/BraTS20_Training_014_z006.png,,0.272608,0.357494,0.0,14.1077,4571.3112,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z007,dataset/brats2020_png/images/BraTS20_Training_014_z007.png,,0.275997,0.364246,0.0,15.1287,4710.8933,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z008,dataset/brats2020_png/images/BraTS20_Training_014_z008.png,,0.275343,0.367693,0.0,15.9682,4781.8971,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z009,dataset/brats2020_png/images/BraTS20_Training_014_z009.png,,0.258222,0.344968,0.0,15.0581,4803.2215,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z011,dataset/brats2020_png/images/BraTS20_Training_014_z011.png,,0.272157,0.319166,0.0,13.0189,4855.3985,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z012,dataset/brats2020_png/images/BraTS20_Training_014_z012.png,,0.247683,0.308068,0.0,13.5255,4893.162,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z013,dataset/brats2020_png/images/BraTS20_Training_014_z013.png,,0.243974,0.308986,0.0,14.2077,4917.4985,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z014,dataset/brats2020_png/images/BraTS20_Training_014_z014.png,,0.218484,0.295912,0.0,14.4299,4916.8715,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z015,dataset/brats2020_png/images/BraTS20_Training_014_z015.png,,0.229897,0.283335,0.0,13.7241,4918.8527,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z016,dataset/brats2020_png/images/BraTS20_Training_014_z016.png,,0.225894,0.277296,0.0,14.7457,4906.0246,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z017,dataset/brats2020_png/images/BraTS20_Training_014_z017.png,,0.232734,0.264368,0.0,12.3741,4880.3616,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z018,dataset/brats2020_png/images/BraTS20_Training_014_z018.png,,0.211468,0.263166,0.0,14.0271,4847.447,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z019,dataset/brats2020_png/images/BraTS20_Training_014_z019.png,,0.210274,0.262314,0.0,15.7075,4826.7236,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z021,dataset/brats2020_png/images/BraTS20_Training_014_z021.png,,0.215643,0.268191,0.0,13.6081,4890.2497,1.0,False
+DS4_BraTS2020,CONTROL_OK,BraTS20_Training_014_z022,dataset/brats2020_png/images/BraTS20_Training_014_z022.png,,0.239994,0.27797,0.0,14.2326,4903.605,1.0,False
+DS4_BraTS2020,TINY_TUMOR,BraTS20_Training_014_z027,dataset/brats2020_png/images/BraTS20_Training_014_z027.png,0.0,0.231944,0.308703,0.0,13.7596,4952.9761,1.0,False
+DS4_BraTS2020,TINY_TUMOR,BraTS20_Training_014_z028,dataset/brats2020_png/images/BraTS20_Training_014_z028.png,0.0,0.264792,0.304476,0.0,14.0566,4917.6481,1.0,False
+DS4_BraTS2020,TINY_TUMOR,BraTS20_Training_021_z088,dataset/brats2020_png/images/BraTS20_Training_021_z088.png,0.5182,0.17538,0.219199,0.0,9.2329,4935.0861,1.0,False
+DS4_BraTS2020,TINY_TUMOR,BraTS20_Training_021_z089,dataset/brats2020_png/images/BraTS20_Training_021_z089.png,0.5766,0.165165,0.210014,0.0,8.9612,4966.7403,1.0,False
+DS4_BraTS2020,TINY_TUMOR,BraTS20_Training_021_z090,dataset/brats2020_png/images/BraTS20_Training_021_z090.png,0.6237,0.159319,0.20237,0.0,8.8562,5009.8497,1.0,False
+DS4_BraTS2020,TINY_TUMOR,BraTS20_Training_021_z091,dataset/brats2020_png/images/BraTS20_Training_021_z091.png,0.5766,0.154109,0.197932,0.0,8.7058,5074.5255,1.0,False
+DS4_BraTS2020,TINY_TUMOR,BraTS20_Training_021_z092,dataset/brats2020_png/images/BraTS20_Training_021_z092.png,0.5097,0.15697,0.197946,0.0,7.71,5134.7882,1.0,False
+DS4_BraTS2020,TINY_TUMOR,BraTS20_Training_021_z093,dataset/brats2020_png/images/BraTS20_Training_021_z093.png,0.4963,0.160231,0.190326,0.0,7.4861,5179.8773,1.0,False
+DS4_BraTS2020,PERIVENTRICULAR_MIDLINE,BraTS20_Training_014_z027,dataset/brats2020_png/images/BraTS20_Training_014_z027.png,0.0,0.231944,0.308703,0.0,13.7596,4952.9761,1.0,False
+DS4_BraTS2020,PERIVENTRICULAR_MIDLINE,BraTS20_Training_014_z028,dataset/brats2020_png/images/BraTS20_Training_014_z028.png,0.0,0.264792,0.304476,0.0,14.0566,4917.6481,1.0,False
+DS4_BraTS2020,PERIVENTRICULAR_MIDLINE,BraTS20_Training_014_z037,dataset/brats2020_png/images/BraTS20_Training_014_z037.png,0.7548,0.257268,0.322284,0.0,11.5949,4978.855,1.0,False
+DS4_BraTS2020,PERIVENTRICULAR_MIDLINE,BraTS20_Training_014_z038,dataset/brats2020_png/images/BraTS20_Training_014_z038.png,0.8226,0.243491,0.308257,0.0,10.6442,5020.957,1.0,False
+DS4_BraTS2020,PERIVENTRICULAR_MIDLINE,BraTS20_Training_014_z039,dataset/brats2020_png/images/BraTS20_Training_014_z039.png,0.8731,0.234766,0.299273,0.0,10.3408,5038.8569,1.0,False
+DS4_BraTS2020,PERIVENTRICULAR_MIDLINE,BraTS20_Training_014_z040,dataset/brats2020_png/images/BraTS20_Training_014_z040.png,0.8788,0.224728,0.291748,0.0,10.3153,5055.4454,1.0,False
+DS4_BraTS2020,PERIVENTRICULAR_MIDLINE,BraTS20_Training_014_z041,dataset/brats2020_png/images/BraTS20_Training_014_z041.png,0.9064,0.231431,0.303587,0.0,10.16,5069.263,1.0,False
+DS4_BraTS2020,PERIVENTRICULAR_MIDLINE,BraTS20_Training_014_z042,dataset/brats2020_png/images/BraTS20_Training_014_z042.png,0.8979,0.227601,0.310922,0.0,10.1157,5072.372,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z035,dataset/brats2020_png/images/BraTS20_Training_089_z035.png,0.0,0.148378,0.274111,0.0,10.4623,4830.5044,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z072,dataset/brats2020_png/images/BraTS20_Training_089_z072.png,0.0,0.101607,0.195378,0.0,10.2604,5049.9791,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z073,dataset/brats2020_png/images/BraTS20_Training_089_z073.png,0.0,0.10089,0.197037,0.0,10.263,5050.5251,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z065,dataset/brats2020_png/images/BraTS20_Training_089_z065.png,0.0896,0.115927,0.216154,0.0,9.4614,5087.2165,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z063,dataset/brats2020_png/images/BraTS20_Training_089_z063.png,0.0934,0.121009,0.228485,2.1e-05,9.4298,477.5969,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_188_z053,dataset/brats2020_png/images/BraTS20_Training_188_z053.png,0.094,0.188954,0.247445,0.0,6.4838,5123.8078,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_188_z054,dataset/brats2020_png/images/BraTS20_Training_188_z054.png,0.113,0.187309,0.250337,0.0,6.6966,5131.5641,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z061,dataset/brats2020_png/images/BraTS20_Training_089_z061.png,0.1169,0.125321,0.237816,5e-06,9.4538,1121.2918,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z064,dataset/brats2020_png/images/BraTS20_Training_089_z064.png,0.1193,0.116554,0.220257,5e-05,9.5259,318.569,0.9999,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z070,dataset/brats2020_png/images/BraTS20_Training_089_z070.png,0.1415,0.10472,0.198962,0.0,9.3338,5065.8035,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z076,dataset/brats2020_png/images/BraTS20_Training_369_z076.png,0.1752,0.08005,0.180502,0.0,7.147,5635.9363,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z066,dataset/brats2020_png/images/BraTS20_Training_089_z066.png,0.1836,0.113831,0.214499,0.0,9.8862,5095.3174,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z042,dataset/brats2020_png/images/BraTS20_Training_089_z042.png,0.1876,0.133747,0.229017,0.0,10.8748,5024.5947,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z043,dataset/brats2020_png/images/BraTS20_Training_089_z043.png,0.1984,0.137627,0.226266,0.0,11.2387,5057.99,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z077,dataset/brats2020_png/images/BraTS20_Training_369_z077.png,0.2053,0.081164,0.177667,0.0,6.7662,5649.8903,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_274_z068,dataset/brats2020_png/images/BraTS20_Training_274_z068.png,0.259,0.118632,0.184297,0.0,7.5669,4606.4302,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z078,dataset/brats2020_png/images/BraTS20_Training_369_z078.png,0.2648,0.076097,0.173817,0.0,6.068,5661.7481,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z062,dataset/brats2020_png/images/BraTS20_Training_089_z062.png,0.2668,0.121382,0.231034,3.6e-05,9.6767,373.0758,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_274_z069,dataset/brats2020_png/images/BraTS20_Training_274_z069.png,0.2947,0.112381,0.181532,0.0,7.1992,4598.608,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z079,dataset/brats2020_png/images/BraTS20_Training_369_z079.png,0.3098,0.074523,0.169992,0.0,5.9449,5663.0343,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z041,dataset/brats2020_png/images/BraTS20_Training_089_z041.png,0.3188,0.136289,0.232039,0.0,11.0664,4987.5826,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_316_z117,dataset/brats2020_png/images/BraTS20_Training_316_z117.png,0.3284,0.08567,0.142859,0.0,6.3784,4190.7012,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z071,dataset/brats2020_png/images/BraTS20_Training_089_z071.png,0.3351,0.103458,0.195423,0.0,10.2218,5056.802,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z040,dataset/brats2020_png/images/BraTS20_Training_089_z040.png,0.3437,0.138673,0.240889,0.0,11.432,4967.4562,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z080,dataset/brats2020_png/images/BraTS20_Training_369_z080.png,0.3466,0.073699,0.171189,0.0,5.5428,5667.5357,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_274_z070,dataset/brats2020_png/images/BraTS20_Training_274_z070.png,0.3582,0.112814,0.179782,0.0,7.0078,4611.6075,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z075,dataset/brats2020_png/images/BraTS20_Training_369_z075.png,0.3671,0.081115,0.181155,0.0,7.7905,5615.9878,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z083,dataset/brats2020_png/images/BraTS20_Training_369_z083.png,0.3722,0.082703,0.172856,0.0,5.6604,5672.5365,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z082,dataset/brats2020_png/images/BraTS20_Training_369_z082.png,0.3804,0.080047,0.171803,0.0,5.5117,5672.375,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_274_z071,dataset/brats2020_png/images/BraTS20_Training_274_z071.png,0.3884,0.113977,0.180786,0.0,6.6691,4635.3334,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z081,dataset/brats2020_png/images/BraTS20_Training_369_z081.png,0.3939,0.078586,0.171461,0.0,5.3711,5672.7684,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_274_z072,dataset/brats2020_png/images/BraTS20_Training_274_z072.png,0.4001,0.117893,0.186481,1.6e-05,6.835,649.4536,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z084,dataset/brats2020_png/images/BraTS20_Training_369_z084.png,0.4006,0.086581,0.171124,0.0,5.8965,5663.265,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z036,dataset/brats2020_png/images/BraTS20_Training_089_z036.png,0.4072,0.129532,0.267806,0.0,11.113,4855.9526,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z037,dataset/brats2020_png/images/BraTS20_Training_089_z037.png,0.4186,0.128536,0.257571,0.0,11.348,4877.7983,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z068,dataset/brats2020_png/images/BraTS20_Training_089_z068.png,0.438,0.111081,0.211582,0.0,9.5921,5104.0411,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z069,dataset/brats2020_png/images/BraTS20_Training_089_z069.png,0.4545,0.107232,0.204942,0.0,9.3967,5087.7655,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_188_z055,dataset/brats2020_png/images/BraTS20_Training_188_z055.png,0.4545,0.20128,0.268983,0.0,6.9559,5146.5577,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_369_z085,dataset/brats2020_png/images/BraTS20_Training_369_z085.png,0.4625,0.085249,0.165838,0.0,5.4403,5650.388,1.0,False
+DS4_BraTS2020,BOUNDARY_CANDIDATE,BraTS20_Training_089_z067,dataset/brats2020_png/images/BraTS20_Training_089_z067.png,0.4795,0.108136,0.210353,0.0,9.8674,5098.5128,1.0,False
