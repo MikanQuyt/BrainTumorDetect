@@ -58,10 +58,12 @@ Hai ảnh được tính là trùng khi có cùng kích thước và cùng toàn
 
 ## Cắt sát hộp sọ tự động (Automated Extreme-Point Skull Cropping + CLAHE)
 
-1. Chuyển bản dùng để dò khung sang ảnh xám, làm mượt bằng Gaussian `(5 × 5)` và ước lượng mức nền từ bốn góc.
-2. Tạo ảnh nhị phân theo ngưỡng thích nghi, khử nhiễu rời rạc bằng `erode`/`dilate` và đóng mở hình thái học (`MORPH_OPEN`, `MORPH_CLOSE`).
-3. Chọn contour ngoài có diện tích lớn nhất, xác định **4 điểm cực trị (Tây $x_{\min}$, Đông $x_{\max}$, Bắc $y_{\min}$, Nam $y_{\max}$)** bao quanh hộp sọ và thêm biên an toàn.
-4. Cắt ảnh gốc theo khung hộp sọ, áp dụng bộ lọc tăng cường tương phản cục bộ **CLAHE** (`cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))`) và lưu PNG. Ở phần segmentation, cắt mask bằng chính khung đó và đối chiếu số pixel u trước và sau crop.
+Quy trình cài đặt thực tế tại [`data/skull_crop.py`](../../../data/skull_crop.py) (`skull_crop_box`, `crop_with_mask`, `apply_clahe`):
+
+1. Chuyển ảnh sang thang xám uint8 (chuẩn hóa an toàn nếu là float/16-bit) và làm mượt bằng bộ lọc Gaussian `(5 × 5)` (`sigma = 0`).
+2. Nhị phân hóa bằng ngưỡng cường độ cố định `thresh = 45` (`cv2.THRESH_BINARY`), sau đó khử đốm nhiễu rời rạc bằng phép co `erode` (`iterations = 2`) rồi giãn `dilate` (`iterations = 2`).
+3. Tìm đường bao ngoài lớn nhất theo diện tích (`cv2.findContours(..., RETR_EXTERNAL, CHAIN_APPROX_SIMPLE)`), xác định **4 điểm cực trị (Tây $x_{\min}$, Đông $x_{\max}$, Bắc $y_{\min}$, Nam $y_{\max}$)** tạo khung cắt sát `[x_min, y_min, x_max + 1, y_max + 1]` (không cộng thêm biên lề cố định; nếu không tìm thấy đường bao hoặc diện tích khung `< 20%` ảnh gốc thì kích hoạt `fallback_full = True` giữ nguyên toàn khung hình).
+4. Cắt ảnh gốc theo khung hộp sọ, áp dụng bộ lọc tăng cường tương phản cục bộ **CLAHE** (`cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))`) và lưu PNG. Ở phần segmentation (`crop_with_mask`), nếu khung cắt theo ngưỡng vô tình cắt hụt vào vùng mask chuẩn thì hệ thống tự mở rộng khung để bao trọn toàn bộ pixel u (`expanded_for_mask = True`; lưu ý cơ chế bảo vệ theo mask chuẩn này chỉ tồn tại lúc tạo tập dữ liệu, không có sẵn khi suy luận trên ảnh lâm sàng chưa có nhãn).
 
 | Tập | Đã xử lý | Khung nhỏ hơn ảnh | Giữ nguyên khung | Trung vị diện tích ảnh cắt bỏ |
 | --- | ---: | ---: | ---: | ---: |

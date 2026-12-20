@@ -407,26 +407,25 @@ class MedSamLoRA(nn.Module):
         torch.save(payload, tmp)
         tmp.replace(dst)
 
-    def load_checkpoint(self, path, map_location="cpu"):
+    def load_checkpoint(
+        self,
+        path,
+        map_location="cpu",
+        *,
+        allow_unsafe_fallback: bool = False,
+    ):
+        from engine._common import resolve_checkpoint_state_dict, safe_torch_load
+
         # Tách trọng số LoRA cũ trước khi nạp mới để tránh hỏng trọng số qkv gốc
         self.unmerge_lora()
-        try:
-            ck = torch.load(path, map_location=map_location, weights_only=True)
-        except Exception:
-            ck = torch.load(path, map_location=map_location, weights_only=False)
-        if isinstance(ck, dict):
-            if "lora_r" in ck and int(ck["lora_r"]) != int(self.lora_r):
-                raise RuntimeError(f"Lệch lora_r: checkpoint={ck['lora_r']} vs mô hình={self.lora_r}")
-            if "lora_alpha" in ck and abs(float(ck["lora_alpha"]) - float(self.lora_alpha)) > 1e-6:
-                raise RuntimeError(f"Lệch lora_alpha: checkpoint={ck['lora_alpha']} vs mô hình={self.lora_alpha}")
-            sd = (
-                ck.get("state_dict")
-                or ck.get("model_state_dict")
-                or ck.get("model_trainable")
-                or ck
-            )
-        else:
-            sd = ck
+        ck = safe_torch_load(path, map_location=map_location, allow_unsafe_fallback=allow_unsafe_fallback)
+        sd, cfg_meta = resolve_checkpoint_state_dict(ck)
+        ckpt_r = ck.get("lora_r", cfg_meta.get("lora_r")) if isinstance(ck, dict) else cfg_meta.get("lora_r")
+        ckpt_alpha = ck.get("lora_alpha", cfg_meta.get("lora_alpha")) if isinstance(ck, dict) else cfg_meta.get("lora_alpha")
+        if ckpt_r is not None and int(ckpt_r) != int(self.lora_r):
+            raise RuntimeError(f"Lệch lora_r: checkpoint={ckpt_r} vs mô hình={self.lora_r}")
+        if ckpt_alpha is not None and abs(float(ckpt_alpha) - float(self.lora_alpha)) > 1e-6:
+            raise RuntimeError(f"Lệch lora_alpha: checkpoint={ckpt_alpha} vs mô hình={self.lora_alpha}")
         missing, unexpected = self.load_state_dict(sd, strict=False)
         if unexpected:
             raise RuntimeError(f"Checkpoint không khớp kiến trúc (khóa thừa): {unexpected[:5]}")

@@ -16,6 +16,7 @@ import argparse
 import csv
 import json
 import random
+import sys
 import time
 from pathlib import Path
 
@@ -25,8 +26,11 @@ from torch.utils.data import DataLoader
 
 from data.unified_dataset import DEFAULT_ANNOTATION_FILES, UnifiedBrainMRIDataset
 from engine._common import (
+    load_strict_trainable_weights,
     load_yaml_config,
     make_worker_init_fn,
+    remap_vit_lora_state_dict,
+    resolve_checkpoint_state_dict,
     safe_torch_load,
     save_json_atomic,
     save_torch_atomic,
@@ -377,10 +381,9 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
             raise FileNotFoundError(f"Không tìm thấy tệp `--resume`: {ckpt_path}")
         print(f"🔄 Nạp lại checkpoint tiếp tục huấn luyện từ: {ckpt_path}")
         ckpt = safe_torch_load(ckpt_path, map_location=args.device, allow_unsafe_fallback=True)
-        if "model_state_dict" in ckpt:
-            model.load_state_dict(ckpt["model_state_dict"], strict=False)
-        elif "state_dict" in ckpt:
-            model.load_state_dict(ckpt["state_dict"], strict=False)
+        sd, _ = resolve_checkpoint_state_dict(ckpt)
+        remapped = remap_vit_lora_state_dict(sd, model.state_dict().keys())
+        load_strict_trainable_weights(model, remapped)
         if "optimizer_state_dict" in ckpt and optimizer is not None:
             try:
                 optimizer.load_state_dict(ckpt["optimizer_state_dict"])
@@ -389,6 +392,8 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
         if "scheduler_state_dict" in ckpt and sched is not None:
             try:
                 sched.load_state_dict(ckpt["scheduler_state_dict"])
+                if isinstance(sched, torch.optim.lr_scheduler.CosineAnnealingLR):
+                    sched.T_max = max(args.epochs, int(ckpt.get("epoch", 0)) + 1)
             except Exception as e:
                 print(f"⚠️  Không nạp được scheduler state dict: {e}")
         if scaler is not None and ckpt.get("scaler_state_dict") is not None:
@@ -402,7 +407,12 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
         best_epoch = int(ckpt.get("best_epoch", ckpt.get("epoch", 0)))
         bad = int(ckpt.get("bad", 0))
         history = list(ckpt.get("history", []))
-        best_state = ckpt.get("best_state") or model.trainable_state_dict()
+        raw_best = ckpt.get("best_state")
+        best_state = (
+            remap_vit_lora_state_dict(raw_best, model.state_dict().keys())
+            if isinstance(raw_best, dict) and raw_best
+            else model.trainable_state_dict()
+        )
         print(f"   Tiếp tục từ Epoch {start_epoch}/{args.epochs} (Best val loss: {best_loss:.4f}, Best epoch: {best_epoch}, bad={bad})")
 
     t0 = time.time()
@@ -539,7 +549,7 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
             w.writerows(history)
 
     if best_state is not None:
-        model.load_state_dict(best_state, strict=False)
+        load_strict_trainable_weights(model, remap_vit_lora_state_dict(best_state, model.state_dict().keys()))
 
     # Tối ưu ngưỡng quyết định τ CHỈ trên tập Validation (chống rò rỉ dữ liệu tập Test)
     _, best_val_meter = run_epoch(
@@ -646,12 +656,17 @@ def main(argv=None):
     ap.add_argument("--config", default=None, help="Tệp cấu hình YAML tùy chọn (vd configs/default.yaml)")
     ap.add_argument("--out", "--out-dir", dest="out", required=True)
     args = ap.parse_args(argv)
+    raw_argv = sys.argv[1:] if argv is None else list(argv)
+
+    def _cli_has_flag(flag: str) -> bool:
+        return any(tok == flag or tok.startswith(flag + "=") for tok in raw_argv)
+
     if args.config:
         cfg_yaml = load_yaml_config(args.config)
         vl = cfg_yaml.get("vit_lora") or {}
-        if "lora_r" in vl and "--lora-r" not in (argv or []):
+        if "lora_r" in vl and not _cli_has_flag("--lora-r"):
             args.lora_r = int(vl["lora_r"])
-        if "lora_alpha" in vl and "--lora-alpha" not in (argv or []):
+        if "lora_alpha" in vl and not _cli_has_flag("--lora-alpha"):
             args.lora_alpha = int(vl["lora_alpha"])
 
     args.device = validate_device(args.device)
@@ -666,20 +681,27 @@ def main(argv=None):
             print(f"\n==================== FOLD {f} ====================")
             outer_train_ds = build_split_dataset(args, exclude_fold=f, train=True)
             outer_test_ds = build_split_dataset(args, fold=f, train=False)
-            # Tách tập inner-val 15% phân tầng từ outer_train_ds để chọn checkpoint/ngưỡng mà KHÔNG rò rỉ outer_test_ds
+            # Tách tập inner-val 15% phân tầng theo nhóm trùng pixel (nếu có) từ outer_train_ds để không rò rỉ
             inner_val_ds = build_split_dataset(args, exclude_fold=f, train=False)
             rng_f = np.random.RandomState(args.seed + f)
             tr_recs, va_recs = [], []
-            by_cls: dict[int, list[dict]] = {}
-            for rec in outer_train_ds.records:
-                by_cls.setdefault(int(rec[rkey]), []).append(rec)
+            by_cls: dict[int, dict[str, list[dict]]] = {}
+            for idx_r, rec in enumerate(outer_train_ds.records):
+                g_key = str(
+                    rec.get("duplicate_group")
+                    or rec.get("raw_pixel_sha256")
+                    or rec.get("crop_pixel_sha256")
+                    or rec.get("patient_id")
+                    or f"rec_{idx_r}"
+                )
+                by_cls.setdefault(int(rec[rkey]), {}).setdefault(g_key, []).append(rec)
             for cls_k in sorted(by_cls):
-                grp = list(by_cls[cls_k])
-                perm = rng_f.permutation(len(grp))
-                n_va_c = max(1, int(round(0.15 * len(grp)))) if len(grp) >= 2 else 0
+                g_keys = sorted(by_cls[cls_k].keys())
+                perm = rng_f.permutation(len(g_keys))
+                n_va_c = max(1, int(round(0.15 * len(g_keys)))) if len(g_keys) >= 2 else 0
                 va_set = set(perm[:n_va_c].tolist())
-                for idx_i, rec in enumerate(grp):
-                    (va_recs if idx_i in va_set else tr_recs).append(rec)
+                for idx_i, gk in enumerate(g_keys):
+                    (va_recs if idx_i in va_set else tr_recs).extend(by_cls[cls_k][gk])
             outer_train_ds.records = tr_recs
             inner_val_ds.records = va_recs if va_recs else list(tr_recs)
             res = train_single_split(args, outer_train_ds, inner_val_ds, outer_test_ds, out_root / f"fold_{f}")

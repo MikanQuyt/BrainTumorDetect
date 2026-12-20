@@ -1,7 +1,7 @@
 """
 analyze_week2.py - Phan tich ket qua zero-shot SAM vs MedSAM (oracle GT box) cho tuan 2.
 
-    python eval/analyze_week2.py --csv ds4=reports/week2/ds4/oracle_results.csv ds2=reports/week2/ds2/oracle_results.csv --out_dir reports/week2
+    python eval/analyze_week2.py --csv ds4=reports/tuan2/week2/ds4/oracle_results.csv ds2=reports/tuan2/week2/ds2/oracle_results.csv --out_dir reports/tuan2/week2
 
 Dau ra trong --out_dir:
     summary_table.csv       Dice/IoU theo dataset x phuong phap (muc lat va muc ca)

@@ -45,14 +45,14 @@ auto_prompt:
   detection_threshold: 0.35        # P(Tumor) >= 0.35 -> Recall > 95%
   box_padding: 0.0                 # 0% theo kết luận khảo sát Tuần 4 (tùy chọn 0.08)
   heatmap_threshold: 0.35
-  alpha_layercam: 0.65
-  beta_multiplicative: 0.35
+  alpha_cam: 0.65
+  beta_mult: 0.35
 
 medsam_lora:
   checkpoint: checkpoints/medsam_vit_b.pth
   lora_r: 8
   lora_alpha: 16
-  lora_dropout: 0.0
+  lora_dropout: 0.05
   train_mask_decoder: true
   loss_mode: focal                 # focal | bce
   prompt_mode: box                 # box | hybrid
@@ -91,3 +91,10 @@ pipeline:
     min_area_px: 32
     keep_largest_only: true
     min_component_ratio: 0.15
+
+app:
+  mode: auto                       # auto-only theo kehoach_rutgon.pdf (không bật interactive click)
+  preprocess_mode: raw             # raw (UI upload) | preprocessed (PNG đã xử lý Tuần 1)
+  max_image_pixels: 64000000
+  default_pixel_spacing_mm: null   # null = không hiệu chuẩn (không bịa mm²); hoặc [dy_mm, dx_mm]
+  allow_unsafe_checkpoint_fallback: false

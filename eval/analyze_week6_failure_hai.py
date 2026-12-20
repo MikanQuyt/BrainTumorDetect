@@ -961,6 +961,7 @@ def build_markdown_report(
     offline_extras: dict[str, Any],
     online_extras: dict[str, Any] | None,
     report_path: Path,
+    enriched: list[dict[str, Any]] | None = None,
 ) -> str:
     """Xuất báo cáo kỹ thuật Tuần 6 bằng tiếng Việt cho Nguyễn Thanh Hải."""
     tax = tables["taxonomy_rows"]
@@ -986,6 +987,14 @@ def build_markdown_report(
             f"{r['fail_periventricular_or_fp']} ({r['fail_periv_pct_of_fails']}%) | "
             f"{r['fail_boundary_or_blur_proxy']} ({r['fail_blur_pct_of_fails']}%) |"
         )
+    lines.append(
+        "\n> **Quy ước đối chiếu với `eval/extract_failure_cases.py` (`reports/tuan6/BAO_CAO_TUAN6_QUYET.md`):** "
+        "Bảng trên tính cột `Mask Dice < 65%` trên **toàn bộ mẫu phân vùng (All-Tumor, bao gồm cả ca `FN` bị phạt `Dice = 0`)**, "
+        "dùng mẫu số **diện tích vùng não sau cắt sọ (`crop_box`)** để xác định u siêu nhỏ (`< 1.5%`) trên `DS2` (`27` ca lỗi), "
+        "và áp ngưỡng **`HD95 > 40 px`** trên `DS3`. Trong khi đó, `eval/extract_failure_cases.py` thống kê `low_dice_lt65` riêng cho nhóm **Detected TP** "
+        "(`DS1 = 13`, `DS3 = 89`, `DS4 = 297`, cộng lần lượt `3`, `3`, `189` ca `FN` sẽ khớp tuyệt đối `16`, `92`, `486`), "
+        "dùng diện tích ảnh gốc `512×512` cho `DS2` (`42` ca) và ngưỡng `HD95 > 50 px` (`64` ca).\n"
+    )
     lines.append("\n![Phân bố Failure Cases trên 4 bộ dữ liệu](../../../image/tuan6/hai/fig1_4datasets_failure_taxonomy.png)\n")
 
     lines.extend([
@@ -1003,8 +1012,44 @@ def build_markdown_report(
             f"| {r['dataset'].replace('_', ' ')} | {r['size_bin']} | {r['n_samples']:,} | {r['fn_count']} ({r['fn_rate_pct']}%) | "
             f"{biou} | **{r['mean_mask_dice_pct']:.2f}%** | {hd} | {r['failure_rate_pct']}% |"
         )
+    def _size_row(ds_key: str, bin_label: str) -> dict[str, Any] | None:
+        return next((row for row in sz if row["dataset"] == ds_key and row["size_bin"] == bin_label), None)
+
+    ds4_lt05 = _size_row("DS4_BraTS2020", "< 0.5% (Cực nhỏ)")
+    ds4_mid = _size_row("DS4_BraTS2020", "1.5% – 5.0% (Trung bình)")
+    ds1_lt05 = _size_row("DS1_Navoneel", "< 0.5% (Cực nhỏ)")
+    ds1_05_15 = _size_row("DS1_Navoneel", "0.5% – 1.5% (Siêu nhỏ)")
+    ds1_ge5 = _size_row("DS1_Navoneel", ">= 5.0% (Lớn)")
+    ds3_lt05 = _size_row("DS3_BRISC2025", "< 0.5% (Cực nhỏ)")
+    ds3_mid = _size_row("DS3_BRISC2025", "1.5% – 5.0% (Trung bình)")
+
+    ds1_tiny_dice_str = "—"
+    if enriched:
+        ds1_tiny_vals = [
+            r["mask_dice"] for r in enriched
+            if r["dataset"] == "DS1_Navoneel" and r["has_seg_eval"]
+            and not np.isnan(r["brain_area_pct"]) and r["brain_area_pct"] < 1.5
+            and not np.isnan(r["mask_dice"])
+        ]
+        if ds1_tiny_vals:
+            ds1_tiny_dice_str = f"{float(np.mean(ds1_tiny_vals)) * 100.0:.2f}%"
+    elif ds1_lt05 and ds1_05_15:
+        n_tot = ds1_lt05["n_samples"] + ds1_05_15["n_samples"]
+        w_mean = (
+            ds1_lt05["n_samples"] * float(ds1_lt05["mean_mask_dice_pct"])
+            + ds1_05_15["n_samples"] * float(ds1_05_15["mean_mask_dice_pct"])
+        ) / max(n_tot, 1)
+        ds1_tiny_dice_str = f"{w_mean:.2f}%"
+
+    ds4_lt05_n = f"{ds4_lt05['n_samples']:,}" if ds4_lt05 else "0"
+    ds4_lt05_d = f"{float(ds4_lt05['mean_mask_dice_pct']):.2f}%" if ds4_lt05 else "—"
+    ds4_mid_d = f"{float(ds4_mid['mean_mask_dice_pct']):.2f}%" if ds4_mid else "—"
+    ds1_ge5_d = f"{float(ds1_ge5['mean_mask_dice_pct']):.2f}%" if ds1_ge5 else "—"
+    ds3_lt05_d = f"{float(ds3_lt05['mean_mask_dice_pct']):.2f}%" if ds3_lt05 else "—"
+    ds3_mid_d = f"{float(ds3_mid['mean_mask_dice_pct']):.2f}%" if ds3_mid else "—"
+
     lines.extend([
-        "\n- **Bằng chứng nổi bật:** Trên **`DS4 BraTS2020`**, nhóm `< 0.5%` (`438` lát biên) tụt xuống **`37.03%` Dice** (so với **`89.61%`** ở nhóm `1.5%–5%`); trên **`DS1 Navoneel-40`**, nhóm `< 1.5%` chỉ đạt **`18.34%` Dice** so với **`65.15%`** ở nhóm `>= 5%`; trên **`DS3 BRISC 2025`**, nhóm `< 0.5%` giảm xuống **`76.77%`** so với **`86.13%`** ở `1.5%–5%`.\n",
+        f"\n- **Bằng chứng nổi bật:** Trên **`DS4 BraTS2020`**, nhóm `< 0.5%` (`{ds4_lt05_n}` lát biên) tụt xuống **`{ds4_lt05_d}` Dice** (so với **`{ds4_mid_d}`** ở nhóm `1.5%–5%`); trên **`DS1 Navoneel-40`**, nhóm `< 1.5%` chỉ đạt **`{ds1_tiny_dice_str}` Dice** so với **`{ds1_ge5_d}`** ở nhóm `>= 5%`; trên **`DS3 BRISC 2025`**, nhóm `< 0.5%` giảm xuống **`{ds3_lt05_d}`** so với **`{ds3_mid_d}`** ở `1.5%–5%`.\n",
         "### 2.2. Nhóm 2 — U sát Não thất / Đường giữa & Dương tính giả (`Periventricular & Symmetric FP`)\n",
         "**Cơ chế gây lỗi:** Vùng quanh não thất bên và liềm não trung tâm chứa dịch não tủy (CSF), đám rối màng mạch tăng tín hiệu và các nếp vỏ đối xứng. Điều này gây 2 hệ quả ngược chiều:\n",
         "1. **Trên lát cắt có u sát não thất / liềm não:** Cường độ dịch não tủy hoặc mạch máu sát đường giữa dễ gây nhiễu ranh giới khiến hộp/mask lan vào khoang não thất.\n",
@@ -1029,11 +1074,36 @@ def build_markdown_report(
             )
     lines.append("\n![Định lượng u siêu nhỏ và tọa độ vùng đường giữa](../../../image/tuan6/hai/fig2_tiny_vs_midline_quantitative.png)\n")
 
+    ds3_seg_enr = [r for r in (enriched or []) if r["dataset"] == "DS3_BRISC2025" and r["has_seg_eval"]]
+    ds4_seg_enr = [r for r in (enriched or []) if r["dataset"] == "DS4_BraTS2020" and r["has_seg_eval"]]
+
+    def _cls_fail_str(rows_seg: list[dict[str, Any]], cls_key: str) -> str:
+        sub = [r for r in rows_seg if r["sub_class"] == cls_key]
+        nf = sum(1 for r in sub if r["is_failure"])
+        pct = 100.0 * nf / max(len(sub), 1)
+        return f"{nf} / {len(sub)} = {pct:.1f}%"
+
+    ds3_gl_str = _cls_fail_str(ds3_seg_enr, "glioma")
+    ds3_me_str = _cls_fail_str(ds3_seg_enr, "meningioma")
+    ds3_pi_str = _cls_fail_str(ds3_seg_enr, "pituitary")
+    ds3_hd40_n = sum(1 for r in ds3_seg_enr if not np.isnan(r["hd95_px"]) and r["hd95_px"] > 40.0)
+    ds3_goodbox_lowdice_n = sum(
+        1 for r in ds3_seg_enr
+        if not np.isnan(r["box_iou"]) and r["box_iou"] >= 0.50
+        and not np.isnan(r["mask_dice"]) and r["mask_dice"] < 0.65
+    )
+    ds4_goodbox_lowdice_n = sum(
+        1 for r in ds4_seg_enr
+        if not np.isnan(r["box_iou"]) and r["box_iou"] >= 0.50
+        and not np.isnan(r["mask_dice"]) and r["mask_dice"] < 0.65
+    )
+    ds4_hd60_n = sum(1 for r in ds4_seg_enr if not np.isnan(r["hd95_px"]) and r["hd95_px"] > 60.0)
+
     lines.extend([
         "### 2.3. Nhóm 3 — Ảnh Nhiễu Chuyển Động / Mờ Ranh giới (`Motion Artifact & Blurred Boundary`)\n",
         "**Cơ chế gây lỗi:** Chuyển động của bệnh nhân khi chụp MRI tạo hiệu ứng nhòe biên (motion blur) và bóng ma pha (phase-encoding ghosting). Trên dữ liệu khối u **Glioma** có ranh giới thâm nhiễm mờ, độ sắc nét gradient giảm khiến:\n",
-        "- Trên **`DS3 BRISC 2025`**, nhóm **Glioma** có tỷ lệ ca lỗi cao nhất (**`78 / 210 = 37.1%`**) so với Meningioma (`19 / 245 = 7.8%`) và Pituitary (`14 / 264 = 5.3%`); toàn tập ghi nhận `87` lát cắt có `HD95 > 40 px` và `12` ca dù hộp đạt `Box IoU >= 0.50` nhưng `Mask Dice < 65%`.\n",
-        "- Trên **`DS4 BraTS2020`**, có **`96` lát cắt** đạt `Box IoU >= 0.50` nhưng `Mask Dice` vẫn tụt dưới `65%` và `598` lát có `HD95_1024 > 60 px` do đường biên phù não/thâm nhiễm mờ.\n",
+        f"- Trên **`DS3 BRISC 2025`**, nhóm **Glioma** có tỷ lệ ca lỗi cao nhất (**`{ds3_gl_str}`**) so với Meningioma (`{ds3_me_str}`) và Pituitary (`{ds3_pi_str}`); toàn tập ghi nhận `{ds3_hd40_n}` lát cắt có `HD95 > 40 px` và `{ds3_goodbox_lowdice_n}` ca dù hộp đạt `Box IoU >= 0.50` nhưng `Mask Dice < 65%`.\n",
+        f"- Trên **`DS4 BraTS2020`**, có **`{ds4_goodbox_lowdice_n}` lát cắt** đạt `Box IoU >= 0.50` nhưng `Mask Dice` vẫn tụt dưới `65%` và `{ds4_hd60_n}` lát có `HD95_1024 > 60 px` do đường biên phù não/thâm nhiễm mờ.\n",
         "---\n",
         "## 3. Hướng Phát triển Đề xuất: Bộ lọc Đối xứng Bán cầu (`Bilateral Symmetry Filtering`)\n",
         "Đã cài đặt mô-đun prototype hoàn chỉnh tại [symmetry_filter.py](../../../utils/symmetry_filter.py) với 4 bước xử lý:\n",
@@ -1164,7 +1234,7 @@ def run_analysis(
     tmp_json = sum_path.with_suffix(".json.tmp")
     tmp_json.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp_json.replace(sum_path)
-    build_markdown_report(tables, offline_extras, online_extras, out_p / "BAO_CAO_TUAN6_HAI.md")
+    build_markdown_report(tables, offline_extras, online_extras, out_p / "BAO_CAO_TUAN6_HAI.md", enriched=enriched)
     return summary
 
 

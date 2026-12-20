@@ -1,6 +1,19 @@
 # BrainTumorDetect — Hệ thống Phát hiện & Phân vùng Khối u Não trên Ảnh MRI kết hợp ViT-LoRA và MedSAM
 
-Dự án xây dựng kiến trúc hai nhánh nối tiếp (**Two-Stage Cascaded Pipeline**) cho bài toán chẩn đoán và phân vùng khối u não đa bộ dữ liệu MRI:
+Dự án xây dựng kiến trúc hai nhánh nối tiếp (**Two-Stage Cascaded Pipeline**) cho bài toán **hỗ trợ sàng lọc và phân vùng khối u não** đa bộ dữ liệu MRI:
+
+> **Tuyên bố giới hạn hỗ trợ lâm sàng (Clinical Decision-Support Disclaimer):** Hệ thống `BrainTumorDetect` được phát triển nhằm mục đích **nghiên cứu học thuật và hỗ trợ ra quyết định lâm sàng (*decision-support*)**, **không thay thế** chẩn đoán y khoa của bác sĩ chuyên khoa Chẩn đoán hình ảnh. Mọi kết quả phân loại, mặt nạ phân vùng và diện tích khối u cần được bác sĩ kiểm chứng trước khi sử dụng lâm sàng.
+
+### Phân công Nhiệm vụ Nhóm Nghiên cứu (Đội hình 5 Thành viên — Kịch bản 1)
+| Thành viên | Vai trò & Phạm vi phụ trách chính (Tuần 1–8) |
+| :--- | :--- |
+| **Huỳnh Nguyễn Nhân Quyết** *(Trưởng nhóm)* | Kiến trúc lõi (`ViT-LoRA`, `AutoPrompt`, `MedSAM-LoRA`, `Cascaded Pipeline`), học không giám sát & ML cổ điển, điều phối kiểm toán Tuần 6, Backend suy luận Tự động & mô-đun diện tích Tuần 7 (`app/`), rà soát kho mã nguồn & Mock Defense Tuần 8 |
+| **Thái Văn Huy** | Dữ liệu 2D `DS1 (Navoneel)` & `DS2 (indk214)`, tiền xử lý cắt sọ + CLAHE, `ViT Baseline`, `ViT-LoRA`, `MedSAM-LoRA` + khảo sát `Box Padding`, End-to-End `DS1/DS2 + Navoneel-40`, Kiểm thử chéo Kịch bản A (`DS2+DS3 → DS1`), kiểm thử Backend & Q&A Tuần 7–8 |
+| **Lâm Gia Bảo** | Dữ liệu đa xung 3D→2D `DS4 (BraTS2020 [FLAIR, T1ce, T2])`, Zero-shot `SAM` vs `MedSAM` Tuần 2, `ViT-LoRA` & `MedSAM-LoRA` trên BraTS2020, End-to-End & `FP16 Hardware Profiling` Tuần 5, Đối sánh 3 phương pháp & Wilcoxon Tuần 6, kiểm thử Backend & Q&A Tuần 7–8 |
+| **Nguyễn Thành Hải** | Dữ liệu `DS3 (BRISC 2025)`, kiểm thử `SAM Everything Mode` 50 ảnh, `ViT-LoRA` & `MedSAM-LoRA` + Ablation `Box` vs `Hybrid`, End-to-End & `False Positive Test (no_tumor)`, Phân tích Failure Cases 4 bộ dữ liệu + prototype `Bilateral Symmetry Filtering`, kiểm thử Backend + ngoại lệ & Q&A Tuần 7–8 |
+| **Nguyễn Phước Hoàng Quân** | Báo cáo học thuật tổng kết (Chương 1–4), sơ đồ kiến trúc, trực quan hóa báo cáo, giao diện Web 3 khung `Gradio/Streamlit` Tuần 7, bộ Slide thuyết trình & Video thuyết trình Tuần 8 |
+
+---
 1. **Nhánh 1 (`ViT-LoRA` + `Auto-Prompt Generator`):** Tinh chỉnh hiệu quả tham số (**PEFT LoRA**, `< 1%` tham số khả huấn) trên 12 tầng Self-Attention của `google/vit-base-patch16-224-in21k` để đạt độ nhạy sàng lọc khối u cao (**`Tumor Recall / Sensitivity > 95%`** trên toàn bộ tập dữ liệu và **`Macro Recall 4 lớp > 98%`** trên DS2/DS3), đồng thời tự động sinh lời nhắc lai (**Hybrid Prompt**: Hộp giới hạn + Điểm cực đại Dương/Âm) qua 2 cơ chế:
    - **Cơ chế (1) — Giám sát yếu (`Attention Rollout + LayerCAM` + Lọc viền hộp sọ):** Dành cho Dataset 1 (`Navoneel`) không có nhãn Bounding Box/Mask.
    - **Cơ chế (2) — Giám sát có nhãn hộp (`ViTDetBoxHead` SFP + `GIoU + L1 Loss`):** Dành cho Dataset 2 (`indk214`), Dataset 3 (`BRISC 2025`) và Dataset 4 (`BraTS2020`).
@@ -12,8 +25,15 @@ Dự án xây dựng kiến trúc hai nhánh nối tiếp (**Two-Stage Cascaded 
 
 ```text
 BrainTumorDetect/
+├── app/                            # [Tuần 7] Backend suy luận Tự động & FastAPI REST API cho MRI Studio
+│   ├── __init__.py                 # Public API exports thuần Python (không import Gradio/Streamlit)
+│   ├── inference_service.py        # AutoInferenceService, render_overlay_rgb, thread-safe RLock, validation & error codes
+│   ├── tumor_area.py               # Tính diện tích khối u (area_px & area_mm2 chỉ khi có pixel_spacing_mm)
+│   ├── ui_contracts.py             # Hợp đồng kiểu dữ liệu thuần Python giữa UI và Backend (clip_box_to_image, protocol)
+│   ├── ui_adapter.py               # StudioBackendAdapter: nạp lười đa preset, cô lập lỗi, dựng lại overlay không suy luận lại
+│   └── api_server.py               # FastAPI REST API (:8000) phục vụ giao diện Next.js MRI Studio (thư mục web/)
 ├── configs/
-│   └── default.yaml                # Cấu hình siêu tham số thống nhất (Data, ViT Baseline, ViT-LoRA, Auto-Prompt, MedSAM)
+│   └── default.yaml                # Cấu hình siêu tham số thống nhất (Data, ViT Baseline, ViT-LoRA, Auto-Prompt, MedSAM, App Backend)
 ├── data/                           # [Tuần 1] Tiền xử lý hộp sọ, CLAHE, 3D-to-2D BraTS, EDA & Unified DataLoader
 │   ├── skull_crop.py               # Cắt khung sọ tự động (Fixed threshold + findContours) & cân bằng sáng CLAHE
 │   ├── build_ds1_ds2.py            # Chuẩn hóa Dataset 1 (Navoneel) & Dataset 2 (indk214)
@@ -80,7 +100,9 @@ BrainTumorDetect/
 │   ├── audit_week6_consistency.py  # [Tuần 6] Kiểm toán nhất quán 20/20 chỉ số Tuần 1-5 & quét mã băm chống rò rỉ liên miền DS1-DS3
 │   ├── extract_failure_cases.py    # [Tuần 6] Trích xuất & phân loại tự động 48 ca lỗi điển hình trên cả 4 bộ dữ liệu (DS1-DS4)
 │   ├── build_week6_3methods_bao.py # [Tuần 6] Tổng hợp bảng đối sánh định lượng 3 phương pháp (SAM, MedSAM, ViTSAM+LoRA) & Wilcoxon (Bảo)
-│   └── analyze_week6_failure_hai.py # [Tuần 6] Phân tích Failure Cases 4 bộ dữ liệu (u siêu nhỏ, sát não thất, mờ/nhiễu) & demo Bilateral Symmetry (Hải)
+│   ├── analyze_week6_failure_hai.py # [Tuần 6] Phân tích Failure Cases 4 bộ dữ liệu (u siêu nhỏ, sát não thất, mờ/nhiễu) & demo Bilateral Symmetry (Hải)
+│   ├── run_week7_backend_tests.py  # [Tuần 7] Kiểm thử chấp nhận Backend 40 ảnh thật (10/bộ DS1–DS4) + bộ ngoại lệ/stress test (Huy/Bảo/Hải)
+│   └── audit_week8_final_crosscheck.py # [Tuần 8] Kiểm tra chéo 100% số liệu Tuần 1–7, liên kết Markdown, placeholder & vệ sinh kho mã nguồn
 ├── experiments/                    # Kịch bản Thực nghiệm Chi tiết theo Tuần
 │   ├── train_vit_baseline.py       # Thực nghiệm ViT Baseline trên DS1 (5-Fold CV) & DS2
 │   ├── unsupervised_and_ml_baselines.py # Phân tích Không giám sát (PCA, t-SNE, K-Means) & ML Cổ điển (PCA + SVM / RF vs ViT)
@@ -101,8 +123,9 @@ BrainTumorDetect/
 │   ├── tuan3/                      # vit_lora_auto_prompt, vit_lora_huy, vit_lora_hai, vit_lora_bao
 │   ├── tuan4/                      # medsam_lora_huy, medsam_lora_hai, medsam_lora_bao
 │   ├── tuan5/                      # BAO_CAO_TUAN5.md, huy_ds12/ (+ navoneel40/), hai/, bao/
-│   └── tuan6/                      # BAO_CAO_TUAN6_QUYET.md, bao/, hai/, huy_scenario_a/, master_consistency_audit.json, scenario_a_dedup_audit.json
-└── tests/                          # Bộ Unit Tests tự động (Unit Tests kiểm định toàn bộ pipeline Tuần 1–6)
+│   ├── tuan6/                      # BAO_CAO_TUAN6_QUYET.md, bao/, hai/, huy_scenario_a/, master_consistency_audit.json, scenario_a_dedup_audit.json
+│   └── tuan7/                      # Kết quả kiểm thử chấp nhận Backend 40 ảnh thật & kiểm thử ngoại lệ (Huy, Bảo, Hải)
+└── tests/                          # Bộ Unit Tests tự động (kiểm định toàn bộ pipeline Tuần 1–8)
 ```
 
 ---
@@ -142,6 +165,14 @@ BrainTumorDetect/
 - **Tổng hợp Đối sánh Định lượng 3 Phương pháp (`SAM gốc`, `MedSAM`, `ViTSAM+LoRA`) — Lâm Gia Bảo:** Báo cáo [reports/tuan6/bao/BAO_CAO_TUAN6_BAO.md](reports/tuan6/bao/BAO_CAO_TUAN6_BAO.md) (5 bảng CSV chuẩn hóa `table1`–`table5`, khớp mẫu 1–1 `329/329` DS2 & `9/9` kiểm định Wilcoxon ghép cặp `p < 10⁻⁷`, phân tích khoảng cách `Oracle → E2E` và hiệu năng FP16 trên `VGA 8 GB VRAM`), script [build_week6_3methods_bao.py](eval/build_week6_3methods_bao.py), và biểu đồ [fig1_3methods_overall_dice_iou_hd95.png](image/tuan6/bao/fig1_3methods_overall_dice_iou_hd95.png), [fig2_per_class_and_localization_gap.png](image/tuan6/bao/fig2_per_class_and_localization_gap.png), [fig3_screening_fp_and_hardware_efficiency.png](image/tuan6/bao/fig3_screening_fp_and_hardware_efficiency.png).
 - **Phân tích Failure Cases 4 Bộ dữ liệu & Hướng phát triển Bilateral Symmetry Filtering — Nguyễn Thanh Hải:** Báo cáo [reports/tuan6/hai/BAO_CAO_TUAN6_HAI.md](reports/tuan6/hai/BAO_CAO_TUAN6_HAI.md) (phân tích `8.689` mẫu trên `DS1–DS4`: u siêu nhỏ `<1,5%`, u sát não thất / `FP` vùng đường giữa, và sai lệch biên / mờ nhiễu; kiểm định ảnh MRI thật `295` lát trên Colab; cài đặt prototype [symmetry_filter.py](utils/symmetry_filter.py) kèm `Midline Guard`), notebook [Week6_FailureCase_4Datasets_BilateralSymmetry_Hai_Colab.ipynb](notebooks/Week6_FailureCase_4Datasets_BilateralSymmetry_Hai_Colab.ipynb), và biểu đồ [fig1_4datasets_failure_taxonomy.png](image/tuan6/hai/fig1_4datasets_failure_taxonomy.png), [fig2_tiny_vs_midline_quantitative.png](image/tuan6/hai/fig2_tiny_vs_midline_quantitative.png), [fig3_bilateral_symmetry_concept_and_demo.png](image/tuan6/hai/fig3_bilateral_symmetry_concept_and_demo.png), [fig4_real_mri_failure_grid_3categories.png](image/tuan6/hai/fig4_real_mri_failure_grid_3categories.png).
 - **Thực nghiệm Kiểm thử Chéo Kịch bản A (`Indk214 + BRISC 2025 → Navoneel`) — Thái Văn Huy:** Báo cáo [reports/tuan6/huy_scenario_a/README.md](reports/tuan6/huy_scenario_a/README.md) (huấn luyện mới `ViT-LoRA` trên hai bộ nguồn sau lọc rò rỉ, chấm Zero-shot độc lập trên toàn bộ `253` ảnh `Navoneel`: `ROC-AUC = 0,9053`, `AP = 0,9418`), script [prepare_scenario_a_huy.py](data/prepare_scenario_a_huy.py) & [train_scenario_a_huy.py](engine/train_scenario_a_huy.py), và biểu đồ [navoneel_zero_shot.png](image/tuan6/huy/navoneel_zero_shot.png).
+
+### Tuần 7 (`app/`, `eval/run_week7_backend_tests.py` & `reports/tuan7/`) — Đóng gói Backend Suy luận Tự động, Tính Diện tích Khối u & Kiểm thử Hệ thống
+- **Backend Suy luận Tự động & Diện tích Khối u — Huỳnh Nguyễn Nhân Quyết:** [app/inference_service.py](app/inference_service.py) (chế độ Tự động hoàn toàn chuẩn 3 khung kết nối giao diện, khóa luồng `threading.RLock`, xử lý đường dẫn Unicode Windows & mã lỗi có cấu trúc), [app/tumor_area.py](app/tumor_area.py) (tính `area_px` và `area_mm2` có hiệu chuẩn `pixel_spacing_mm`, trả `None` khi chưa hiệu chuẩn).
+- **Giao diện Web 3 Tab Next.js + FastAPI (Fresh Pastel Green & Pink Studio) — Nguyễn Phước Hoàng Quân:** [app/api_server.py](app/api_server.py), [app/ui_adapter.py](app/ui_adapter.py), [app/ui_contracts.py](app/ui_contracts.py), thư mục `web/` (3 tab: **Workspace** vừa khít `100vh` kèm **Song song / Overlay / Thanh kéo So sánh Trước-Sau**, **Zoom/Pan**, **LayerCAM Heatmap thật** & xuất **Overlay/Mask PNG + JSON**; **Lịch sử & So sánh**; **Mô hình & Preset**) và bộ kiểm thử API [tests/test_week7_api_server.py](tests/test_week7_api_server.py).
+- **Kiểm thử Chấp nhận 40 Ảnh thật (`DS1–DS4`) & 16 Tình huống Ngoại lệ — Thái Văn Huy, Lâm Gia Bảo, Nguyễn Thành Hải:** Báo cáo [BAO_CAO_TUAN7_BACKEND.md](reports/tuan7/BAO_CAO_TUAN7_BACKEND.md), script [eval/run_week7_backend_tests.py](eval/run_week7_backend_tests.py) và dữ liệu gốc [week7_backend_acceptance.json](reports/tuan7/week7_backend_acceptance.json), [week7_backend_acceptance.csv](reports/tuan7/week7_backend_acceptance.csv), [week7_edge_cases.csv](reports/tuan7/week7_edge_cases.csv) — đạt **`40/40` hợp đồng PASS** trên ảnh Test thực tế (`DS2` `10/10` phát hiện & Mean Dice `0,7861`, `DS3` `10/10` & Mean Dice `0,8299`, `DS4` Mean Dice `0,7516` ở chế độ `medsam_base_fallback` có hiệu chuẩn `1,0×1,0 mm²`, Warm Cache Hit tăng tốc `10,67×–27,95×`) và **`16/16` tình huống ngoại lệ/stress test PASS** (`no_tumor`, tệp hỏng, `1×1`–`4096×4096`, `10000×10000` bomb guard, `uint16/NaN/Inf`, đường dẫn tiếng Việt Unicode).
+
+### Tuần 8 (`eval/audit_week8_final_crosscheck.py` & `tests/test_week8_deliverables.py`) — Kiểm tra Chéo 100% Số liệu & Liên kết
+- **Kiểm tra Chéo Tự động — Huy, Bảo, Hải & Quyết:** Script [eval/audit_week8_final_crosscheck.py](eval/audit_week8_final_crosscheck.py) tái tính toán độc lập số liệu từ raw CSV/JSON Tuần 2–7, kiểm định liên kết Markdown, placeholder và vệ sinh tài liệu cùng bộ test [tests/test_week8_deliverables.py](tests/test_week8_deliverables.py).
 
 ---
 
@@ -228,4 +259,18 @@ python -m unittest tests.test_week6_hai_failure_symmetry -v
 python -m data.prepare_scenario_a_huy --indk-root <indk-root> --indk-annotations <week3-ds2-annotations.json> --brisc-root <brisc-root> --navoneel-root <navoneel-root> --out runs/huy_week6/prepared
 python -m engine.train_scenario_a_huy train --prepared runs/huy_week6/prepared --out runs/huy_week6/train --epochs 5 --batch-size 20
 python -m engine.train_scenario_a_huy evaluate --checkpoint runs/huy_week6/train/best_adapter.pt --navoneel <navoneel-root> --out runs/huy_week6/test
+
+# 14. Tải/kiểm tra MD5 trọng số nền tảng SAM & MedSAM
+python -m utils.checkpoints --verify
+
+# 15. Kiểm thử Chấp nhận Backend Tuần 7 (40 ảnh thật DS1–DS4 + Bộ ngoại lệ) — Huy, Bảo, Hải
+python -m eval.run_week7_backend_tests
+
+# 15b. Khởi chạy Giao diện Web 3 Tab MRI Studio (Next.js + FastAPI, chế độ Auto-Only) — Tuần 7
+.\web\start_studio.ps1
+# Hoặc chạy riêng:
+python -m app.api_server --host 127.0.0.1 --port 8000 --preset brisc2025 --device cpu --local-files-only
+
+# 16. Kiểm tra Chéo 100% Số liệu, Liên kết & Vệ sinh Tài liệu Tuần 8 — Huy, Bảo, Hải & Quyết
+python -m eval.audit_week8_final_crosscheck --strict
 ```

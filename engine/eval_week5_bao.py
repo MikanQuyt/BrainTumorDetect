@@ -75,7 +75,10 @@ def _save_csv(path: Path, rows: list[dict], fieldnames: Sequence[str] | None = N
     path.parent.mkdir(parents=True, exist_ok=True)
     if not rows:
         return
-    cols = list(fieldnames) if fieldnames is not None else list(rows[0].keys())
+    if fieldnames is not None:
+        cols = list(fieldnames)
+    else:
+        cols = list(dict.fromkeys(k for row in rows for k in row.keys()))
     tmp = path.with_name(path.name + ".tmp")
     with open(tmp, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
@@ -114,9 +117,8 @@ def load_vit_lora_brats(
 ) -> tuple[ViTLoRA, dict]:
     """Nạp checkpoint ViT-LoRA cho BraTS2020 (hỗ trợ cả bản 2 lớp và hiệu chuẩn bản 4 lớp về 2 lớp u/lành)."""
     ckpt_path = Path(vit_ckpt)
-    raw = safe_torch_load(ckpt_path, map_location="cpu", weights_only=True)
-    sd = dict(resolve_checkpoint_state_dict(raw))
-    cfg = dict(raw.get("config") or raw.get("extra") or {}) if isinstance(raw, dict) else {}
+    raw = safe_torch_load(ckpt_path, map_location="cpu", allow_unsafe_fallback=False)
+    sd, cfg = resolve_checkpoint_state_dict(raw)
 
     r = int(cfg.get("lora_r", raw.get("lora_r", lora_r) if isinstance(raw, dict) else lora_r))
     alpha = int(cfg.get("lora_alpha", raw.get("lora_alpha", lora_alpha) if isinstance(raw, dict) else lora_alpha))
@@ -166,7 +168,7 @@ def load_vit_lora_brats(
         )
 
     remapped = remap_vit_lora_state_dict(sd, vit_model.state_dict().keys())
-    load_strict_trainable_weights(vit_model, remapped, context=f"ViT-LoRA ({ckpt_path.name})")
+    load_strict_trainable_weights(vit_model, remapped)
 
     meta = {
         "ckpt_path": ckpt_path.name,
@@ -192,7 +194,7 @@ def build_brats_pipeline(
 ) -> tuple[BrainTumorCascadedPipeline, dict]:
     vit_model, vit_meta = load_vit_lora_brats(vit_ckpt)
     medsam_lora_path = Path(medsam_lora_ckpt)
-    medsam_raw = safe_torch_load(medsam_lora_path, map_location="cpu", weights_only=True)
+    medsam_raw = safe_torch_load(medsam_lora_path, map_location="cpu", allow_unsafe_fallback=False)
     m_r = int(medsam_raw.get("lora_r", 8)) if isinstance(medsam_raw, dict) else 8
     m_alpha = float(medsam_raw.get("lora_alpha", 16.0)) if isinstance(medsam_raw, dict) else 16.0
     medsam_model = MedSamLoRA.from_checkpoint(
@@ -773,7 +775,8 @@ def run_hardware_profiling(
     orig_profile = pipe.config.profile_timings
     pipe.config.profile_timings = True
 
-    # Đảm bảo trạng thái unmerged ban đầu để so sánh công bằng
+    # Ghi nhận và đảm bảo trạng thái unmerged ban đầu để so sánh công bằng
+    orig_merged = any(getattr(m, "merged", False) for m in pipe.medsam_model.modules())
     if hasattr(pipe.medsam_model, "unmerge_lora"):
         pipe.medsam_model.unmerge_lora()
 
@@ -928,6 +931,10 @@ def run_hardware_profiling(
         pipe.config.enable_embedding_cache = orig_cache
         pipe.embedding_cache.max_size = orig_cache_max
         pipe.config.profile_timings = orig_profile
+        if orig_merged and hasattr(pipe.medsam_model, "merge_lora_for_inference"):
+            pipe.medsam_model.merge_lora_for_inference()
+        elif not orig_merged and hasattr(pipe.medsam_model, "unmerge_lora"):
+            pipe.medsam_model.unmerge_lora()
 
     s_fp32 = _lat_stats(fp32_tumor_lat)
     s_amp_unmerged = _lat_stats(fp16_unmerged_lat)
@@ -953,6 +960,7 @@ def run_hardware_profiling(
             "static_vram_mb": static_fp32_mb,
             "peak_allocated_vram_mb": fp32_peak_alloc,
             "peak_reserved_vram_mb": fp32_peak_res,
+            "succeeded": True,
         },
         {
             "mode": "2. AMP FP16 (Tumor, Unmerged LoRA)",
@@ -968,6 +976,7 @@ def run_hardware_profiling(
             "static_vram_mb": static_amp_mb,
             "peak_allocated_vram_mb": amp_unmerged_peak_alloc,
             "peak_reserved_vram_mb": amp_unmerged_peak_res,
+            "succeeded": True,
         },
         {
             "mode": "3. AMP FP16 + Merged LoRA (Tumor)",
@@ -983,6 +992,7 @@ def run_hardware_profiling(
             "static_vram_mb": static_amp_mb,
             "peak_allocated_vram_mb": amp_merged_peak_alloc,
             "peak_reserved_vram_mb": amp_merged_peak_res,
+            "succeeded": True,
         },
         {
             "mode": "4. Pure FP16 Weights (.half() + Merged, Tumor)",
@@ -1014,6 +1024,7 @@ def run_hardware_profiling(
             "static_vram_mb": static_amp_mb,
             "peak_allocated_vram_mb": mix_peak_alloc,
             "peak_reserved_vram_mb": mix_peak_res,
+            "succeeded": True,
         },
         {
             "mode": "6. FP16 Early Exit Only (No Tumor Slice)",
@@ -1029,6 +1040,7 @@ def run_hardware_profiling(
             "static_vram_mb": static_amp_mb,
             "peak_allocated_vram_mb": ee_peak_alloc,
             "peak_reserved_vram_mb": ee_peak_res,
+            "succeeded": True,
         },
         {
             "mode": "7. FP16 + Embedding Cache Hit (Re-prompt)",
@@ -1044,6 +1056,7 @@ def run_hardware_profiling(
             "static_vram_mb": static_amp_mb,
             "peak_allocated_vram_mb": amp_merged_peak_alloc,
             "peak_reserved_vram_mb": amp_merged_peak_res,
+            "succeeded": True,
         },
     ]
     _save_csv(out_dir / "hardware_profiling.csv", prof_rows)

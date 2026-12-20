@@ -36,3 +36,14 @@ reports/week2/ds4_analysis/
 # Jupyter / Colab checkpoints
 .ipynb_checkpoints/
 */.ipynb_checkpoints/
+
+# Next.js Web Studio build artifacts & dependencies
+web/node_modules/
+web/.next/
+web/tsconfig.tsbuildinfo
+web/next-env.d.ts
+web/.env*.local
+
+# Local-only workspace notes & personal tools
+OnlyMe/
+.excalidraw.png

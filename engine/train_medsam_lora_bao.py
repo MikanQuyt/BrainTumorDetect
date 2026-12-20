@@ -208,7 +208,7 @@ def load_zeroshot_sam(
         )
     if verify and md5sum(path) != CHECKPOINTS["medsam"]["md5"]:
         raise RuntimeError(f"MD5 của {path.name} không khớp bản chuẩn MedSAM.")
-    sam.load_state_dict(safe_torch_load(path, map_location="cpu", weights_only=True))
+    sam.load_state_dict(safe_torch_load(path, map_location="cpu", allow_unsafe_fallback=False))
     return sam
 
 
@@ -305,12 +305,14 @@ def train_one_epoch(
         if box_jitter_px > 0.0:
             boxes = jitter_boxes(boxes, max_px=box_jitter_px, img_size=img.shape[-1])
 
+        remaining = len(loader) - step + 1
+        window = grad_accum if (accum_steps + remaining) >= grad_accum else max(accum_steps + remaining, 1)
         with torch.amp.autocast("cuda", enabled=amp and device.startswith("cuda")):
             logits = forward_sam_boxes(
                 model.sam, img, boxes, grad_checkpoint=grad_checkpoint, training_mode=True
             )
             loss_dict = criterion(logits[:, 0], gt_mask)
-            loss = loss_dict["loss"] / grad_accum
+            loss = loss_dict["loss"] / float(window)
 
         if scaler is not None and scaler.is_enabled():
             scaler.scale(loss).backward()
@@ -1102,7 +1104,7 @@ def main(argv: list[str] | None = None) -> None:
 
         ckpt_file = out_dir / "training_checkpoint.pt"
         if ckpt_file.exists():
-            state = safe_torch_load(ckpt_file, map_location=args.device, weights_only=False)
+            state = safe_torch_load(ckpt_file, map_location=args.device, allow_unsafe_fallback=True)
             model.load_state_dict(state["model_trainable"], strict=False)
             optimizer.load_state_dict(state["optimizer"])
             scheduler.load_state_dict(state["scheduler"])
@@ -1168,7 +1170,6 @@ def main(argv: list[str] | None = None) -> None:
 
             model.save_checkpoint(out_dir / "latest_medsam_lora.pt", extra={"epoch": ep, "val_dice": val_dice})
             save_torch_atomic(
-                ckpt_file,
                 {
                     "epoch": ep,
                     "best_dice": best_dice,
@@ -1179,6 +1180,7 @@ def main(argv: list[str] | None = None) -> None:
                     "scheduler": scheduler.state_dict(),
                     "scaler": scaler.state_dict() if scaler.is_enabled() else None,
                 },
+                ckpt_file,
             )
             _save_history_and_curves(history, out_dir)
 
@@ -1200,7 +1202,7 @@ def main(argv: list[str] | None = None) -> None:
             with open(hist_csv, "r", newline="", encoding="utf-8-sig") as f:
                 history = list(csv.DictReader(f))
         elif (out_dir / "training_checkpoint.pt").exists():
-            state = safe_torch_load(out_dir / "training_checkpoint.pt", map_location="cpu", weights_only=False)
+            state = safe_torch_load(out_dir / "training_checkpoint.pt", map_location="cpu", allow_unsafe_fallback=True)
             history = list(state.get("history", []))
             _save_history_and_curves(history, out_dir)
 

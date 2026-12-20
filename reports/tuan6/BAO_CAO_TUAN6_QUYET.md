@@ -12,17 +12,19 @@
 ### 1.1. Kiểm toán Chia tập Nội bộ 4 Bộ dữ liệu (`Train / Val / Test`)
 | Bộ Dữ liệu | Tổng bản ghi | Phân chia `Train / Val / Test` | Trùng đường dẫn giữa các tập | Rò rỉ nhóm (`patient_id` / `volume`) | Kết luận |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`DS1: Navoneel`** | `253` | `158 / 43 / 52` (`5-Fold CV`) | `0` | — | **PASS** |
-| **`DS2: indk214`** | `9.215` | `6.464 / 1.393 / 1.358` | `0` | — | **PASS** |
-| **`DS3: BRISC 2025`** | `6.000` | `4.200 / 900 / 900` | `0` | `0` (`patient_id`) | **PASS** |
-| **`DS4: BraTS2020`** | `45.628` | `32.058 / 6.796 / 6.774` | `0` | `0` (`volume`) | **PASS** |
+| **`DS1: Navoneel`** | `253` | `158 / 43 / 52` (`5-Fold CV`) | `0` | — | **PASS** *(lưu ý: `Y92.jpg` & `Y92.png` trùng tên xuất `Y92.png` trong `ds1_cropped`, Huy chạy từ ảnh gốc 253 tệp)* |
+| **`DS2: indk214`** | `9.215` | `6.464 / 1.393 / 1.358` *(repo)* / `6.461 / 1.393 / 1.361` *(W3–W5 Huy)* | `0` | — | **PASS** *(khác biệt chia tập cục bộ đã ghi nhận)* |
+| **`DS3: BRISC 2025`** | `6.000` | `4.200 / 900 / 900` | `0` | `0` (`patient_id`) | **PASS** *(khớp 900/900 với W5 Test)* |
+| **`DS4: BraTS2020`** | `45.628` *(repo)* / `42.034` *(W3–W5 Bảo)* | `32.058 / 6.796 / 6.774` *(repo)* / `29.772 / 6.087 / 6.175` *(Bảo)* | `0` | `0` (`volume`) | **PASS** *(khác biệt chia tập cục bộ đã ghi nhận)* |
 
 ### 1.2. Kiểm toán Trùng lặp Ảnh Liên miền cho Kịch bản Chéo A (`DS2 + DS3` vs. `DS1`)
-Quét trực tiếp toàn bộ **`15.468` ảnh MRI** (`253` ảnh DS1 + `9.215` ảnh DS2 + `6.000` ảnh DS3) bằng mã băm pixel giải mã (`SHA-256`) và cảm nhận hình ảnh (`64-bit dHash`):
+Quét trực tiếp toàn bộ **`15.468` bản ghi ảnh MRI** (`253` bản ghi DS1 + `9.215` ảnh DS2 + `6.000` ảnh DS3) bằng mã băm pixel giải mã (`SHA-256`) và cảm nhận hình ảnh (`64-bit dHash`, `dhash_max_hamming = 0`):
+- **Trạng thái kiểm toán (`scenario_a_dedup_audit.json`):** **`WARN_OVERLAP_DETECTED`** (phát hiện 1 cặp cận trùng, tự động đưa vào danh sách loại trừ trước huấn luyện).
 - **Trùng khớp pixel tuyệt đối (`Exact SHA-256 Overlap`):** **`0 / 15.215`** (`0,00%`).
-- **Trùng cận thị giác (`Perceptual dHash Overlap`):** phát hiện **`1`** cặp ảnh gần giống nhau giữa `DS2` và `DS1`:
+- **Trùng cận thị giác chặt (`dHash Hamming = 0`):** phát hiện **`1`** cặp ảnh gần giống nhau giữa `DS2` và `DS1`:
   - `dataset/ds2_cropped/images/training_notumor_enh_Tr-no_1005.png` ↔ `dataset/ds1_cropped/no/no 9.png`.
-- **Biện pháp điều phối tự động:** Lưu danh sách loại trừ tại [scenario_a_dedup_audit.json](scenario_a_dedup_audit.json). Khi chạy huấn luyện Kịch bản chéo A bằng [eval_cross_dataset_scenario_a.py](../../engine/eval_cross_dataset_scenario_a.py) hoặc [Week6_CrossDataset_ScenarioA_Colab.ipynb](../../notebooks/Week6_CrossDataset_ScenarioA_Colab.ipynb), hệ thống tự động loại mẫu này khỏi tập huấn luyện `DS2 + DS3` trước khi đánh giá Zero-shot trên `DS1`.
+- **Đối chiếu với bộ lọc bảo thủ đa tiêu chí của Thái Văn Huy (`data/prepare_scenario_a_huy.py`):** Khi mở rộng so sánh `pHash` (Hamming ≤ `10`) + tương quan cường độ (`≥ 0,965`) trên cả ảnh gốc, ảnh crop và bản lật ngang, Huy loại trừ thêm **`421` ảnh nguồn nghi trùng `Navoneel`** và **`2.928` ảnh train nghi trùng validation nguồn** (còn `7.378` ảnh train và `2.227` ảnh validation nguồn sạch rò rỉ). Hai mức lọc (`dHash = 0` vs `pHash ≤ 10 + corr ≥ 0,965`) phản ánh hai ngưỡng chặt/bảo thủ bổ trợ nhau.
+- **Biện pháp điều phối tự động:** Lưu danh sách loại trừ tại [scenario_a_dedup_audit.json](scenario_a_dedup_audit.json) để [eval_cross_dataset_scenario_a.py](../../engine/eval_cross_dataset_scenario_a.py) và [prepare_scenario_a_huy.py](../../data/prepare_scenario_a_huy.py) tự động loại mẫu trùng trước khi huấn luyện Kịch bản chéo A.
 
 ---
 
@@ -60,19 +62,29 @@ Trích từ [master_3methods_baseline_table.csv](master_3methods_baseline_table.
 
 ## 3. Điều phối Kiểm thử Chéo Kịch bản A & Trích xuất Ca Lỗi 4 Bộ Dữ liệu
 
-### 3.1. Công cụ Kiểm thử Chéo Kịch bản A
-- **Script chuẩn hóa:** [eval_cross_dataset_scenario_a.py](../../engine/eval_cross_dataset_scenario_a.py) — hỗ trợ cả chế độ huấn luyện gộp chống rò rỉ (`--train-combined` trên `DS2 + DS3`, tự loại `1` ảnh cận trùng với `DS1`) lẫn đánh giá trực tiếp checkpoint có sẵn (`--vit-ckpt`), xuất `Confusion Matrix`, đường cong `ROC-AUC`, đường cong `Precision-Recall (PR-AUC)` và CSV từng mẫu trên toàn bộ `253` ảnh `DS1`.
-- **Notebook Google Colab sẵn sàng chạy GPU:** [Week6_CrossDataset_ScenarioA_Colab.ipynb](../../notebooks/Week6_CrossDataset_ScenarioA_Colab.ipynb).
+### 3.1. Công cụ & Kết quả Thực nghiệm Kiểm thử Chéo Kịch bản A (`DS2 + DS3 → DS1 Navoneel`)
+- **Script chuẩn hóa:** [eval_cross_dataset_scenario_a.py](../../engine/eval_cross_dataset_scenario_a.py), [prepare_scenario_a_huy.py](../../data/prepare_scenario_a_huy.py), [train_scenario_a_huy.py](../../engine/train_scenario_a_huy.py) và notebook [Week6_CrossDataset_ScenarioA_Colab.ipynb](../../notebooks/Week6_CrossDataset_ScenarioA_Colab.ipynb).
+- **Kết quả Zero-shot thực tế trên toàn bộ `253` ảnh `DS1 Navoneel`** (báo cáo chi tiết tại [huy_scenario_a/README.md](huy_scenario_a/README.md) và [summary.json](huy_scenario_a/results/summary.json)):
+  - **Khả năng xếp hạng độc lập ngưỡng:** **`ROC-AUC = 0,9053`**, **`Average Precision (AP) = 0,9418`** (`PR-AUC hình thang = 0,9416`), xác nhận đặc trưng học từ `DS2 + DS3` vẫn phân tách tốt khối u trên miền `Navoneel` lạ.
+  - **Hiệu ứng dịch chuyển hiệu chỉnh xác suất liên miền (`Domain Calibration Shift`):**
+    | Ngưỡng áp dụng ($\tau$) | `TP / FN / TN / FP` | Accuracy (%) | Tumor Recall (%) | Specificity (%) | Precision (%) | Tumor F1 (%) |
+    | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+    | **`τ = 0,85`** *(chọn trên Val nguồn)* | `73 / 82 / 96 / 2` | `66,80%` | `47,10%` | `97,96%` | `97,33%` | `63,48%` |
+    | **`τ = 0,50`** *(cố định đối chiếu)* | `85 / 70 / 95 / 3` | `71,15%` | `54,84%` | `96,94%` | `96,59%` | `69,96%` |
+    | **`τ = 0,35` & `0,40`** *(ngưỡng dự án)* | `90 / 65 / 95 / 3` | `73,12%` | `58,06%` | `96,94%` | `96,77%` | `72,58%` |
+  - **Kết luận điều phối:** Dù `ROC-AUC = 0,9053`, việc chuyển thẳng ngưỡng xác suất từ miền nguồn sang miền đích làm `Recall` tụt mạnh xuống `47,10%–58,06%` (dưới mục tiêu sàng lọc `95%`), chứng minh sự cần thiết của hiệu chỉnh ngưỡng/nhiệt độ (*temperature scaling / target calibration*) khi triển khai liên bệnh viện.
 
 ### 3.2. Phân tích Định lượng & Trích xuất Ca Lỗi trên 4 Bộ Dữ liệu
 Chạy [extract_failure_cases.py](../../eval/extract_failure_cases.py) trực tiếp trên toàn bộ log `per_sample` Tuần 5 thu được [failure_cases_summary.json](failure_cases_summary.json), [failure_cases_top_index.csv](failure_cases_top_index.csv) (`48` ca lỗi nặng nhất chia đều 4 bộ dữ liệu) và biểu đồ [fig2_cross_dataset_failure_overview.png](../../image/tuan6/fig2_cross_dataset_failure_overview.png):
 
-| Bộ Dữ liệu | Tổng mẫu kiểm thử | Mẫu phân vùng | Bỏ sót u (`FN`) | Báo giả (`FP`) | Phân vùng khó (`Mask Dice < 65%`) | Điểm nổi bật từ phân tích tự động |
+| Bộ Dữ liệu | Tổng mẫu kiểm thử | Mẫu phân vùng | Bỏ sót u (`FN`) | Báo giả (`FP`) | Phân vùng khó `Mask Dice < 65%` *(TP-only / All-Tumor Hải)* | Điểm nổi bật từ phân tích tự động |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`DS1: Navoneel`** | `253` | `40` | `7` (`2,8%`) | `19` (`7,5%`) | `13` (`32,5%`) | Lệch hộp giám sát yếu (Rollout+LayerCAM) khi không có nhãn Box |
-| **`DS2: indk214`** | `1.361` | `329` | `2` (`0,1%`) | `3` (`0,2%`) | `62` (`18,8%`) | **`42/62` (`67,7%`) ca Dice thấp là khối u siêu nhỏ `< 1,5%` diện tích**; tương quan `Box IoU ↔ Mask Dice` đạt **`r = 0,94`** |
-| **`DS3: BRISC 2025`** | `900` | `719` | `3` (`0,3%`) | `3` (`0,3%`) | `89` TP (`92` gồm `3` FN; `64` ca `HD95 > 50 px`) | Tập trung chủ yếu ở nhóm `Glioma` biên mờ thâm nhiễm; tương quan `Box IoU ↔ Mask Dice` đạt **`r = 0,86`** |
-| **`DS4: BraTS2020`** | `6.175` | `3.373` | `189` (`3,1%`) | `82` (`1,3%`) | `297` (`8,8%`) | `413` lát FN/Dice thấp liên quan lát cắt siêu nhỏ đỉnh/đáy khối u; tương quan `Box IoU ↔ Mask Dice` đạt **`r = 0,76`** |
+| **`DS1: Navoneel`** | `253` | `40` | `7` (`2,8%`) | `19` (`7,5%`) | `13` TP / `16` All *(+3 FN)* | Lệch hộp giám sát yếu (Rollout+LayerCAM) khi không có nhãn Box |
+| **`DS2: indk214`** | `1.361` | `329` | `2` (`0,1%`) | `3` (`0,2%`) | `62` TP / `62` All *(0 FN seg)* | **`42/62` (`67,7%`) trên ảnh `512×512` (`27` trên `crop_box` của Hải) là u siêu nhỏ `< 1,5%`**; `r(Box IoU, Mask Dice) = 0,94` |
+| **`DS3: BRISC 2025`** | `900` | `719` | `3` (`0,3%`) | `3` (`0,3%`) | `89` TP / `92` All *(+3 FN; `64` HD95>50 / `87` HD95>40)* | Tập trung ở `Glioma` biên mờ thâm nhiễm; `r(Box IoU, Mask Dice) = 0,86` |
+| **`DS4: BraTS2020`** | `6.175` | `3.373` | `189` (`3,1%`) | `82` (`1,3%`) | `297` TP / `486` All *(+189 FN)* | `413` lát FN/Dice thấp (`617` trên toàn tập lỗi Hải) liên quan lát cắt siêu nhỏ đỉnh/đáy khối u; `r = 0,76` |
+
+- **Đối chiếu nhất quán với báo cáo Nguyễn Thanh Hải ([hai/BAO_CAO_TUAN6_HAI.md](hai/BAO_CAO_TUAN6_HAI.md)):** Mọi chênh lệch số đếm đều xuất phát từ quy ước định nghĩa đã minh bạch hóa: `extract_failure_cases.py` đếm `low_dice_lt65` tách riêng `FN` (TP-only), dùng mẫu số ảnh gốc `H×W` cho `DS2` và ngưỡng `HD95 > 50 px`; trong khi `analyze_week6_failure_hai.py` gộp `FN` vào tổng All-Tumor `Dice < 65%`, dùng diện tích `crop_box` cho `DS2` và ngưỡng `HD95 > 40 px`.
 
 - **Hướng phát triển đề xuất:** Áp dụng **Bilateral Symmetry Filtering** (so sánh đối xứng hai bán cầu não trái – phải để loại điểm nóng đối xứng giả tại não thất bên/mạch máu sọ) giúp giảm các ca `FP` và sai lệch hộp ở vùng sát não thất.
 

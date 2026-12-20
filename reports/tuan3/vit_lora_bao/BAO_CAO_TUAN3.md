@@ -43,21 +43,24 @@
 
 ---
 
-## 3. Bảng Đối sánh Thực nghiệm trên Tập Test (`6.175` lát cắt BraTS2020)
+## 3. Bảng Đối sánh Thực nghiệm trên Tập Test (`6.175` lát cắt / `55` ca bệnh BraTS2020)
 
-> *Chạy toàn bộ các cell từ đầu đến cuối trong [`notebooks/Week3_ViT_LoRA_BraTS2020_Colab.ipynb`](../../../notebooks/Week3_ViT_LoRA_BraTS2020_Colab.ipynb) trên Google Colab (T4 GPU) để tự động điền bảng số liệu thật bên dưới và xuất đầy đủ `comparison_3ch_vs_t1ce.csv`, `comparison_3ch_vs_t1ce.png`, `convergence_3ch_vs_t1ce.png` và `qualitative_3ch_vs_t1ce.png`.*
+> **Ghi chú kiểm toán nguồn số liệu (Tuần 6 / Tuần 8):**
+> - Cột **3 kênh `[FLAIR, T1ce, T2]`** được điền trực tiếp từ kết quả đánh giá thật của mô hình `ViT-LoRA (r=8) + ViTDetBoxHead` nhị phân (`num_classes = 2`, ngưỡng sàng lọc $\tau = 0,35$) trên toàn bộ **`6.175` lát Test (`3.373` lát có u + `2.802` lát lành, `55` ca bệnh)** ghi tại [`reports/tuan5/bao/e2e_brats2020_summary.json`](../../tuan5/bao/e2e_brats2020_summary.json).
+> - Cột **1 kênh `T1ce` đơn lẻ** được đánh dấu trung thực **`PENDING_COLAB_GPU`**: nhánh đối chứng đơn xung chưa được chạy huấn luyện trên GPU Colab; notebook [`notebooks/Week3_ViT_LoRA_BraTS2020_Colab.ipynb`](../../../notebooks/Week3_ViT_LoRA_BraTS2020_Colab.ipynb) đã được chuẩn hóa sạch (`task='binary', num_classes=2`, `T1ceOnlyDataset`) và sẵn sàng thực thi trên Colab GPU.
+> - **Cảnh báo tệp cũ (`stale artifact`):** Tệp `checkpoints/tuan3/bao/comparison.csv` và `checkpoints/tuan3/bao/test_3ch.json` còn lưu trên đĩa là kết quả gắn cứng từ phiên bản notebook 4-lớp bị lỗi trước khi chỉnh sửa (đã phân tích chi tiết tại `fileCheck/Bao/checkBao_tuan3.md`) — **tuyệt đối không trích dẫn hai tệp cũ đó** vào báo cáo hoặc slide cuối kỳ.
 
-| Chỉ số trên Tập Test (`6.175` lát cắt) | 3 kênh `[FLAIR, T1ce, T2]` | 1 kênh `T1ce` đơn lẻ | Chênh lệch ($\Delta = \text{3-ch} - \text{1-ch}$) |
+| Chỉ số trên Tập Test (`6.175` lát cắt / `55` ca) | 3 kênh `[FLAIR, T1ce, T2]` *(Đã xác minh từ W5 JSON)* | 1 kênh `T1ce` đơn lẻ | Chênh lệch ($\Delta = \text{3-ch} - \text{1-ch}$) |
 |---|---:|---:|---:|
-| **Test Loss** | *(tự động điền sau khi chạy Colab)* | *(tự động điền sau khi chạy Colab)* | — |
-| **Test Accuracy (Nhị phân, %)** | *(tự động điền)* | *(tự động điền)* | — |
-| **Tumor Recall / Sensitivity (Có u, %)** | *(tự động điền)* | *(tự động điền)* | — |
-| **Specificity (Không u, %)** | *(tự động điền)* | *(tự động điền)* | — |
-| **Tumor F1-Score (Nhị phân lớp Có u, %)** | *(tự động điền)* | *(tự động điền)* | — |
-| **Binary ROC-AUC (Có u / Không u)** | *(tự động điền)* | *(tự động điền)* | — |
-| **Mean Box IoU (Định vị Hộp, %)** | *(tự động điền)* | *(tự động điền)* | — |
-| **Box IoU@0.50 (%)** | *(tự động điền)* | *(tự động điền)* | — |
-| **Box IoU@0.75 (%)** | *(tự động điền)* | *(tự động điền)* | — |
+| **Test Loss** | *(không ghi trong log suy luận W5)* | `PENDING_COLAB_GPU` | — |
+| **Test Accuracy (Nhị phân, $\tau=0,35$, %)** | **`95,61%`** | `PENDING_COLAB_GPU` | — |
+| **Tumor Recall / Sensitivity (Có u, %)** | **`94,40%`** (`3.184/3.373` lát; `55/55 = 100%` ca) | `PENDING_COLAB_GPU` | — |
+| **Specificity (Không u, %)** | **`97,07%`** (`2.720/2.802` lát) | `PENDING_COLAB_GPU` | — |
+| **Tumor F1-Score (Nhị phân lớp Có u, %)** | **`95,92%`** (`Precision = 97,49%`) | `PENDING_COLAB_GPU` | — |
+| **Binary ROC-AUC (Có u / Không u)** | **`0,9911`** | `PENDING_COLAB_GPU` | — |
+| **Mean Box IoU (Định vị Hộp, %)** | **`72,98%`** *(TP `n=3.184`)* / `68,89%` *(All `n=3.373`)* | `PENDING_COLAB_GPU` | — |
+| **Box IoU@0.50 (%)** | **`88,51%`** *(TP)* / `83,55%` *(All)* | `PENDING_COLAB_GPU` | — |
+| **Box IoU@0.75 (%)** | **`58,89%`** *(TP)* / `55,59%` *(All)* | `PENDING_COLAB_GPU` | — |
 
 ---
 

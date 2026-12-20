@@ -216,10 +216,17 @@ def load_vit_lora_checkpoint(
     raw = safe_torch_load(ckpt_path, map_location="cpu", allow_unsafe_fallback=True)
     sd, cfg_meta = resolve_checkpoint_state_dict(raw)
 
-    num_classes = int(cfg_meta.get("num_classes") or (2 if cfg_meta.get("task") == "binary" else default_num_classes))
-    lora_r = int(cfg_meta.get("lora_r", default_r))
+    if "head.weight" in sd and sd["head.weight"].ndim == 2:
+        num_classes = int(sd["head.weight"].shape[0])
+    else:
+        num_classes = int(cfg_meta.get("num_classes") or (2 if cfg_meta.get("task") == "binary" else default_num_classes))
+    lora_a_tensor = next((v for k, v in sd.items() if "lora_A" in k and v.ndim == 2), None)
+    lora_r = int(cfg_meta.get("lora_r", lora_a_tensor.shape[0] if lora_a_tensor is not None else default_r))
     lora_alpha = int(cfg_meta.get("lora_alpha", default_alpha))
-    sfp_dim = int(cfg_meta.get("sfp_dim", 128))
+    if "box_head.lateral.0.weight" in sd and sd["box_head.lateral.0.weight"].ndim >= 1:
+        sfp_dim = int(sd["box_head.lateral.0.weight"].shape[0])
+    else:
+        sfp_dim = int(cfg_meta.get("sfp_dim", 128))
     input_norm = str(cfg_meta.get("input_norm", "imagenet"))
     use_box_head = any(k.startswith("box_head.") for k in sd.keys())
 

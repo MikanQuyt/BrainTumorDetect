@@ -1,10 +1,15 @@
 """Trích xuất & phân loại tự động các Ca lỗi (Failure Cases) trên cả 4 bộ dữ liệu MRI.
 
-Phân loại lỗi thành 4 nhóm lâm sàng/kỹ thuật chính:
+Phân loại lỗi thành 4 nhóm lâm sàng/kỹ thuật chính (phân vùng theo chế độ loại trừ từng tầng):
   1. `FN_MISSED_TUMOR`: Nhánh 1 ngắt sớm nhầm ảnh có khối u (âm tính giả).
   2. `FP_FALSE_ALARM`: Nhánh 1 báo u nhầm trên ảnh não lành `no_tumor` (dương tính giả).
-  3. `TINY_TUMOR_LOW_DICE`: Khối u kích thước siêu nhỏ (`< 1.5%` diện tích ảnh hoặc `< 1.500 px`) có `Mask Dice < 0.65`.
-  4. `LOCALIZATION_OR_BOUNDARY_ERROR`: Phát hiện đúng nhưng lệch hộp (`Box IoU < 0.50`) hoặc sai số biên lớn (`Mask Dice < 0.65` / `HD95 > 40px`).
+  3. `TINY_TUMOR_LOW_DICE`: Khối u kích thước siêu nhỏ (`< 1.5%` diện tích ảnh gốc `H×W`) trên nhóm **Detected TP** có `Mask Dice < 0.65`.
+  4. `LOCALIZATION_OR_BOUNDARY_ERROR`: Phát hiện đúng (**Detected TP**) nhưng lệch hộp (`Box IoU < 0.50`) hoặc sai số biên lớn (`Mask Dice < 0.65` / `HD95 > 50 px`).
+
+Ghi chú đối chiếu với `eval/analyze_week6_failure_hai.py`:
+  - Script này đếm `low_dice_lt65` **chỉ trên nhóm Detected TP** (tách riêng với `FN`), nên `DS1=13`, `DS3=89`, `DS4=297`;
+    cộng thêm các ca `FN` phân vùng (`+3`, `+3`, `+189`) sẽ khớp tuyệt đối với tổng All-Tumor `16`, `92`, `486` trong `analyze_week6_failure_hai.py`.
+  - Trên DS2, tỷ lệ diện tích u `< 1.5%` ở đây chia trên diện tích ảnh gốc `512×512` (`42` ca), trong khi `analyze_week6_failure_hai.py` chia trên khung não sau cắt sọ `crop_box` (`27` ca).
 """
 
 from __future__ import annotations
@@ -368,6 +373,12 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         "dataset_failure_stats": res["dataset_failure_stats"],
         "top_index_category_counts": res["top_index_category_counts"],
         "total_top_indexed_cases": len(top_rows),
+        "taxonomy_alignment_note": (
+            "low_dice_lt65 trong tệp này chỉ tính trên các mẫu Detected TP (tách riêng FN: DS1=13 vs 16 All-Tumor, "
+            "DS3=89 vs 92 All-Tumor, DS4=297 vs 486 All-Tumor trong eval/analyze_week6_failure_hai.py); "
+            "DS2 tiny_tumor dùng mẫu số diện tích ảnh gốc H×W (42 ca) so với diện tích crop_box của Hải (27 ca); "
+            "DS3 dùng ngưỡng HD95 > 50 px (64 ca) so với HD95 > 40 px của Hải (87 ca)."
+        ),
         "future_work_note": "Bilateral Symmetry Filtering là hướng phát triển đề xuất nhằm lọc điểm nóng đối xứng giả tại vùng não thất và mạch máu.",
     }
     (out_dir / "failure_cases_summary.json").write_text(

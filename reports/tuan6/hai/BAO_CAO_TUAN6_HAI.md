@@ -14,6 +14,9 @@
 | **DS3 BRISC2025** | 900 | 719 | 114 | 3 | 3 | 92 | 20 (17.5%) | 37 (32.5%) | 91 (79.8%) |
 | **DS4 BraTS2020** | 6,175 | 3,373 | 1,446 | 189 | 82 | 486 | 617 (42.7%) | 1204 (83.3%) | 747 (51.7%) |
 
+> **Quy ước đối chiếu với `eval/extract_failure_cases.py` (`reports/tuan6/BAO_CAO_TUAN6_QUYET.md`):** Bảng trên tính cột `Mask Dice < 65%` trên **toàn bộ mẫu phân vùng (All-Tumor, bao gồm cả ca `FN` bị phạt `Dice = 0`)**, dùng mẫu số **diện tích vùng não sau cắt sọ (`crop_box`)** để xác định u siêu nhỏ (`< 1.5%`) trên `DS2` (`27` ca lỗi), và áp ngưỡng **`HD95 > 40 px`** trên `DS3`. Trong khi đó, `eval/extract_failure_cases.py` thống kê `low_dice_lt65` riêng cho nhóm **Detected TP** (`DS1 = 13`, `DS3 = 89`, `DS4 = 297`, cộng lần lượt `3`, `3`, `189` ca `FN` sẽ khớp tuyệt đối `16`, `92`, `486`), dùng diện tích ảnh gốc `512×512` cho `DS2` (`42` ca) và ngưỡng `HD95 > 50 px` (`64` ca).
+
+
 ![Phân bố Failure Cases trên 4 bộ dữ liệu](../../../image/tuan6/hai/fig1_4datasets_failure_taxonomy.png)
 
 ---

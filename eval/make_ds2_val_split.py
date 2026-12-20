@@ -6,13 +6,13 @@ Script nay chia Stratified 70/15/15 theo lop u (glioma / meningioma / pituitary)
 oracle_results.csv (KHONG chay lai mo hinh) de lay phan Validation.
 
     python eval/make_ds2_val_split.py
-    python eval/analyze_week2.py --csv ds4=reports/week2/ds4/oracle_results.csv \
-        ds2=reports/week2/ds2_val/oracle_results.csv --out_dir reports/week2/val_protocol
+    python eval/analyze_week2.py --csv ds4=reports/tuan2/week2/ds4/oracle_results.csv \
+        ds2=reports/tuan2/week2/ds2_val/oracle_results.csv --out_dir reports/tuan2/week2/val_protocol
 
 Dau ra:
-    reports/week2/ds2/ds2_split.csv            group, class, split (train/val/test)
-    reports/week2/ds2_val/oracle_results.csv   chi cac dong thuoc tap val
-    reports/week2/ds2_val/run_info.json        run_info goc + ghi chu giao thuc loc
+    reports/tuan2/week2/ds2/ds2_split.csv            group, class, split (train/val/test)
+    reports/tuan2/week2/ds2_val/oracle_results.csv   chi cac dong thuoc tap val
+    reports/tuan2/week2/ds2_val/run_info.json        run_info goc + ghi chu giao thuc loc
 """
 import argparse
 import json

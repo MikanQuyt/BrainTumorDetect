@@ -31,7 +31,7 @@
 ---
 
 ## 3. Lý giải Lựa chọn Thước đo & Quy ước Phân biệt Tránh Nhầm lẫn
-- **`Tumor Recall / Sensitivity` (Độ nhạy phát hiện có u — mục tiêu lâm sàng `> 95%`):** Tính trên bài toán nhị phân **Có u vs. Không u** ($P(\text{Tumor}) = 1 - P(\text{No Tumor})$). Bỏ sót ca có u (`False Negative`) làm mất cơ hội điều trị sớm và khiến Nhánh 2 (`MedSAM-LoRA`) không bao giờ được gọi.
+- **`Tumor Recall / Sensitivity` (Độ nhạy phát hiện có u — mục tiêu thiết kế sàng lọc nội bộ `> 95%`):** Tính trên bài toán nhị phân **Có u vs. Không u** ($P(\text{Tumor}) = 1 - P(\text{No Tumor})$). Bỏ sót ca có u (`False Negative`) làm tăng nguy cơ bỏ lỡ tổn thương trong luồng hỗ trợ sàng lọc và khiến Nhánh 2 (`MedSAM-LoRA`) không bao giờ được gọi.
 - **`Macro Recall` & `Macro F1-Score` (Trung bình cộng đều các lớp):** Trên `BRISC 2025` (`4` lớp: `No Tumor, Glioma, Meningioma, Pituitary`), `Macro Recall` và `Macro F1` đo năng lực phân biệt **đúng tên từng loại u** (khắt khe hơn `Tumor Recall`). Trên `DS1` (`2` lớp), cần phân biệt rõ **`Tumor F1 / Tumor Precision`** (chỉ tính trên lớp dương `Có u`) với **`Macro F1 / Macro Recall`** (trung bình đều cả 2 lớp `Không u` và `Có u`).
 - **`Macro ROC-AUC (OvR, 4 lớp)` vs. `Binary ROC-AUC (Có u / Không u)`:** Đo khả năng phân tách xác suất độc lập ngưỡng quyết định, làm cơ sở cho kỹ thuật **Threshold Moving** ($\tau \in [0.35, 0.40]$).
 - **`Box IoU` (Nhánh 1) vs. `Mask Dice`, `Mask IoU` & `HD95` (Nhánh 2):** `Box IoU` đo độ khớp **khung chữ nhật** `[x1, y1, x2, y2]` tự sinh; trong khi `Mask Dice` và `Mask IoU` đo độ chồng lấp **diện tích pixel khối u**, còn `HD95` (px) kiểm soát **sai số đường viền** phục vụ phẫu thuật/xạ trị.
@@ -49,9 +49,12 @@
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **PCA (64) + Random Forest** | Classical ML | `500 trees` | `900` | `84.44%` | `85.23%` | `84.35%` | `84.51%` | **`97.36%`** | `96.86%` |
 | **PCA (128) + SVM (RBF, C=10.0)** | Classical ML | `RBF SVs (d=128)` | `900` | `90.11%` | `90.20%` | `90.14%` | `90.09%` | **`97.64%`** | `98.52%` |
-| **ViT Linear Probing (Tuần 2)** | ViT Baseline | `772 (~0.01%)` | `400` | `82.75%` | `82.74%` | `82.75%` | `82.63%` | **`96.33%`** | `—` |
-| **ViT Full Fine-tuning (Tuần 2)** | ViT Baseline | `5.50M (100%)` | `200` | `72.00%` | `74.09%` | `72.00%` | `68.39%` | **`86.67%`** | `—` |
-| **ViT-LoRA (r=8, α=16 — Tuần 3)** | PEFT Proposed | `0.80M (0.92%, LoRA r=8)` | `900` | `98.11%` | `98.12%` | `98.08%` | `98.10%` | **`99.58%`** | `99.94%` |
+| **ViT Linear Probing (Tuần 2, ViT-Tiny CPU*)** | ViT Baseline | `772 (~0.01%)` | `400` | `82.75%` | `82.74%` | `82.75%` | `82.63%` | **`96.33%`** | `—` |
+| **ViT Full Fine-tuning (Tuần 2, ViT-Tiny CPU*)** | ViT Baseline | `5.50M (100%)` | `200` | `72.00%` | `74.09%` | `72.00%` | `68.39%` | **`86.67%`** | `—` |
+| **ViT-LoRA (r=8, α=16 — Tuần 3, ViT-Base GPU)** | PEFT Proposed | `0.80M (0.92%, LoRA r=8)` | `900` | `98.11%` | `98.12%` | `98.08%` | `98.10%` | **`99.58%`** | `99.94%` |
+
+> [!WARNING]
+> **Lưu ý Công bằng Đối sánh (`*` Confounding Disclosure):** Các mốc `ViT Linear Probing` và `ViT Full Fine-tuning` ở Tuần 2 (Bảng 4.1 & 4.2) chạy trên CPU với backbone **`vit_tiny_patch16_224` (`~5,50M` tham số)** — đầu vào `112×112` trên DS1/DS2 và tập con huấn luyện/kiểm thử giới hạn (`160` ảnh train, `200–400` ảnh test) trên BRISC 2025; trong khi `ViT-LoRA (r=8)` ở Tuần 3 dùng **`google/vit-base-patch16-224-in21k` (`86,6M` tham số, gấp `15,6×`), độ phân giải `224×224`, toàn tập train (`4.200`) / test (`900`) trên GPU** cùng `Focal Loss` và `ViTDetBoxHead`. Do đó, không được quy toàn bộ mức tăng hiệu năng (`+15,4%` đến `+26,1%` Accuracy) chỉ riêng cho cơ chế `LoRA` mà cần diễn giải là **bước tiến tổng hợp của cấu hình hệ thống hoàn chỉnh (Backbone ViT-Base + độ phân giải `224×224` + PEFT LoRA + dữ liệu đầy đủ)**.
 
 ### 4.2. Sàng lọc Nhị phân `5-Fold Stratified CV` trên Dataset 1 — `Navoneel` (`n = 253`, Có u / Không u)
 - Trên dữ liệu ít mẫu (`253` ảnh: `155` Có u, `98` Không u), bảng dưới báo cáo tường minh bộ chỉ số của **lớp dương (`Tumor`)** cùng **`Macro Recall (2 lớp = Balanced Accuracy)`** để không nhầm với chỉ số đa lớp ở Bảng 4.1.
@@ -60,11 +63,16 @@
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **PCA + Random Forest (5-Fold CV)** | Classical ML | `Ensemble Trees` | `78.66%` | `78.21%` | **`90.32%`** | `83.83%` | `75.26%` | `86.88%` |
 | **PCA + SVM (RBF, 5-Fold CV)** | Classical ML | `RBF Support Vectors` | `82.21%` | `85.71%` | **`85.16%`** | `85.44%` | `81.36%` | `88.41%` |
-| **ViT Linear Probing (Tuần 2)** | ViT Baseline | `386 (~0.01%)` | `77.47%` | `81.82%` | **`81.29%`** | `81.55%` | `76.36%` | `83.30%` |
-| **ViT Full Fine-tuning (Tuần 2)** | ViT Baseline | `5.50M (100%)` | `88.54%` | `92.00%` | **`89.03%`** | `90.49%` | `88.39%` | `93.69%` |
-| **ViT-LoRA (r=8 + Threshold Moving — Tuần 3)** | PEFT Proposed | `0.30M (0.34%, LoRA r=8)` | `89.72%` | `88.62%` | **`95.48%`** | `91.93%` | `88.05%` | `95.92%` |
+| **ViT Linear Probing (Tuần 2, ViT-Tiny 112px*)** | ViT Baseline | `386 (~0.01%)` | `77.47%` | `81.82%` | **`81.29%`** | `81.55%` | `76.36%` | `83.30%` |
+| **ViT Full Fine-tuning (Tuần 2, ViT-Tiny 112px*)** | ViT Baseline | `5.50M (100%)` | `88.54%` | `92.00%` | **`89.03%`** | `90.49%` | `88.39%` | `93.69%` |
+| **ViT-LoRA (r=8 + Threshold Moving — Tuần 3, ViT-Base 224px)** | PEFT Proposed | `0.30M (0.34%, LoRA r=8)` | `89.72%` | `88.62%` | **`95.48%`** | `91.93%` | `88.05%` | `95.92%` |
 
 ### 4.3. Thảo luận & Kết luận Thực nghiệm (Biểu đồ [fig_classical_ml_vs_vit_comparison.png](../../../image/tuan2/fig_classical_ml_vs_vit_comparison.png))
 1. **Hiệu quả đáng ghi nhận của Học máy Cổ điển kết hợp giảm chiều (`PCA + SVM RBF`):** Khi kết hợp đặc trưng bức xạ - bất đối xứng bán cầu với `PCA` và hạt nhân phi tuyến `RBF`, `PCA + SVM` đạt **`90.11%`** Accuracy (`Macro Recall = 90.14%`, `Tumor Recall = 97.64%`) trên tập Test `BRISC 2025 (n = 900)` chỉ sau `1.91` giây huấn luyện CPU — vượt qua `ViT Linear Probing` (`82.75%`) và `ViT Full Fine-tuning` chưa hội tụ ổn định ở Tuần 2 (`72.00%`), đồng thời vượt `ViT Linear Probing` trên `DS1` dữ liệu nhỏ (`82.21%` so với `77.47%`).
 2. **Giới hạn cấu trúc của `PCA + SVM / Random Forest`:** Các mô hình cổ điển chỉ dự đoán nhãn toàn ảnh (`Image-level Label`) dựa trên thống kê nén toàn cục nên đánh mất tương quan không gian tầm xa giữa các patch và **không thể sinh bản đồ chú ý hay hồi quy hộp giới hạn (`Bounding Box`)** để dẫn đường tự động cho `MedSAM` ở Nhánh 2.
-3. **Ưu thế toàn diện của `ViT-LoRA (r = 8)`:** Tinh chỉnh `< 1%` tham số trên các tầng Self-Attention giúp `ViT-LoRA` đạt **`98.11%` Accuracy, `98.08%` Macro Recall, `98.10%` Macro F1, `99.58%` Tumor Recall (`Macro ROC-AUC = 99.94%`)** trên `BRISC 2025` và **`95.48%` Tumor Recall (`Binary ROC-AUC = 95.92%`)** trên `DS1 (5-Fold CV)`, đồng thời cung cấp trực tiếp `Hybrid Prompt` (`Mean Box IoU = 71.90%` trên toàn bộ `719` ảnh u tập Test) cho `MedSAM-LoRA`.
+3. **Ưu thế toàn diện của `ViT-LoRA (r = 8)`:** Tinh chỉnh `< 1%` tham số trên các tầng Self-Attention của `ViT-Base/16` giúp `ViT-LoRA` đạt **`98.11%` Accuracy, `98.08%` Macro Recall, `98.10%` Macro F1, `99.58%` Tumor Recall (`Macro ROC-AUC = 99.94%`)** trên `BRISC 2025` và **`95.48%` Tumor Recall (`Binary ROC-AUC = 95.92%`)** trên `DS1 (5-Fold CV)`, đồng thời cung cấp trực tiếp `Hybrid Prompt` (`Mean Box IoU = 71.90%` trên toàn bộ `719` ảnh u tập Test) cho `MedSAM-LoRA`.
+
+---
+
+> [!IMPORTANT]
+> **Tuyên bố Giới hạn Ứng dụng Y khoa (Clinical Decision-Support Disclaimer):** Các mô hình học máy cổ điển và học sâu trong báo cáo chỉ nhằm mục đích **nghiên cứu khoa học và hỗ trợ ra quyết định (decision-support)**, **không thay thế** kết luận chẩn đoán của bác sĩ chẩn đoán hình ảnh hay xét nghiệm mô bệnh học. Ngưỡng mục tiêu `Tumor Recall > 95%` là tiêu chuẩn thiết kế kỹ thuật nội bộ của nhóm để hạn chế âm tính giả khi thử nghiệm, không phải chứng nhận phê duyệt thiết bị y tế.

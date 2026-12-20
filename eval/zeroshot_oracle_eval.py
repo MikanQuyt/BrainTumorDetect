@@ -9,7 +9,7 @@ chon tap (mac dinh split == "val") va cac mau co gt_box, chay:
 roi ghi CSV dang rong: moi dong la mot anh, kem Dice/IoU cua tung phuong phap va cac mo ta bien u.
 
 Chay thu (khong can GPU/checkpoint) de kiem tra pipeline:
-    python eval/zeroshot_oracle_eval.py --ann dataset/brats2020_annotations.json --root . --dry_run --limit 20 --out_dir reports/week2/_dry
+    python eval/zeroshot_oracle_eval.py --ann dataset/brats2020_annotations.json --root . --dry_run --limit 20 --out_dir reports/tuan2/week2/_dry
 
 Xem cau truc JSON truoc khi chay:
     python eval/zeroshot_oracle_eval.py --ann dataset/ds2_annotations.json --root . --inspect
@@ -17,7 +17,7 @@ Xem cau truc JSON truoc khi chay:
 Chay that:
     python eval/zeroshot_oracle_eval.py --ann dataset/brats2020_annotations.json --root . --split val ^
         --sam_ckpt checkpoints/sam_vit_b_01ec64.pth --medsam_ckpt checkpoints/medsam_vit_b.pth ^
-        --tag ds4 --out_dir reports/week2/ds4
+        --tag ds4 --out_dir reports/tuan2/week2/ds4
 
 Co the ngat va chay tiep bang --resume.
 """

@@ -65,7 +65,7 @@ Hàm mất mát phân loại Cross-Entropy đa lớp:
 ### 2.3. Bảng Chi Tiết Theo Từng Nhãn Bệnh Học (Per-Class Breakdown)
 
 #### A. Linear Probing (`vit_linear_probe_metrics.json`):
-| Nhãn Chẩn Đoán | Precision (%) | Recall (%) | F1-Score (%) | Số Mẫu Test (Support) |
+| Nhãn Phân loại (Phân nhóm u) | Precision (%) | Recall (%) | F1-Score (%) | Số Mẫu Test (Support) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Glioma (U Thần Kinh Đệm)** | 76.36% | 84.00% | 80.00% | 100 |
 | **Meningioma (U Màng Não)** | 72.53% | 66.00% | 69.11% | 100 |
@@ -74,7 +74,7 @@ Hàm mất mát phân loại Cross-Entropy đa lớp:
 | **Macro Average** | **82.74%** | **82.75%** | **82.63%** | 400 |
 
 #### B. Full Fine-Tuning (`vit_full_finetune_metrics.json`):
-| Nhãn Chẩn Đoán | Precision (%) | Recall (%) | F1-Score (%) | Số Mẫu Test (Support) |
+| Nhãn Phân loại (Phân nhóm u) | Precision (%) | Recall (%) | F1-Score (%) | Số Mẫu Test (Support) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Glioma (U Thần Kinh Đệm)** | 66.67% | 92.00% | 77.31% | 50 |
 | **Meningioma (U Màng Não)** | 80.00% | 24.00% | 36.92% | 50 |
@@ -100,17 +100,17 @@ Hàm mất mát phân loại Cross-Entropy đa lớp:
 ## 3. THỰC NGHIỆM 2: PHÂN VÙNG ZERO-SHOT MEDSAM (`medsam_vit_b.pth`) VỚI HỘP CHUẨN (ORACLE BOX)
 
 ### 3.1. Phương Pháp Luận & Tiêu Chí Đánh Giá
-Hệ số tương đồng Dice (DSC), Chỉ số Giao trên Hợp (IoU) và Khoảng cách Hausdorff phân vị 95 (HD95):
+Hệ số tương đồng Dice (DSC), Chỉ số Giao trên Hợp (IoU) và Khoảng cách Hausdorff phân vị 95 đối xứng (HD95, khớp cài đặt [`utils/metrics.py`](../../../utils/metrics.py)):
 \[
-\text{Dice}(P, G) = \frac{2 |P \cap G|}{|P| + |G|}, \quad \text{IoU}(P, G) = \frac{|P \cap G|}{|P \cup G|}, \quad \text{HD95}(P, G) = \text{P}_{95}\!\left(\{d(p, \partial G)\} \cup \{d(g, \partial P)\}\right)
+\text{Dice}(P, G) = \frac{2 |P \cap G|}{|P| + |G|}, \quad \text{IoU}(P, G) = \frac{|P \cap G|}{|P \cup G|}, \quad \text{HD95}(P, G) = \max\!\left(\text{P}_{95}\{d(p, \partial G)\}_{p \in \partial P},\; \text{P}_{95}\{d(g, \partial P)\}_{g \in \partial G}\right)
 \]
-Trong đó \(P\) là tập pixel phân vùng dự đoán bởi **MedSAM chuẩn (`medsam_vit_b.pth`, ViT-B)** và \(G\) là Ground Truth Mask (\(\text{pixel} > 127\)).
+Trong đó \(P\) là tập pixel phân vùng dự đoán bởi **MedSAM chuẩn (`medsam_vit_b.pth`, ViT-B)** và \(G\) là Ground Truth Mask (\(\text{pixel} > 127\)); khi chỉ một trong hai mặt nạ rỗng, `HD95` trả `NaN` (không ép về `0`).
 
 ### 3.2. Kết Quả Định Lượng Tổng Thể (MedSAM `medsam_vit_b.pth`)
 
-| Chỉ Số Đánh Giá (Metric) | MedSAM (`medsam_vit_b.pth`) | Đối chứng MobileSAM (`mobile_sam.pt`) | Ý Nghĩa Thực Tiễn Lâm Sàng |
+| Chỉ Số Đánh Giá (Metric) | MedSAM (`medsam_vit_b.pth`) | Đối chứng MobileSAM (`mobile_sam.pt`) | Ý Nghĩa Thực Nghiệm & Hỗ Trợ Quyết Định |
 | :--- | :---: | :---: | :--- |
-| **Mean Mask Dice Coefficient (DSC)** | **89.64%** | 87.87% | Vượt ngưỡng chuẩn lâm sàng (\(>85\%\)), tăng **+1.77%** so với MobileSAM. |
+| **Mean Mask Dice Coefficient (DSC)** | **89.64%** | 87.87% | Vượt mốc mục tiêu nghiên cứu nội bộ (`>85%` với Oracle Box), tăng **+1.77%** so với MobileSAM. |
 | **Mean Mask IoU (Segmentation IoU)** | **81.99%** | 81.57% | Tỷ lệ diện tích mặt nạ giao nhau thực tế trên hợp diện tích u não. |
 | **Mean Pixel Precision (Độ chính xác pixel)** | **95.19%** | 88.88% | Giảm mạnh pixel dương tính giả (tăng **+6.31%** Pixel Precision so với MobileSAM). |
 | **Mean Pixel Recall (Độ phủ pixel vùng u)** | **85.70%** | 89.52% | Bao phủ đường bờ lõi khối u chặt chẽ, không tràn ra mô lành. |
@@ -140,7 +140,7 @@ Trong đó \(P\) là tập pixel phân vùng dự đoán bởi **MedSAM chuẩn 
 
 ![MedSAM Qualitative Evaluation Grid](../../../image/tuan2/medsam_oracle_box_brisc2025_qualitative_grid.png)
 
-*Hình trên biểu diễn 4 cột chẩn đoán: (1) Ảnh MRI gốc kèm Oracle Bounding Box màu lam; (2) Ground Truth Mask từ bác sĩ; (3) Predicted Mask từ MedSAM (`medsam_vit_b.pth`); (4) Bản đồ chồng lấp (Lục: True Positive TP, Đỏ: Dương tính giả FP, Cam: Âm tính giả FN) kèm chỉ số Dice, IoU và HD95.*
+*Hình trên biểu diễn 4 cột trực quan hóa phân vùng: (1) Ảnh MRI gốc kèm Oracle Bounding Box màu lam; (2) Ground Truth Mask tham chiếu; (3) Predicted Mask từ MedSAM (`medsam_vit_b.pth`); (4) Bản đồ chồng lấp (Lục: True Positive TP, Đỏ: Dương tính giả FP, Cam: Âm tính giả FN) kèm chỉ số Dice, IoU và HD95.*
 
 ---
 
@@ -193,7 +193,7 @@ Trong đó \(P\) là tập pixel phân vùng dự đoán bởi **MedSAM chuẩn 
 | :--- | :--- | :--- | :---: | :--- |
 | **ViT Baseline (Linear Probing)** | Phân loại 4 lớp (DS3) | Toàn bộ ảnh MRI T1 | **82.75% Acc** (F1: 82.63%) | Nền tảng ổn định nhưng Recall Meningioma mới đạt 66.00% (< 88%), cần nâng cấp bằng LoRA ở Tuần 3. |
 | **ViT Baseline (Full Fine-Tuning)** | Phân loại 4 lớp (DS3) | Toàn bộ ảnh MRI T1 | **72.00% Acc** (F1: 68.39%) | Dễ suy thoái khi huấn luyện toàn bộ tham số trên tập mẫu nhỏ. |
-| **MedSAM (`medsam_vit_b.pth` + Oracle Box)** | Phân vùng u não (DS3) | Hộp viền chuẩn từ GT | **89.64% Dice** (IoU: 81.99%, HD95: 8.29px) | **Rất xuất sắc**: Đạt chuẩn lâm sàng trên cả 3 loại u (Meningioma 92.15%, Pituitary 90.53%, Glioma 85.64%). |
+| **MedSAM (`medsam_vit_b.pth` + Oracle Box)** | Phân vùng u não (DS3) | Hộp viền chuẩn từ GT | **89.64% Dice** (IoU: 81.99%, HD95: 8.29px) | **Cận trên Zero-shot mạnh (Oracle Box)**: Vượt mốc tham chiếu nghiên cứu `>85%` trên cả 3 loại u (Meningioma 92.15%, Pituitary 90.53%, Glioma 85.64%), nhưng vẫn cần hộp thủ công. |
 | **SAM Everything Mode (`sam_vit_b_01ec64.pth`)** | Tự động cắt (DS3 + DS1) | Không có Prompt | **43.61% Best-Dice** (89.77% mask ngoài u) | **Thất bại nếu dùng độc lập**: Bắt nhầm viền xương sọ và nhu mô não lành (phủ trung bình 50.29% lát cắt). |
 
 ---
@@ -219,3 +219,8 @@ Toàn bộ mã nguồn và tập tin kết quả được lưu trữ chuẩn hó
   * Biểu đồ phân tích thống kê 4 ô: [`sam_everything_summary_figure.png`](../../../image/tuan2/sam_everything_summary_figure.png)
   * Thư mục 50 ảnh overlay trực quan: [`results/sam_everything/`](sam_everything/)
 - **Báo cáo tổng hợp**: [`CONSOLIDATED_EXPERIMENT_REPORT.md`](CONSOLIDATED_EXPERIMENT_REPORT.md)
+
+---
+
+> [!IMPORTANT]
+> **Tuyên bố Giới hạn Ứng dụng Y khoa (Clinical Decision-Support Disclaimer):** Các kết quả và mô hình trong báo cáo này chỉ phục vụ mục đích **nghiên cứu học thuật và hỗ trợ ra quyết định (decision-support)**, **không phải** hệ thống chẩn đoán y khoa độc lập và không thay thế đánh giá của bác sĩ chẩn đoán hình ảnh hay kết quả giải phẫu bệnh (histopathology). Các mốc `>85%` Dice hoặc `>88%` Recall là ngưỡng mục tiêu thiết kế nội bộ của đồ án, không phải chuẩn phê duyệt lâm sàng chính thức.

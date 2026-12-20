@@ -34,9 +34,11 @@ from torch.utils.data import DataLoader
 
 from data.unified_dataset import DEFAULT_ANNOTATION_FILES, UnifiedBrainMRIDataset
 from engine._common import (
+    load_strict_trainable_weights,
     make_worker_init_fn,
     safe_torch_load,
     save_json_atomic,
+    save_torch_atomic,
     validate_device,
 )
 from models.medsam_lora import MedSamLoRA, extract_peak_points, jitter_boxes
@@ -384,7 +386,8 @@ def main(argv=None):
                 raise RuntimeError("Checkpoint resume không khớp cấu hình lora_r/lora_alpha hiện tại.")
             if str(ck.get("prompt_mode", args.prompt_mode)) != str(args.prompt_mode):
                 raise RuntimeError("Checkpoint resume không khớp `prompt_mode` hiện tại.")
-            model.load_state_dict(ck["model_state"], strict=False)
+            model.unmerge_lora()
+            load_strict_trainable_weights(model, ck["model_state"])
             optimizer.load_state_dict(ck["optimizer"])
             sched.load_state_dict(ck["scheduler"])
             sched.T_max = max(args.epochs, 1)
@@ -475,8 +478,7 @@ def main(argv=None):
                 w = csv.DictWriter(f, fieldnames=list(history[0]), lineterminator="\n")
                 w.writeheader()
                 w.writerows(history)
-            tmp_latest = latest_path.with_suffix(".pt.tmp")
-            torch.save(
+            save_torch_atomic(
                 {
                     "epoch": epoch,
                     "best_dice": best_dice,
@@ -492,9 +494,8 @@ def main(argv=None):
                     "lora_alpha": args.lora_alpha,
                     "prompt_mode": args.prompt_mode,
                 },
-                tmp_latest,
+                latest_path,
             )
-            tmp_latest.replace(latest_path)
             _sync(out_dir / "history.csv")
             _sync(latest_path)
 
@@ -523,7 +524,7 @@ def main(argv=None):
     test_res["best_epoch"] = best_epoch
     test_res["eval_box_jitter"] = float(args.eval_box_jitter)
     out_metric_name = (
-        f"test_metrics_jitter{int(args.eval_box_jitter)}.json"
+        f"test_metrics_jitter{args.eval_box_jitter:g}.json"
         if args.eval_box_jitter > 0.0
         else "test_metrics.json"
     )

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import threading
 from typing import Sequence
 
 import torch
@@ -125,16 +126,20 @@ class ViTDetBoxHead(nn.Module):
             with torch.no_grad():
                 last_linear.bias[2:].fill_(-0.4)
         self._coord_cache: dict[tuple[int, int, str, torch.dtype], torch.Tensor] = {}
+        self._coord_lock = threading.RLock()
 
     def _make_coord_grid(self, b: int, h: int, w: int, device: torch.device, dtype: torch.dtype) -> torch.Tensor:
         key = (h, w, str(device), dtype)
-        base = self._coord_cache.get(key)
-        if base is None:
-            ys = torch.linspace(0.0, 1.0, h, device=device, dtype=dtype)
-            xs = torch.linspace(0.0, 1.0, w, device=device, dtype=dtype)
-            yy, xx = torch.meshgrid(ys, xs, indexing="ij")
-            base = torch.stack([xx, yy], dim=0).unsqueeze(0)
-            self._coord_cache[key] = base
+        with self._coord_lock:
+            base = self._coord_cache.get(key)
+            if base is None:
+                # Tạo tensor thường (ngoài inference_mode) để an toàn nếu về sau gọi trong autograd (vd LayerCAM)
+                with torch.inference_mode(False), torch.no_grad():
+                    ys = torch.linspace(0.0, 1.0, h, device=device, dtype=dtype)
+                    xs = torch.linspace(0.0, 1.0, w, device=device, dtype=dtype)
+                    yy, xx = torch.meshgrid(ys, xs, indexing="ij")
+                    base = torch.stack([xx, yy], dim=0).unsqueeze(0)
+                self._coord_cache[key] = base
         return base.expand(b, -1, -1, -1)
 
     @staticmethod
@@ -527,31 +532,22 @@ class ViTLoRA(nn.Module):
         tmp.replace(path)
         return path
 
-    def load_lora_checkpoint(self, path: str | Path, map_location: str | torch.device = "cpu") -> dict:
-        try:
-            ckpt = torch.load(path, map_location=map_location, weights_only=True)
-        except Exception:
-            ckpt = torch.load(path, map_location=map_location, weights_only=False)
-        if isinstance(ckpt, dict):
-            sd = (
-                ckpt.get("state_dict")
-                or ckpt.get("model_state_dict")
-                or ckpt.get("model_state")
-                or ckpt.get("best_state")
-                or ckpt
-            )
-        else:
-            sd = ckpt
-        model_keys = set(self.state_dict().keys())
-        remapped = {}
-        for k, v in sd.items():
-            if k in model_keys:
-                remapped[k] = v
-            else:
-                nk = k.replace(".attention.query.", ".attention.q_proj.").replace(".attention.value.", ".attention.v_proj.")
-                if nk not in model_keys:
-                    nk = k.replace(".attention.q_proj.", ".attention.query.").replace(".attention.v_proj.", ".attention.value.")
-                remapped[nk] = v
+    def load_lora_checkpoint(
+        self,
+        path: str | Path,
+        map_location: str | torch.device = "cpu",
+        *,
+        allow_unsafe_fallback: bool = False,
+    ) -> dict:
+        from engine._common import (
+            remap_vit_lora_state_dict,
+            resolve_checkpoint_state_dict,
+            safe_torch_load,
+        )
+
+        ckpt = safe_torch_load(path, map_location=map_location, allow_unsafe_fallback=allow_unsafe_fallback)
+        sd, _ = resolve_checkpoint_state_dict(ckpt)
+        remapped = remap_vit_lora_state_dict(sd, self.state_dict().keys())
         missing, unexpected = self.load_state_dict(remapped, strict=False)
         if unexpected:
             raise RuntimeError(f"Các khóa không hợp lệ khi nạp LoRA checkpoint: {unexpected[:8]}")

@@ -636,24 +636,32 @@ def plot_master_progression(
     ax2.legend(loc="upper left", fontsize=8.4, frameon=True)
     ax2.set_title("(c) Sai số Đường viền HD95 theo Từng Mốc Tinh chỉnh", fontweight="bold")
 
-    # Panel (d): Hồ sơ Hiệu năng FP16 vs FP32 (đọc trực tiếp từ hardware_profiling_fp16.json nếu có)
+    # Panel (d): Hồ sơ Hiệu năng FP16 vs FP32 (đọc trực tiếp từ hardware_profiling.json nếu có)
     ax3 = axes[1, 1]
     modes = ["FP32\nBaseline", "AMP FP16\n(Tumor)", "Pure FP16\n(.half+Merge)", "FP16 Mix\n(+Early Exit)", "FP16\nEarly Exit"]
     vrams = [3101, 1919, 1595, 1919, 698]
     times_3d = [61.87, 49.87, 53.15, 32.94, 6.90]
     if repo_root is not None:
-        hw_p = repo_root / "reports/tuan5/bao/hardware_profiling_fp16.json"
-        if hw_p.exists():
+        hw_candidates = (
+            repo_root / "reports/tuan5/bao/hardware_profiling.json",
+            repo_root / "reports/tuan5/bao/hardware_profiling_fp16.json",
+        )
+        hw_p = next((p for p in hw_candidates if p.exists()), None)
+        if hw_p is not None:
             try:
                 hw = _read_json(hw_p)
-                bmarks = hw.get("benchmarks") or hw.get("modes") or []
+                bmarks = hw.get("modes") or hw.get("benchmarks") or []
                 if isinstance(bmarks, list) and len(bmarks) >= 5:
                     def _pick_hw(substr: str, fb_v: float, fb_t: float) -> Tuple[float, float]:
                         for row in bmarks:
                             lbl = str(row.get("mode", "")).lower()
                             if substr in lbl:
                                 v = float(row.get("peak_allocated_vram_mb") or fb_v)
-                                t = float(row.get("est_volume_155_slices_s") or fb_t)
+                                t = float(
+                                    row.get("sec_per_155_vol")
+                                    or row.get("est_volume_155_slices_s")
+                                    or fb_t
+                                )
                                 return v, t
                         return fb_v, fb_t
                     specs_hw = [

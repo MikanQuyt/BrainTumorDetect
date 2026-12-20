@@ -20,6 +20,7 @@ import csv
 import hashlib
 import json
 import sys
+import warnings
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -132,6 +133,15 @@ def assign_leak_free_splits(records, *, is_ds1: bool, seed: int = 42):
     rng = np.random.RandomState(seed)
     by_label: dict[int, list[list[int]]] = defaultdict(list)
     for idxs in groups.values():
+        lbls_in_group = {int(records[i]["has_tumor"] if is_ds1 else records[i]["sub_class_label"]) for i in idxs}
+        if len(lbls_in_group) > 1:
+            sample_paths = [records[i].get("img_path", str(i)) for i in idxs[:4]]
+            warnings.warn(
+                f"Xung đột nhãn trong cụm ảnh trùng pixel ({len(idxs)} mẫu, labels={sorted(lbls_in_group)}, "
+                f"samples={sample_paths}); gán cả cụm cùng split theo nhãn đầu tiên để không rò rỉ dữ liệu.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
         lbl = int(records[idxs[0]]["has_tumor"] if is_ds1 else records[idxs[0]]["sub_class_label"])
         by_label[lbl].append(idxs)
 
