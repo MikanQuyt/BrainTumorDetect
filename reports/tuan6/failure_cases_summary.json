@@ -1,0 +1,43 @@
+{
+  "dataset_failure_stats": {
+    "DS1_Navoneel": {
+      "n_total": 253,
+      "n_seg_eval": 40,
+      "fn_missed_tumor": 7,
+      "fp_false_alarm": 19,
+      "low_dice_lt65": 13
+    },
+    "DS2_indk214": {
+      "n_total": 1361,
+      "n_seg_eval": 329,
+      "fn_missed_tumor": 2,
+      "fp_false_alarm": 3,
+      "low_dice_lt65": 62,
+      "tiny_tumor_low_dice": 42
+    },
+    "DS3_BRISC2025": {
+      "n_total": 900,
+      "n_seg_eval": 719,
+      "fn_missed_tumor": 3,
+      "fp_false_alarm": 3,
+      "low_dice_lt65": 89,
+      "high_hd95_gt50": 64
+    },
+    "DS4_BraTS2020": {
+      "n_total": 6175,
+      "n_seg_eval": 3373,
+      "fn_missed_tumor": 189,
+      "fp_false_alarm": 82,
+      "low_dice_lt65": 297,
+      "tiny_tumor_involved": 413
+    }
+  },
+  "top_index_category_counts": {
+    "FN_MISSED_TUMOR": 8,
+    "LOCALIZATION_OR_BOUNDARY_ERROR": 20,
+    "TINY_TUMOR_LOW_DICE": 20
+  },
+  "total_top_indexed_cases": 48,
+  "taxonomy_alignment_note": "low_dice_lt65 trong tệp này chỉ tính trên các mẫu Detected TP (tách riêng FN: DS1=13 vs 16 All-Tumor, DS3=89 vs 92 All-Tumor, DS4=297 vs 486 All-Tumor trong eval/analyze_week6_failure_hai.py); DS2 tiny_tumor dùng mẫu số diện tích ảnh gốc H×W (42 ca) so với diện tích crop_box của Hải (27 ca); DS3 dùng ngưỡng HD95 > 50 px (64 ca) so với HD95 > 40 px của Hải (87 ca).",
+  "future_work_note": "Bilateral Symmetry Filtering là hướng phát triển đề xuất nhằm lọc điểm nóng đối xứng giả tại vùng não thất và mạch máu."
+}

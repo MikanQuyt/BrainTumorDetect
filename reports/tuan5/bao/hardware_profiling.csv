@@ -1,0 +1,8 @@
+mode,precision,n_slices,mean_ms,sd_ms,median_ms,p95_ms,fps,sec_per_155_vol,speedup_vs_fp32,static_vram_mb,peak_allocated_vram_mb,peak_reserved_vram_mb
+"1. FP32 Baseline (Tumor, Unmerged)",FP32,66,399.177,36.1,387.55,447.979,2.51,61.87,1.0,698.18,3101.33,3508.0
+"2. AMP FP16 (Tumor, Unmerged LoRA)",AMP FP16,66,321.714,98.007,280.878,564.972,3.11,49.87,1.24,698.18,1919.34,2954.0
+3. AMP FP16 + Merged LoRA (Tumor),AMP FP16,66,351.376,109.421,300.9,548.767,2.85,54.46,1.14,698.18,1919.34,2954.0
+"4. Pure FP16 Weights (.half() + Merged, Tumor)",FP16 Weights,66,342.883,113.905,279.389,544.786,2.92,53.15,1.16,381.04,1595.2,2782.0
+5. FP16 Clinical Mix (Tumor + Early Exit),AMP FP16,120,212.53,169.496,254.605,515.845,4.71,32.94,1.88,698.18,1919.34,2954.0
+6. FP16 Early Exit Only (No Tumor Slice),AMP FP16,53,44.546,23.417,36.883,93.929,22.45,6.9,8.96,698.18,698.18,2954.0
+7. FP16 + Embedding Cache Hit (Re-prompt),AMP FP16,40,197.03,108.797,154.203,401.809,5.08,30.54,2.03,698.18,1919.34,2954.0

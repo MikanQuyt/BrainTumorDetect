@@ -1,0 +1,7 @@
+prompt_mode,class,n_total,n_detected_tp,all_dice_pct,tp_post_dice_pct,tp_post_iou_pct,tp_post_hd95_px
+hybrid,glioma,210,210,65.05,65.05,54.96,36.46
+hybrid,meningioma,245,242,84.1,85.15,78.92,17.38
+hybrid,pituitary,264,264,84.63,84.63,76.32,13.51
+box,glioma,210,210,69.04,69.04,59.39,34.02
+box,meningioma,245,242,90.31,91.43,86.66,10.93
+box,pituitary,264,264,89.65,89.65,82.47,10.1

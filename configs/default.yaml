@@ -2,12 +2,14 @@ seed: 42
 
 data:
   annotation_files:
-    - dataset/unified_2d_annotations.json   # DS1 navoneel, DS2 indk214, DS3 brisc2025
-    - dataset/brats2020_annotations.json    # DS4 brats2020
+    - dataset/ds1_annotations.json          # DS1: Navoneel (253 anh, 5-Fold CV)
+    - dataset/ds2_annotations.json          # DS2: indk214 (Segmentation & Classification)
+    - dataset/ds3_annotations.json          # DS3: BRISC 2025 (Stratified 70/15/15)
+    - dataset/brats2020_annotations.json    # DS4: BraTS 2020 (2D Axial [FLAIR, T1ce, T2] + WT)
   image_size_vit: 224
   image_size_sam: 1024
   batch_size: 32
-  num_workers: 2
+  num_workers: 0
   augmentation:
     horizontal_flip: 0.5
     vertical_flip: 0.5
@@ -21,3 +23,78 @@ labels:
   2: Meningioma
   3: Pituitary
 
+vit_lora:
+  model_name: google/vit-base-patch16-224-in21k
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  target_modules:
+    - query
+    - value
+  loss_type: focal                 # focal | weighted_ce
+  label_smoothing: 0.05
+  focal_gamma: 2.0
+  use_box_head: true
+  sfp_dim: 128
+  giou_weight: 1.0
+  l1_weight: 1.0
+  box_loss_weight: 1.0
+
+auto_prompt:
+  mode: auto                       # auto | weakly_supervised | box_head | hybrid_box
+  detection_threshold: 0.35        # P(Tumor) >= 0.35 -> Recall > 95%
+  box_padding: 0.0                 # 0% theo kết luận khảo sát Tuần 4 (tùy chọn 0.08)
+  heatmap_threshold: 0.35
+  alpha_cam: 0.65
+  beta_mult: 0.35
+
+medsam_lora:
+  checkpoint: checkpoints/medsam_vit_b.pth
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.05
+  train_mask_decoder: true
+  loss_mode: focal                 # focal | bce
+  prompt_mode: box                 # box | hybrid
+  dice_weight: 0.5
+  pixel_weight: 0.5
+  focal_gamma: 2.0
+  focal_alpha: 0.25
+  box_jitter_px: 10.0              # Box Jittering ±10px trên hệ 1024x1024 khi huấn luyện
+  lr_lora: 1.0e-4
+  lr_decoder: 1.0e-4
+  weight_decay: 0.01
+  batch_size: 4
+  grad_accum: 4
+  epochs: 15
+
+pipeline:
+  use_skull_crop: true
+  use_clahe: true
+  detection_threshold: 0.35        # Ngưỡng ngắt sớm (P(Tumor) < 0.35 -> No Tumor, bỏ qua MedSAM)
+  auto_prompt_mode: auto           # auto | weakly_supervised | box_head | hybrid_box
+  prompt_mode: hybrid              # hybrid (Box + Peak Point) | box
+  box_padding: 0.0                 # 0% theo kết luận khảo sát Tuần 4 (tùy chọn 0.08)
+  mask_threshold: 0.50
+  use_fp16: true                   # Tối ưu suy luận FP16 trên CUDA
+  sam_norm_mode: minmax            # minmax | div255
+  profile_timings: false
+  enable_embedding_cache: true     # Cache Image Embedding (1, 256, 64, 64) theo SHA-256 ảnh
+  cache_max_size: 64
+  cache_on_cpu: false
+  merge_lora_weights: false
+  postprocess:
+    enabled: true
+    opening_kernel: 5
+    closing_kernel: 5
+    fill_holes: true
+    min_area_px: 32
+    keep_largest_only: true
+    min_component_ratio: 0.15
+
+app:
+  mode: auto                       # auto-only theo kehoach_rutgon.pdf (không bật interactive click)
+  preprocess_mode: raw             # raw (UI upload) | preprocessed (PNG đã xử lý Tuần 1)
+  max_image_pixels: 64000000
+  default_pixel_spacing_mm: null   # null = không hiệu chuẩn (không bịa mm²); hoặc [dy_mm, dx_mm]
+  allow_unsafe_checkpoint_fallback: false

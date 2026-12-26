@@ -1,0 +1,60 @@
+{
+  "manifest_sha256": "445d89a9e62e2733c0bab475dabe4756c86a16dd6920795066b6aed960326d6e",
+  "predictions_sha256": "3ea947e9cd4ac69a43b9fd8058c3b711464c484f10a8c1f049f8dd55fcf34e65",
+  "all_40": {
+    "n": 40,
+    "early_exit": 3,
+    "n_final_empty": 3,
+    "dice_raw": {
+      "mean": 0.5925351387490233,
+      "median": 0.7021494464441334,
+      "sd": 0.3250914026406805
+    },
+    "iou_raw": {
+      "mean": 0.48800271699480613,
+      "median": 0.5410423214892528,
+      "sd": 0.30197299775518793
+    },
+    "dice_final": {
+      "mean": 0.5918113682070788,
+      "median": 0.7024917585499151,
+      "sd": 0.32460106361928337
+    },
+    "iou_final": {
+      "mean": 0.4869711810425891,
+      "median": 0.5414511545083611,
+      "sd": 0.30124815451744086
+    }
+  },
+  "tumor_positive": {
+    "n": 40,
+    "early_exit": 3,
+    "n_final_empty": 3,
+    "dice_raw": {
+      "mean": 0.5925351387490233,
+      "median": 0.7021494464441334,
+      "sd": 0.3250914026406805
+    },
+    "iou_raw": {
+      "mean": 0.48800271699480613,
+      "median": 0.5410423214892528,
+      "sd": 0.30197299775518793
+    },
+    "dice_final": {
+      "mean": 0.5918113682070788,
+      "median": 0.7024917585499151,
+      "sd": 0.32460106361928337
+    },
+    "iou_final": {
+      "mean": 0.4869711810425891,
+      "median": 0.5414511545083611,
+      "sd": 0.30124815451744086
+    }
+  },
+  "tumor_negative": {
+    "n": 0,
+    "early_exit": 0,
+    "n_final_empty": 0
+  },
+  "aggregation": "unweighted per-image mean; empty vs empty = 1, empty vs nonempty = 0"
+}

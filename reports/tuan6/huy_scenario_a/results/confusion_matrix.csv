@@ -1,0 +1,3 @@
+true_label,pred_no_tumor,pred_tumor
+no_tumor,96,2
+tumor,82,73

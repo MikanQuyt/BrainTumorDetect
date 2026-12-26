@@ -1,0 +1,24 @@
+{
+  "n_unique_navoneel_predictions": 253,
+  "n_tumor": 155,
+  "n_no_tumor": 98,
+  "roc_points": 229,
+  "precision_recall_points": 229,
+  "checked": [
+    "target IDs and labels",
+    "full confusion matrix",
+    "pairwise ROC-AUC",
+    "ranked Average Precision",
+    "area under both published curves",
+    "inference checkpoint SHA-256",
+    "source-only epoch and threshold selection",
+    "source exclusion inventory"
+  ],
+  "source_train_n": 7378,
+  "source_val_n": 2227,
+  "computed_again": {
+    "accuracy": 0.6679841897233202,
+    "roc_auc": 0.9052666227781435,
+    "average_precision": 0.9418154159418183
+  }
+}

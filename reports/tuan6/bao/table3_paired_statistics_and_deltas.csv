@@ -1,0 +1,10 @@
+dataset,comparison,metric,n_paired,baseline_mean,proposed_mean,delta_mean,win_rate_pct,wilcoxon_p
+DS2: indk214,ViTSAM+LoRA (Oracle) vs SAM gốc (Oracle),Mask Dice (%),329,84.46,92.51,8.06,90.58,2.35e-50
+DS2: indk214,ViTSAM+LoRA (Oracle) vs MedSAM Zero-shot (Oracle),Mask Dice (%),329,84.21,92.51,8.31,87.23,6.83e-48
+DS2: indk214,ViTSAM+LoRA (Oracle) vs MedSAM Zero-shot (Oracle),"HD95 (px, thấp hơn tốt hơn)",329,11.81,6.02,-5.79,82.67,3.02e-42
+DS2: indk214,ViTSAM+LoRA (Auto-Box) vs MedSAM Zero-shot (Auto-Box),Mask Dice (%),329,72.41,77.25,4.85,69.91,9.15e-19
+DS2: indk214,ViTSAM+LoRA (Auto-Box) vs MedSAM Zero-shot (Auto-Box),"HD95 (px, thấp hơn tốt hơn)",329,24.03,21.58,-2.46,63.83,1.29e-08
+DS3: BRISC 2025,ViTSAM+LoRA (Oracle) vs MedSAM Zero-shot (Oracle),Mask Dice (%),719,88.54,93.94,5.41,95.83,8.96e-107
+DS3: BRISC 2025,ViTSAM+LoRA (Oracle) vs MedSAM Zero-shot (Oracle),"HD95 (px @1024, thấp hơn tốt hơn)",719,21.51,12.5,-9.01,86.65,9.80e-85
+DS4: BraTS2020 (Case-level),ViTSAM+LoRA (Oracle) vs MedSAM Zero-shot (Oracle),Mask Dice (%),55,76.64,89.46,12.82,100.0,1.11e-10
+DS4: BraTS2020 (Case-level),ViTSAM+LoRA (Oracle) vs MedSAM Zero-shot (Oracle),"HD95 (px @1024, thấp hơn tốt hơn)",55,39.99,21.28,-18.71,98.18,1.17e-10

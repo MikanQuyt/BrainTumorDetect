@@ -1,0 +1,74 @@
+{
+  "selected_on": "LoRA automatic-prompt validation Dice only",
+  "selected_padding": 0.0,
+  "validation_mean_dice": {
+    "0.0": 0.7848820432053897,
+    "0.08": 0.7745830423719764
+  },
+  "tie_policy": "0%",
+  "padding_convention": "total width/height +8%; +4% each side; clip to image bounds",
+  "best_epoch": 9,
+  "identity": {
+    "format_version": 1,
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "dataset": {
+      "dataset": "indk214",
+      "split_counts": {
+        "train": 1534,
+        "val": 329,
+        "test": 329
+      },
+      "records_sha256": "a4335261976b4fc3220b0b7f33e7666fdc62a8accb1cd7ddd9ebe8ed36bd631b",
+      "split_sha256": "84591d5907e0f5d093e21a136c7d4e9364ca29d6f0c7aa63129a4844e553993a",
+      "segmentation_files_sha256": "95b7a5591fc941871310daed0fad8e4b0efa27725558e97fae284dba43a2e073",
+      "classes": {
+        "train": {
+          "1": 388,
+          "2": 495,
+          "3": 651
+        },
+        "val": {
+          "1": 83,
+          "2": 106,
+          "3": 140
+        },
+        "test": {
+          "1": 83,
+          "2": 107,
+          "3": 139
+        }
+      },
+      "scope": "2192 mask pairs; classification-only images are not segmentation targets"
+    },
+    "prompt_cache_sha256": "86d30917fd768cf1037a62a7b07d8545a9cc395e07c3c60cb7bd0c3e0e0bc7e8",
+    "medsam_sha256": "34b34b78c1d18cb8c6bf84cf9c00e135d6d6c965699f3c0e31ef1bc9dcb5be74",
+    "config": {
+      "epochs": 15,
+      "patience": 5,
+      "min_delta": 0.0001,
+      "lr_lora": 0.0001,
+      "lr_decoder": 0.0001,
+      "weight_decay": 0.01,
+      "batch_size": 1,
+      "accumulation": 8,
+      "seed": 42,
+      "loss": "focal",
+      "amp": true,
+      "gradient_checkpointing": true,
+      "jitter": 10.0
+    },
+    "code": {
+      "engine/train_medsam_lora_huy.py": "66d3e6f7fcfe8935df5c5087cb3dc9270423caef801020216e6b8302fe57fd59",
+      "data/medsam_huy_week4.py": "05800d30b1ab28da7c7562b80ecb08eb3361b448e2428fe955c686d83e0a45f6",
+      "models/medsam_lora_huy.py": "5f4d5afbbb72259ca9691a9d35ad74d7caeefb9f4b83ec113c657f6e8e94c1ad",
+      "models/medsam_lora.py": "ebad61f1c1415d17493eb3d60ff626543f01232fa40286cd54b33188dc5ec1d8",
+      "models/vit_lora.py": "aa71354923cbf73622eaf34d285b491a056469e727d69cbecba0ac20682e9447",
+      "data/unified_dataset.py": "15a8e0cc2ca84194b8b41a573ed09f5ae56e167a3dead870d25a33a43aac5fcd",
+      "data/prepare_huy_week3.py": "dcaa86bc524382b256579d4a015c5da7c5f9b74eb24fa0853450535e955ee42a",
+      "engine/train_vit_lora_huy.py": "fd59cc0c141809f5f5f9a552604e85f82a7c9472da3232b4a3c13704a66bb5d8",
+      "utils/losses.py": "9d00d33e614498ca11bd505b89c483a8aa1d2eac06b730f4ab9efc6d1de3412b",
+      "utils/metrics.py": "cae58304901c1b53c63d12b1c8b72f93d0295d1f6be4c526d328014970d3cdec"
+    }
+  }
+}

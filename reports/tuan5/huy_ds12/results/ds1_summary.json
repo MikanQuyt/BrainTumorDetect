@@ -1,0 +1,183 @@
+{
+  "detection_all": {
+    "n": 253,
+    "tp": 148,
+    "tn": 79,
+    "fp": 19,
+    "fn": 7,
+    "accuracy": 0.8972332015810277,
+    "recall": 0.9548387096774194,
+    "specificity": 0.8061224489795918,
+    "precision": 0.8862275449101796,
+    "f1": 0.9192546583850931,
+    "roc_auc": 0.9592495062541145,
+    "early_exit": 86,
+    "n_final_nonempty": 167,
+    "n_negative_final_nonempty": 19
+  },
+  "per_fold": {
+    "1": {
+      "n": 51,
+      "tp": 27,
+      "tn": 17,
+      "fp": 3,
+      "fn": 4,
+      "accuracy": 0.8627450980392157,
+      "recall": 0.8709677419354839,
+      "specificity": 0.85,
+      "precision": 0.9,
+      "f1": 0.8852459016393442,
+      "roc_auc": 0.9629032258064516,
+      "early_exit": 21,
+      "n_final_nonempty": 30,
+      "n_negative_final_nonempty": 3
+    },
+    "2": {
+      "n": 51,
+      "tp": 31,
+      "tn": 17,
+      "fp": 3,
+      "fn": 0,
+      "accuracy": 0.9411764705882353,
+      "recall": 1.0,
+      "specificity": 0.85,
+      "precision": 0.9117647058823529,
+      "f1": 0.9538461538461539,
+      "roc_auc": 0.9854838709677419,
+      "early_exit": 17,
+      "n_final_nonempty": 34,
+      "n_negative_final_nonempty": 3
+    },
+    "3": {
+      "n": 51,
+      "tp": 31,
+      "tn": 12,
+      "fp": 8,
+      "fn": 0,
+      "accuracy": 0.8431372549019608,
+      "recall": 1.0,
+      "specificity": 0.6,
+      "precision": 0.7948717948717948,
+      "f1": 0.8857142857142857,
+      "roc_auc": 0.9629032258064516,
+      "early_exit": 12,
+      "n_final_nonempty": 39,
+      "n_negative_final_nonempty": 8
+    },
+    "4": {
+      "n": 50,
+      "tp": 29,
+      "tn": 17,
+      "fp": 2,
+      "fn": 2,
+      "accuracy": 0.92,
+      "recall": 0.9354838709677419,
+      "specificity": 0.8947368421052632,
+      "precision": 0.9354838709677419,
+      "f1": 0.9354838709677419,
+      "roc_auc": 0.9796264855687608,
+      "early_exit": 19,
+      "n_final_nonempty": 31,
+      "n_negative_final_nonempty": 2
+    },
+    "5": {
+      "n": 50,
+      "tp": 30,
+      "tn": 16,
+      "fp": 3,
+      "fn": 1,
+      "accuracy": 0.92,
+      "recall": 0.967741935483871,
+      "specificity": 0.8421052631578947,
+      "precision": 0.9090909090909091,
+      "f1": 0.9375,
+      "roc_auc": 0.9575551782682513,
+      "early_exit": 17,
+      "n_final_nonempty": 33,
+      "n_negative_final_nonempty": 3
+    }
+  },
+  "protocol": {
+    "config": {
+      "use_skull_crop": true,
+      "use_clahe": true,
+      "skull_thresh": 45,
+      "skull_iterations": 2,
+      "skull_min_area_frac": 0.2,
+      "clahe_clip_limit": 2.0,
+      "clahe_tile_grid": [
+        8,
+        8
+      ],
+      "vit_image_size": 224,
+      "sam_image_size": 1024,
+      "no_tumor_class": 0,
+      "class_names": [
+        "No Tumor",
+        "Glioma",
+        "Meningioma",
+        "Pituitary"
+      ],
+      "auto_prompt_mode": "weakly_supervised",
+      "prompt_mode": "box",
+      "box_padding": 0.0,
+      "use_negative_point": false,
+      "mask_threshold": 0.5,
+      "use_fp16": true,
+      "enable_embedding_cache": false,
+      "cache_max_size": 64,
+      "cache_on_cpu": false,
+      "merge_lora_weights": false,
+      "postprocess": {
+        "enabled": true,
+        "opening_kernel": 5,
+        "closing_kernel": 5,
+        "fill_holes": true,
+        "min_area_px": 32,
+        "keep_largest_only": true,
+        "min_component_ratio": 0.15
+      },
+      "vit_interpolation": 1,
+      "use_fp16_vit": false
+    },
+    "vit_folds": [
+      {
+        "fold": 1,
+        "epoch": 9,
+        "sha256": "1b4269e88dbde24c43c0f9774823993f009b286fa509b7f06f621ae856521b9d",
+        "validation_threshold": 0.4
+      },
+      {
+        "fold": 2,
+        "epoch": 5,
+        "sha256": "11433a1dcf4f9d01a04d7896538b151a70d14e3ddef6565be7388ddf3eff0921",
+        "validation_threshold": 0.4
+      },
+      {
+        "fold": 3,
+        "epoch": 3,
+        "sha256": "f7a7b4d5bf9869ed842e053a5a2703decc4de62e83fd5beda869a01f8b04b9f1",
+        "validation_threshold": 0.37
+      },
+      {
+        "fold": 4,
+        "epoch": 17,
+        "sha256": "7e5ffca76cd22f3b6ea2139992fbd91065af6dd411440eadbfa7ac204b4ac158",
+        "validation_threshold": 0.4
+      },
+      {
+        "fold": 5,
+        "epoch": 6,
+        "sha256": "64c0a2a65c26433e714300d0c7884d2f99daaffe0e78f73dc624e1814a758567",
+        "validation_threshold": 0.4
+      }
+    ],
+    "medsam_epoch": 9,
+    "medsam_adapter_sha256": "650d07684d3e18a052549e68f9737e549286156c6f7490e628fdc23cb0776ac7",
+    "medsam_base_sha256": "34b34b78c1d18cb8c6bf84cf9c00e135d6d6c965699f3c0e31ef1bc9dcb5be74",
+    "split_manifest_sha256": "8094449133cd200b9b19b6b8a77584d023b5b40b38fc7fb8b2ddffa631833e2a",
+    "device": "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+    "torch_version": "2.6.0+cu126",
+    "opencv_version": "4.12.0"
+  }
+}

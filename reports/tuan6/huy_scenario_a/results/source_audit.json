@@ -1,0 +1,170 @@
+{
+  "image_size": 224,
+  "input": "skull crop + grayscale CLAHE + resize",
+  "source_before": [
+    {
+      "dataset": "brisc2025",
+      "subset": "train",
+      "source": "classification",
+      "tumor": 0,
+      "n": 845
+    },
+    {
+      "dataset": "brisc2025",
+      "subset": "train",
+      "source": "segmentation",
+      "tumor": 1,
+      "n": 3355
+    },
+    {
+      "dataset": "brisc2025",
+      "subset": "val",
+      "source": "classification",
+      "tumor": 0,
+      "n": 181
+    },
+    {
+      "dataset": "brisc2025",
+      "subset": "val",
+      "source": "segmentation",
+      "tumor": 1,
+      "n": 719
+    },
+    {
+      "dataset": "indk214",
+      "subset": "train",
+      "source": "classification",
+      "tumor": 0,
+      "n": 1406
+    },
+    {
+      "dataset": "indk214",
+      "subset": "train",
+      "source": "classification",
+      "tumor": 1,
+      "n": 3521
+    },
+    {
+      "dataset": "indk214",
+      "subset": "train",
+      "source": "segmentation",
+      "tumor": 1,
+      "n": 1534
+    },
+    {
+      "dataset": "indk214",
+      "subset": "val",
+      "source": "classification",
+      "tumor": 0,
+      "n": 309
+    },
+    {
+      "dataset": "indk214",
+      "subset": "val",
+      "source": "classification",
+      "tumor": 1,
+      "n": 755
+    },
+    {
+      "dataset": "indk214",
+      "subset": "val",
+      "source": "segmentation",
+      "tumor": 1,
+      "n": 329
+    }
+  ],
+  "source_after": [
+    {
+      "dataset": "brisc2025",
+      "subset": "train",
+      "source": "classification",
+      "tumor": 0,
+      "n": 821
+    },
+    {
+      "dataset": "brisc2025",
+      "subset": "train",
+      "source": "segmentation",
+      "tumor": 1,
+      "n": 2401
+    },
+    {
+      "dataset": "brisc2025",
+      "subset": "val",
+      "source": "classification",
+      "tumor": 0,
+      "n": 180
+    },
+    {
+      "dataset": "brisc2025",
+      "subset": "val",
+      "source": "segmentation",
+      "tumor": 1,
+      "n": 716
+    },
+    {
+      "dataset": "indk214",
+      "subset": "train",
+      "source": "classification",
+      "tumor": 0,
+      "n": 664
+    },
+    {
+      "dataset": "indk214",
+      "subset": "train",
+      "source": "classification",
+      "tumor": 1,
+      "n": 2399
+    },
+    {
+      "dataset": "indk214",
+      "subset": "train",
+      "source": "segmentation",
+      "tumor": 1,
+      "n": 1093
+    },
+    {
+      "dataset": "indk214",
+      "subset": "val",
+      "source": "classification",
+      "tumor": 0,
+      "n": 247
+    },
+    {
+      "dataset": "indk214",
+      "subset": "val",
+      "source": "classification",
+      "tumor": 1,
+      "n": 755
+    },
+    {
+      "dataset": "indk214",
+      "subset": "val",
+      "source": "segmentation",
+      "tumor": 1,
+      "n": 329
+    }
+  ],
+  "navoneel_fingerprints_compared": 253,
+  "excluded_target_overlap": {
+    "raw_phash_correlation": 374,
+    "crop_phash_correlation": 25,
+    "mirrored_crop_phash_correlation": 22
+  },
+  "excluded_train_validation_overlap": {
+    "raw_phash_correlation": 1621,
+    "crop_phash_correlation": 30,
+    "mirrored_crop_phash_correlation": 1277
+  },
+  "method": {
+    "max_phash_hamming": 10,
+    "min_correlation": 0.965,
+    "includes_raw_crop_mirror": true,
+    "includes_team_dhash_exclusion": true
+  },
+  "annotation_files": {
+    "indk214": "e6b9c2e65a7834c02d42e0d3d43c58ad5ac94463adfc0fe34e94817e2d4de64c",
+    "brisc2025": "c72bf43bc7de3d4c40c7133a4b65c24dedf707a09f78c65e2c68127de7a542dd",
+    "team_audit": "29e2282b770f53523eee3ba46b3819f3e9bb078f403cd2f9b49491235f9e0ea5"
+  }
+}

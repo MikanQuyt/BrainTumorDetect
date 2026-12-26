@@ -1,0 +1,1681 @@
+{
+  "identity": {
+    "format_version": 1,
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "dataset": {
+      "dataset": "indk214",
+      "split_counts": {
+        "train": 1534,
+        "val": 329,
+        "test": 329
+      },
+      "records_sha256": "a4335261976b4fc3220b0b7f33e7666fdc62a8accb1cd7ddd9ebe8ed36bd631b",
+      "split_sha256": "84591d5907e0f5d093e21a136c7d4e9364ca29d6f0c7aa63129a4844e553993a",
+      "segmentation_files_sha256": "95b7a5591fc941871310daed0fad8e4b0efa27725558e97fae284dba43a2e073",
+      "classes": {
+        "train": {
+          "1": 388,
+          "2": 495,
+          "3": 651
+        },
+        "val": {
+          "1": 83,
+          "2": 106,
+          "3": 140
+        },
+        "test": {
+          "1": 83,
+          "2": 107,
+          "3": 139
+        }
+      },
+      "scope": "2192 mask pairs; classification-only images are not segmentation targets"
+    },
+    "prompt_cache_sha256": "86d30917fd768cf1037a62a7b07d8545a9cc395e07c3c60cb7bd0c3e0e0bc7e8",
+    "medsam_sha256": "34b34b78c1d18cb8c6bf84cf9c00e135d6d6c965699f3c0e31ef1bc9dcb5be74",
+    "config": {
+      "epochs": 15,
+      "patience": 5,
+      "min_delta": 0.0001,
+      "lr_lora": 0.0001,
+      "lr_decoder": 0.0001,
+      "weight_decay": 0.01,
+      "batch_size": 1,
+      "accumulation": 8,
+      "seed": 42,
+      "loss": "focal",
+      "amp": true,
+      "gradient_checkpointing": true,
+      "jitter": 10.0
+    },
+    "code": {
+      "engine/train_medsam_lora_huy.py": "66d3e6f7fcfe8935df5c5087cb3dc9270423caef801020216e6b8302fe57fd59",
+      "data/medsam_huy_week4.py": "05800d30b1ab28da7c7562b80ecb08eb3361b448e2428fe955c686d83e0a45f6",
+      "models/medsam_lora_huy.py": "5f4d5afbbb72259ca9691a9d35ad74d7caeefb9f4b83ec113c657f6e8e94c1ad",
+      "models/medsam_lora.py": "ebad61f1c1415d17493eb3d60ff626543f01232fa40286cd54b33188dc5ec1d8",
+      "models/vit_lora.py": "aa71354923cbf73622eaf34d285b491a056469e727d69cbecba0ac20682e9447",
+      "data/unified_dataset.py": "15a8e0cc2ca84194b8b41a573ed09f5ae56e167a3dead870d25a33a43aac5fcd",
+      "data/prepare_huy_week3.py": "dcaa86bc524382b256579d4a015c5da7c5f9b74eb24fa0853450535e955ee42a",
+      "engine/train_vit_lora_huy.py": "fd59cc0c141809f5f5f9a552604e85f82a7c9472da3232b4a3c13704a66bb5d8",
+      "utils/losses.py": "9d00d33e614498ca11bd505b89c483a8aa1d2eac06b730f4ab9efc6d1de3412b",
+      "utils/metrics.py": "cae58304901c1b53c63d12b1c8b72f93d0295d1f6be4c526d328014970d3cdec"
+    }
+  },
+  "best_epoch": 9,
+  "padding_selection": {
+    "selected_on": "LoRA automatic-prompt validation Dice only",
+    "selected_padding": 0.0,
+    "validation_mean_dice": {
+      "0.0": 0.7848820432053897,
+      "0.08": 0.7745830423719764
+    },
+    "tie_policy": "0%",
+    "padding_convention": "total width/height +8%; +4% each side; clip to image bounds",
+    "best_epoch": 9,
+    "identity": {
+      "format_version": 1,
+      "lora_r": 8,
+      "lora_alpha": 16,
+      "dataset": {
+        "dataset": "indk214",
+        "split_counts": {
+          "train": 1534,
+          "val": 329,
+          "test": 329
+        },
+        "records_sha256": "a4335261976b4fc3220b0b7f33e7666fdc62a8accb1cd7ddd9ebe8ed36bd631b",
+        "split_sha256": "84591d5907e0f5d093e21a136c7d4e9364ca29d6f0c7aa63129a4844e553993a",
+        "segmentation_files_sha256": "95b7a5591fc941871310daed0fad8e4b0efa27725558e97fae284dba43a2e073",
+        "classes": {
+          "train": {
+            "1": 388,
+            "2": 495,
+            "3": 651
+          },
+          "val": {
+            "1": 83,
+            "2": 106,
+            "3": 140
+          },
+          "test": {
+            "1": 83,
+            "2": 107,
+            "3": 139
+          }
+        },
+        "scope": "2192 mask pairs; classification-only images are not segmentation targets"
+      },
+      "prompt_cache_sha256": "86d30917fd768cf1037a62a7b07d8545a9cc395e07c3c60cb7bd0c3e0e0bc7e8",
+      "medsam_sha256": "34b34b78c1d18cb8c6bf84cf9c00e135d6d6c965699f3c0e31ef1bc9dcb5be74",
+      "config": {
+        "epochs": 15,
+        "patience": 5,
+        "min_delta": 0.0001,
+        "lr_lora": 0.0001,
+        "lr_decoder": 0.0001,
+        "weight_decay": 0.01,
+        "batch_size": 1,
+        "accumulation": 8,
+        "seed": 42,
+        "loss": "focal",
+        "amp": true,
+        "gradient_checkpointing": true,
+        "jitter": 10.0
+      },
+      "code": {
+        "engine/train_medsam_lora_huy.py": "66d3e6f7fcfe8935df5c5087cb3dc9270423caef801020216e6b8302fe57fd59",
+        "data/medsam_huy_week4.py": "05800d30b1ab28da7c7562b80ecb08eb3361b448e2428fe955c686d83e0a45f6",
+        "models/medsam_lora_huy.py": "5f4d5afbbb72259ca9691a9d35ad74d7caeefb9f4b83ec113c657f6e8e94c1ad",
+        "models/medsam_lora.py": "ebad61f1c1415d17493eb3d60ff626543f01232fa40286cd54b33188dc5ec1d8",
+        "models/vit_lora.py": "aa71354923cbf73622eaf34d285b491a056469e727d69cbecba0ac20682e9447",
+        "data/unified_dataset.py": "15a8e0cc2ca84194b8b41a573ed09f5ae56e167a3dead870d25a33a43aac5fcd",
+        "data/prepare_huy_week3.py": "dcaa86bc524382b256579d4a015c5da7c5f9b74eb24fa0853450535e955ee42a",
+        "engine/train_vit_lora_huy.py": "fd59cc0c141809f5f5f9a552604e85f82a7c9472da3232b4a3c13704a66bb5d8",
+        "utils/losses.py": "9d00d33e614498ca11bd505b89c483a8aa1d2eac06b730f4ab9efc6d1de3412b",
+        "utils/metrics.py": "cae58304901c1b53c63d12b1c8b72f93d0295d1f6be4c526d328014970d3cdec"
+      }
+    }
+  },
+  "mask_threshold_fixed": 0.5,
+  "hd95_unit": "pixels in original Week3 cropped image; empty masks are undefined",
+  "scope": "Tumor-positive DS2 segmentation subset; does not measure no-tumor specificity",
+  "groups": [
+    {
+      "variant": "pretrained",
+      "split": "val",
+      "prompt": "auto",
+      "padding": 0.0,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.7396948084021991,
+          "sd": 0.22758997281249618,
+          "median": 0.8017279715392923,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.6287395283118964,
+          "sd": 0.23719567939710126,
+          "median": 0.6690700880076343,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 21.945476429435942,
+          "sd": 22.42945887601182,
+          "median": 14.317821063276353,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7469257073723612,
+            "sd": 0.2535886382256487,
+            "median": 0.8350515463917526,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.6475097571594843,
+            "sd": 0.262071620628699,
+            "median": 0.7168141592920354,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 22.28701274307458,
+            "sd": 22.219130599739053,
+            "median": 13.98739259092286,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 106,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7006579183067928,
+            "sd": 0.21822850155180504,
+            "median": 0.7531722212567232,
+            "n_defined": 106
+          },
+          "iou": {
+            "mean": 0.5752927165638464,
+            "sd": 0.22120972930185442,
+            "median": 0.6040777829573452,
+            "n_defined": 106
+          },
+          "hd95_pixels": {
+            "mean": 29.64830551387606,
+            "sd": 26.495023114502594,
+            "median": 22.91649111334267,
+            "n_defined": 106
+          }
+        },
+        "pituitary": {
+          "n": 140,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.764964420799268,
+            "sd": 0.2155891272690466,
+            "median": 0.8320278509305552,
+            "n_defined": 140
+          },
+          "iou": {
+            "mean": 0.6580783358186356,
+            "sd": 0.22808859892094258,
+            "median": 0.7123700409354944,
+            "n_defined": 140
+          },
+          "hd95_pixels": {
+            "mean": 15.910852165274095,
+            "sd": 16.84075881142506,
+            "median": 10.700237713501828,
+            "n_defined": 140
+          }
+        }
+      }
+    },
+    {
+      "variant": "pretrained",
+      "split": "val",
+      "prompt": "auto",
+      "padding": 0.08,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.7590738532786302,
+          "sd": 0.2271863888828018,
+          "median": 0.8324225865209471,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.6545506707492393,
+          "sd": 0.23976023338298666,
+          "median": 0.7129485179407177,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 20.710668691254554,
+          "sd": 22.338862417005586,
+          "median": 13.390247534693396,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7583650941841014,
+            "sd": 0.25156034052468557,
+            "median": 0.8509157509157509,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.6625595257528955,
+            "sd": 0.2636938321371154,
+            "median": 0.7405164169588779,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 21.60694339546872,
+            "sd": 22.970478964631692,
+            "median": 13.049858973161355,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 106,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7179574511130694,
+            "sd": 0.21518042827934813,
+            "median": 0.7756329356861712,
+            "n_defined": 106
+          },
+          "iou": {
+            "mean": 0.5959760467602164,
+            "sd": 0.22093762777005177,
+            "median": 0.6334978896855386,
+            "n_defined": 106
+          },
+          "hd95_pixels": {
+            "mean": 28.682976048814073,
+            "sd": 25.745069977948006,
+            "median": 21.19596173000338,
+            "n_defined": 106
+          }
+        },
+        "pituitary": {
+          "n": 140,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7906250363814542,
+            "sd": 0.2172377750726532,
+            "median": 0.8768625375437624,
+            "n_defined": 140
+          },
+          "iou": {
+            "mean": 0.6941519220173321,
+            "sd": 0.2313437572190021,
+            "median": 0.7807261063460045,
+            "n_defined": 140
+          },
+          "hd95_pixels": {
+            "mean": 14.143130260175377,
+            "sd": 16.529057500700112,
+            "median": 8.355170722088442,
+            "n_defined": 140
+          }
+        }
+      }
+    },
+    {
+      "variant": "pretrained",
+      "split": "val",
+      "prompt": "oracle_gt",
+      "padding": 0.0,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.8445265022999834,
+          "sd": 0.1044750837098762,
+          "median": 0.8714697406340057,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.7437103389682286,
+          "sd": 0.143294713137823,
+          "median": 0.7722165474974464,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 11.235190795254885,
+          "sd": 8.674278372629415,
+          "median": 8.98606797749979,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8434088637312837,
+            "sd": 0.1250750756713703,
+            "median": 0.8751816443594647,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.7465507577040285,
+            "sd": 0.16390141996335103,
+            "median": 0.7780648670701027,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 11.148234435055473,
+            "sd": 7.661924942309005,
+            "median": 9.219544457292887,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 106,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8190821589703267,
+            "sd": 0.10008992340932113,
+            "median": 0.8419867155440915,
+            "n_defined": 106
+          },
+          "iou": {
+            "mean": 0.704831615879831,
+            "sd": 0.13456807570658402,
+            "median": 0.7270961619314629,
+            "n_defined": 106
+          },
+          "hd95_pixels": {
+            "mean": 15.14625518689915,
+            "sd": 10.650653682586865,
+            "median": 12.432941545019276,
+            "n_defined": 106
+          }
+        },
+        "pituitary": {
+          "n": 140,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8644541051153101,
+            "sd": 0.08980916832603171,
+            "median": 0.8908617424242424,
+            "n_defined": 140
+          },
+          "iou": {
+            "mean": 0.7714631239132194,
+            "sd": 0.1303564880210367,
+            "median": 0.8032017897306984,
+            "n_defined": 140
+          },
+          "hd95_pixels": {
+            "mean": 8.325509026556736,
+            "sd": 6.0855844541091395,
+            "median": 7.106076496631101,
+            "n_defined": 140
+          }
+        }
+      }
+    },
+    {
+      "variant": "pretrained",
+      "split": "val",
+      "prompt": "oracle_gt",
+      "padding": 0.08,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.8692140214741982,
+          "sd": 0.0916198106318331,
+          "median": 0.8950146627565982,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.7790226783978192,
+          "sd": 0.12903456512252648,
+          "median": 0.8099787685774947,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 10.148793562808391,
+          "sd": 8.95540967298741,
+          "median": 7.0710678118654755,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8659582863927934,
+            "sd": 0.11524510634052398,
+            "median": 0.9008746355685131,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.7789401378282762,
+            "sd": 0.15421677097525932,
+            "median": 0.8196286472148541,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 10.45699141244844,
+            "sd": 8.131205792321902,
+            "median": 7.742182876391689,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 106,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8466315181214056,
+            "sd": 0.0937541735261092,
+            "median": 0.86941192340274,
+            "n_defined": 106
+          },
+          "iou": {
+            "mean": 0.7444698747968195,
+            "sd": 0.1301891292995932,
+            "median": 0.7689909517206724,
+            "n_defined": 106
+          },
+          "hd95_pixels": {
+            "mean": 14.05914366581419,
+            "sd": 11.108493412207912,
+            "median": 10.259033473311463,
+            "n_defined": 106
+          }
+        },
+        "pituitary": {
+          "n": 140,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.888242388382431,
+            "sd": 0.06762440109774172,
+            "median": 0.9125546743322752,
+            "n_defined": 140
+          },
+          "iou": {
+            "mean": 0.8052330216048055,
+            "sd": 0.10417834614197713,
+            "median": 0.8391729770378272,
+            "n_defined": 140
+          },
+          "hd95_pixels": {
+            "mean": 7.005382616817403,
+            "sd": 5.946357534733396,
+            "median": 5.0,
+            "n_defined": 140
+          }
+        }
+      }
+    },
+    {
+      "variant": "pretrained",
+      "split": "test",
+      "prompt": "auto",
+      "padding": 0.0,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.7240756988591407,
+          "sd": 0.23803439820768182,
+          "median": 0.8025392582692951,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.6118680631161066,
+          "sd": 0.24358645343481458,
+          "median": 0.6702008928571429,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 24.032354102004263,
+          "sd": 28.150752948794967,
+          "median": 14.845819609901486,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.6942531186560246,
+            "sd": 0.2913353928310678,
+            "median": 0.8108108108108109,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.5936749861878643,
+            "sd": 0.2859447821653664,
+            "median": 0.6818181818181818,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 26.712097156795163,
+            "sd": 28.56946305288542,
+            "median": 17.21969208771332,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 107,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.6690884505459451,
+            "sd": 0.23856850481904218,
+            "median": 0.7130242825607064,
+            "n_defined": 107
+          },
+          "iou": {
+            "mean": 0.5426482637447184,
+            "sd": 0.22945548511442415,
+            "median": 0.5540308747855918,
+            "n_defined": 107
+          },
+          "hd95_pixels": {
+            "mean": 33.543584034481135,
+            "sd": 31.042563203266354,
+            "median": 23.706539182259394,
+            "n_defined": 107
+          }
+        },
+        "pituitary": {
+          "n": 139,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7842117400560515,
+            "sd": 0.1843859163816834,
+            "median": 0.8393039918116684,
+            "n_defined": 139
+          },
+          "iou": {
+            "mean": 0.6760158610857661,
+            "sd": 0.20962320560356243,
+            "median": 0.7231040564373897,
+            "n_defined": 139
+          },
+          "hd95_pixels": {
+            "mean": 15.110625495366342,
+            "sd": 22.44370827548113,
+            "median": 9.219544457292887,
+            "n_defined": 139
+          }
+        }
+      }
+    },
+    {
+      "variant": "pretrained",
+      "split": "test",
+      "prompt": "auto",
+      "padding": 0.08,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.7431377937737063,
+          "sd": 0.23950406998932572,
+          "median": 0.8278920783540717,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.6376141151216165,
+          "sd": 0.24900079532445588,
+          "median": 0.7063275173428631,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 23.218798481990163,
+          "sd": 28.6076136826809,
+          "median": 13.038404810405298,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7044632451848246,
+            "sd": 0.29420149916016936,
+            "median": 0.8211810368727475,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.6089292081712425,
+            "sd": 0.29509365788667263,
+            "median": 0.6966133584195673,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 26.937332398531694,
+            "sd": 29.272988440444006,
+            "median": 18.001387818865997,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 107,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.6860601723934919,
+            "sd": 0.23896172227093132,
+            "median": 0.737872340425532,
+            "n_defined": 107
+          },
+          "iou": {
+            "mean": 0.5632511861966034,
+            "sd": 0.2332716068078613,
+            "median": 0.5846257585974376,
+            "n_defined": 107
+          },
+          "hd95_pixels": {
+            "mean": 32.74136264541946,
+            "sd": 31.38529170329041,
+            "median": 24.25891168304426,
+            "n_defined": 107
+          }
+        },
+        "pituitary": {
+          "n": 139,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8101686788137071,
+            "sd": 0.1819213528703619,
+            "median": 0.8768248175182481,
+            "n_defined": 139
+          },
+          "iou": {
+            "mean": 0.7119859185162742,
+            "sd": 0.20849700482693484,
+            "median": 0.7806661251015434,
+            "n_defined": 139
+          },
+          "hd95_pixels": {
+            "mean": 13.668059772926267,
+            "sd": 22.558130867743564,
+            "median": 7.067514421272201,
+            "n_defined": 139
+          }
+        }
+      }
+    },
+    {
+      "variant": "pretrained",
+      "split": "test",
+      "prompt": "oracle_gt",
+      "padding": 0.0,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.8420885827290632,
+          "sd": 0.10021321710097623,
+          "median": 0.8610421836228288,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.7391810612268587,
+          "sd": 0.13934453888819728,
+          "median": 0.7559912854030502,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 11.807780246083555,
+          "sd": 9.153239222630171,
+          "median": 9.703650967387269,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8423586511540277,
+            "sd": 0.10707380692181352,
+            "median": 0.8670732266495483,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.7407127715557146,
+            "sd": 0.14464268330377322,
+            "median": 0.7653391614052129,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 12.021201076779727,
+            "sd": 8.964107602855718,
+            "median": 9.85645337201844,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 107,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8028356582056637,
+            "sd": 0.10063997783504956,
+            "median": 0.8146483342147012,
+            "n_defined": 107
+          },
+          "iou": {
+            "mean": 0.6818029253804282,
+            "sd": 0.1352288665376609,
+            "median": 0.6872629935311175,
+            "n_defined": 107
+          },
+          "hd95_pixels": {
+            "mean": 16.633421976459893,
+            "sd": 10.470247312440211,
+            "median": 13.954866898020091,
+            "n_defined": 107
+          }
+        },
+        "pituitary": {
+          "n": 139,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8721435988782124,
+            "sd": 0.08469242458091952,
+            "median": 0.8948588572207827,
+            "n_defined": 139
+          },
+          "iou": {
+            "mean": 0.7824352236604778,
+            "sd": 0.12342487042054616,
+            "median": 0.8097235932872655,
+            "n_defined": 139
+          },
+          "hd95_pixels": {
+            "mean": 7.965639281349376,
+            "sd": 5.850516589307834,
+            "median": 5.983095189484526,
+            "n_defined": 139
+          }
+        }
+      }
+    },
+    {
+      "variant": "pretrained",
+      "split": "test",
+      "prompt": "oracle_gt",
+      "padding": 0.08,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.8659024888717075,
+          "sd": 0.08882593722256296,
+          "median": 0.8880780044266315,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.773351578903792,
+          "sd": 0.12673452201885393,
+          "median": 0.7986873251560146,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 10.832386669425423,
+          "sd": 10.463172843197167,
+          "median": 7.644944591370316,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8641746135633276,
+            "sd": 0.0975240985511378,
+            "median": 0.8880780044266315,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.7722547086363337,
+            "sd": 0.1358647532851511,
+            "median": 0.7986873251560146,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 10.99439212127019,
+            "sd": 8.678181855227065,
+            "median": 7.9525624189766635,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 107,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.826827195761235,
+            "sd": 0.09796713656645972,
+            "median": 0.8389976407575082,
+            "n_defined": 107
+          },
+          "iou": {
+            "mean": 0.7159304815744443,
+            "sd": 0.1354882551224093,
+            "median": 0.7226493848857645,
+            "n_defined": 107
+          },
+          "hd95_pixels": {
+            "mean": 16.36531749009983,
+            "sd": 13.871773951162144,
+            "median": 11.627084260620009,
+            "n_defined": 107
+          }
+        },
+        "pituitary": {
+          "n": 139,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8970137839322552,
+            "sd": 0.05974174874177574,
+            "median": 0.9103086779266162,
+            "n_defined": 139
+          },
+          "iou": {
+            "mean": 0.8182083965040746,
+            "sd": 0.0923182315513535,
+            "median": 0.8353821485836451,
+            "n_defined": 139
+          },
+          "hd95_pixels": {
+            "mean": 6.476487026869469,
+            "sd": 4.978906061886389,
+            "median": 4.551315561749646,
+            "n_defined": 139
+          }
+        }
+      }
+    },
+    {
+      "variant": "lora",
+      "split": "val",
+      "prompt": "auto",
+      "padding": 0.0,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.7848820432053897,
+          "sd": 0.21390135792926523,
+          "median": 0.8591703056768559,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.6849731065029612,
+          "sd": 0.22720903963336364,
+          "median": 0.75311004784689,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 19.64788074138582,
+          "sd": 22.297594658253626,
+          "median": 12.041594578792296,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7717403667980389,
+            "sd": 0.23541835058321797,
+            "median": 0.8470661672908864,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.6749771558190371,
+            "sd": 0.2512292422352435,
+            "median": 0.7347049269085003,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 21.58289818662645,
+            "sd": 22.674251375298205,
+            "median": 13.021122645722915,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 106,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.753640075805647,
+            "sd": 0.20499245303397104,
+            "median": 0.8155829885068564,
+            "n_defined": 106
+          },
+          "iou": {
+            "mean": 0.6388076117711852,
+            "sd": 0.2141589837310746,
+            "median": 0.6885952981478705,
+            "n_defined": 106
+          },
+          "hd95_pixels": {
+            "mean": 27.306803083378746,
+            "sd": 25.463453837416402,
+            "median": 17.958150098659132,
+            "n_defined": 106
+          }
+        },
+        "pituitary": {
+          "n": 140,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8163278123924101,
+            "sd": 0.2041674058425044,
+            "median": 0.8867274192077341,
+            "n_defined": 140
+          },
+          "iou": {
+            "mean": 0.7258531518482041,
+            "sd": 0.215800894125929,
+            "median": 0.7965053834091128,
+            "n_defined": 140
+          },
+          "hd95_pixels": {
+            "mean": 12.701793482769931,
+            "sd": 16.868917777222435,
+            "median": 6.815967004366369,
+            "n_defined": 140
+          }
+        }
+      }
+    },
+    {
+      "variant": "lora",
+      "split": "val",
+      "prompt": "auto",
+      "padding": 0.08,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.7745830423719764,
+          "sd": 0.20896398812618777,
+          "median": 0.8481029276618091,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.6689396706468549,
+          "sd": 0.22117736316940173,
+          "median": 0.7362662411670846,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 20.341046686971612,
+          "sd": 22.21395587283933,
+          "median": 12.589537363407594,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7516552441926708,
+            "sd": 0.22755478934174928,
+            "median": 0.8357588357588358,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.644527205365022,
+            "sd": 0.23980472718199716,
+            "median": 0.7178571428571429,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 22.85334136917887,
+            "sd": 23.00268014586267,
+            "median": 12.653322415561236,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 106,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7432438372215499,
+            "sd": 0.2028179487862987,
+            "median": 0.8110101396840801,
+            "n_defined": 106
+          },
+          "iou": {
+            "mean": 0.6242877563004644,
+            "sd": 0.21024700638253332,
+            "median": 0.6821031753984679,
+            "n_defined": 106
+          },
+          "hd95_pixels": {
+            "mean": 28.085511009628426,
+            "sd": 24.74705553335821,
+            "median": 19.9811791551599,
+            "n_defined": 106
+          }
+        },
+        "pituitary": {
+          "n": 140,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8119042066207446,
+            "sd": 0.197364753059936,
+            "median": 0.8835125492434223,
+            "n_defined": 140
+          },
+          "iou": {
+            "mean": 0.7172206530690659,
+            "sd": 0.20951297068699304,
+            "median": 0.7913337167502852,
+            "n_defined": 140
+          },
+          "hd95_pixels": {
+            "mean": 12.987948995365718,
+            "sd": 16.902605487315096,
+            "median": 7.280109889280518,
+            "n_defined": 140
+          }
+        }
+      }
+    },
+    {
+      "variant": "lora",
+      "split": "val",
+      "prompt": "oracle_gt",
+      "padding": 0.0,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.9258157151303948,
+          "sd": 0.04394628672132461,
+          "median": 0.9371137768084333,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.8647180580578803,
+          "sd": 0.06992478187001677,
+          "median": 0.8816689466484268,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 5.980558167360348,
+          "sd": 5.238885747337508,
+          "median": 4.123105625617661,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9278352561601274,
+            "sd": 0.04243878390361009,
+            "median": 0.9393562155433043,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.8681139812208838,
+            "sd": 0.06992691054912022,
+            "median": 0.8856472166331322,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 6.761948946880817,
+            "sd": 6.3878158320224285,
+            "median": 5.0,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 106,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9182468169557322,
+            "sd": 0.05674752573891474,
+            "median": 0.935327340632258,
+            "n_defined": 106
+          },
+          "iou": {
+            "mean": 0.8533180021564938,
+            "sd": 0.08635755690622354,
+            "median": 0.8785117276357851,
+            "n_defined": 106
+          },
+          "hd95_pixels": {
+            "mean": 7.460618042142843,
+            "sd": 5.639983966111057,
+            "median": 5.830951894845301,
+            "n_defined": 106
+          }
+        },
+        "pituitary": {
+          "n": 140,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9303491529950126,
+            "sd": 0.03154926491035067,
+            "median": 0.9383388869480218,
+            "n_defined": 140
+          },
+          "iou": {
+            "mean": 0.8713362316508639,
+            "sd": 0.053568382966424556,
+            "median": 0.8838409556926068,
+            "n_defined": 140
+          },
+          "hd95_pixels": {
+            "mean": 4.39668830002361,
+            "sd": 3.47885865602496,
+            "median": 3.1622776601683795,
+            "n_defined": 140
+          }
+        }
+      }
+    },
+    {
+      "variant": "lora",
+      "split": "val",
+      "prompt": "oracle_gt",
+      "padding": 0.08,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.9109950728079298,
+          "sd": 0.050397950408675146,
+          "median": 0.9222982472584123,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.8401134453437525,
+          "sd": 0.07781266755213626,
+          "median": 0.855801008871108,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 7.424689898798862,
+          "sd": 6.774021428252506,
+          "median": 5.0,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9121078021053477,
+            "sd": 0.04838550586384253,
+            "median": 0.9213517199575694,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.8418045560651469,
+            "sd": 0.0772517740595578,
+            "median": 0.8541725203708908,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 8.278075737831898,
+            "sd": 7.010370457797235,
+            "median": 5.385164807134504,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 106,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8965144560982456,
+            "sd": 0.06623851838231372,
+            "median": 0.9203491236292061,
+            "n_defined": 106
+          },
+          "iou": {
+            "mean": 0.8182297026724837,
+            "sd": 0.09781888919404454,
+            "median": 0.8524567174533055,
+            "n_defined": 106
+          },
+          "hd95_pixels": {
+            "mean": 9.905345627353574,
+            "sd": 8.317419444614307,
+            "median": 7.0710678118654755,
+            "n_defined": 106
+          }
+        },
+        "pituitary": {
+          "n": 140,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9212992788046502,
+            "sd": 0.03210185387434207,
+            "median": 0.9274576526211105,
+            "n_defined": 140
+          },
+          "iou": {
+            "mean": 0.8556799777243148,
+            "sd": 0.05411115343106472,
+            "median": 0.864728284064741,
+            "n_defined": 140
+          },
+          "hd95_pixels": {
+            "mean": 5.04054324260928,
+            "sd": 4.0222250891702105,
+            "median": 4.0,
+            "n_defined": 140
+          }
+        }
+      }
+    },
+    {
+      "variant": "lora",
+      "split": "test",
+      "prompt": "auto",
+      "padding": 0.0,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.7725425456578481,
+          "sd": 0.22920115343620323,
+          "median": 0.8624527042065435,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.6733296449964127,
+          "sd": 0.24057417061076342,
+          "median": 0.7581686558403443,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 21.57727225628697,
+          "sd": 29.017618996697472,
+          "median": 10.246492523530563,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7108821442779726,
+            "sd": 0.2917024819526982,
+            "median": 0.8586675468999285,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.6167688382648586,
+            "sd": 0.29644687045791485,
+            "median": 0.7523378000578425,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 26.136437168987108,
+            "sd": 29.96646929493416,
+            "median": 15.246177635954432,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 107,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.7311851434675791,
+            "sd": 0.23888033288224908,
+            "median": 0.803690036900369,
+            "n_defined": 107
+          },
+          "iou": {
+            "mean": 0.6198629770287034,
+            "sd": 0.23842222925515053,
+            "median": 0.6718075262183837,
+            "n_defined": 107
+          },
+          "hd95_pixels": {
+            "mean": 30.600170279902404,
+            "sd": 31.760664809401344,
+            "median": 20.8806130178211,
+            "n_defined": 107
+          }
+        },
+        "pituitary": {
+          "n": 139,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8411976201102828,
+            "sd": 0.14868859818463537,
+            "median": 0.8823911630929174,
+            "n_defined": 139
+          },
+          "iou": {
+            "mean": 0.7482611588903975,
+            "sd": 0.1785538337194329,
+            "median": 0.7895348837209303,
+            "n_defined": 139
+          },
+          "hd95_pixels": {
+            "mean": 11.909209117575017,
+            "sd": 22.87217430724165,
+            "median": 6.0,
+            "n_defined": 139
+          }
+        }
+      }
+    },
+    {
+      "variant": "lora",
+      "split": "test",
+      "prompt": "auto",
+      "padding": 0.08,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.7609994812237675,
+          "sd": 0.2238259666825325,
+          "median": 0.8379424149311483,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.6554921305269786,
+          "sd": 0.23356101965558237,
+          "median": 0.7210851042992851,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 23.02352432088504,
+          "sd": 29.163241406275723,
+          "median": 13.0,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.6949217036548806,
+            "sd": 0.2838659711077217,
+            "median": 0.8164985314774613,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.592976374266637,
+            "sd": 0.28568716708894437,
+            "median": 0.6899007337073803,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 28.491564494351554,
+            "sd": 29.997617192945455,
+            "median": 17.01322386466688,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 107,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.722216031438449,
+            "sd": 0.23234218479992366,
+            "median": 0.8027950310559007,
+            "n_defined": 107
+          },
+          "iou": {
+            "mean": 0.605861469927269,
+            "sd": 0.229728210333347,
+            "median": 0.6705577172503242,
+            "n_defined": 107
+          },
+          "hd95_pixels": {
+            "mean": 32.06657121610242,
+            "sd": 32.09066036944344,
+            "median": 23.018469536476275,
+            "n_defined": 107
+          }
+        },
+        "pituitary": {
+          "n": 139,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.8303108816931682,
+            "sd": 0.1452463256295872,
+            "median": 0.8765903307888041,
+            "n_defined": 139
+          },
+          "iou": {
+            "mean": 0.7310265798347289,
+            "sd": 0.17497165017236938,
+            "median": 0.7802944507361268,
+            "n_defined": 139
+          },
+          "hd95_pixels": {
+            "mean": 12.797241211633386,
+            "sd": 22.561688424817223,
+            "median": 6.082762530298219,
+            "n_defined": 139
+          }
+        }
+      }
+    },
+    {
+      "variant": "lora",
+      "split": "test",
+      "prompt": "oracle_gt",
+      "padding": 0.0,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.9251459512128004,
+          "sd": 0.042785315926334964,
+          "median": 0.935491723466407,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.8634158480543035,
+          "sd": 0.06832807277232077,
+          "median": 0.8788017379373427,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 6.016024506517018,
+          "sd": 5.056604273215043,
+          "median": 4.123105625617661,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9268778639288283,
+            "sd": 0.04128339736140205,
+            "median": 0.9371865297348937,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.8663441772493823,
+            "sd": 0.0690978316718212,
+            "median": 0.8817977528089888,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 6.170451750503666,
+            "sd": 4.759257106809394,
+            "median": 4.4606611916055625,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 107,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9213054694525209,
+            "sd": 0.051606282059770796,
+            "median": 0.9354051054384018,
+            "n_defined": 107
+          },
+          "iou": {
+            "mean": 0.8577300036505552,
+            "sd": 0.07721800146009032,
+            "median": 0.8786488740617181,
+            "n_defined": 107
+          },
+          "hd95_pixels": {
+            "mean": 7.953825389900591,
+            "sd": 6.342668179837071,
+            "median": 5.385164807134504,
+            "n_defined": 107
+          }
+        },
+        "pituitary": {
+          "n": 139,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9270681295791282,
+            "sd": 0.03571590459097498,
+            "median": 0.9355692850838482,
+            "n_defined": 139
+          },
+          "iou": {
+            "mean": 0.8660441504140842,
+            "sd": 0.06035302574889412,
+            "median": 0.87893864013267,
+            "n_defined": 139
+          },
+          "hd95_pixels": {
+            "mean": 4.432124105272887,
+            "sd": 3.310678816616444,
+            "median": 3.605551275463989,
+            "n_defined": 139
+          }
+        }
+      }
+    },
+    {
+      "variant": "lora",
+      "split": "test",
+      "prompt": "oracle_gt",
+      "padding": 0.08,
+      "overall": {
+        "n": 329,
+        "n_pred_empty": 0,
+        "dice": {
+          "mean": 0.9104959813420703,
+          "sd": 0.0489552008180976,
+          "median": 0.9213075060532687,
+          "n_defined": 329
+        },
+        "iou": {
+          "mean": 0.8390739578443456,
+          "sd": 0.07576816232452992,
+          "median": 0.8540965207631874,
+          "n_defined": 329
+        },
+        "hd95_pixels": {
+          "mean": 7.598751038038879,
+          "sd": 7.228395407920843,
+          "median": 5.0,
+          "n_defined": 329
+        }
+      },
+      "per_class": {
+        "glioma": {
+          "n": 83,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9126803502448104,
+            "sd": 0.045760456921329004,
+            "median": 0.9249791608780217,
+            "n_defined": 83
+          },
+          "iou": {
+            "mean": 0.8424519796839955,
+            "sd": 0.07386534550402278,
+            "median": 0.8604290514344792,
+            "n_defined": 83
+          },
+          "hd95_pixels": {
+            "mean": 7.918260201732008,
+            "sd": 6.363719785109564,
+            "median": 5.0,
+            "n_defined": 83
+          }
+        },
+        "meningioma": {
+          "n": 107,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9013049618026454,
+            "sd": 0.05920026368239389,
+            "median": 0.917188046477286,
+            "n_defined": 107
+          },
+          "iou": {
+            "mean": 0.8249016349396574,
+            "sd": 0.08598857721288387,
+            "median": 0.8470427792133218,
+            "n_defined": 107
+          },
+          "hd95_pixels": {
+            "mean": 10.480794696331273,
+            "sd": 9.262312695478183,
+            "median": 7.211102550927978,
+            "n_defined": 107
+          }
+        },
+        "pituitary": {
+          "n": 139,
+          "n_pred_empty": 0,
+          "dice": {
+            "mean": 0.9162667473261785,
+            "sd": 0.04071997962761226,
+            "median": 0.9251224632610217,
+            "n_defined": 139
+          },
+          "iou": {
+            "mean": 0.8479664955285952,
+            "sd": 0.0669409078639767,
+            "median": 0.8606770833333334,
+            "n_defined": 139
+          },
+          "hd95_pixels": {
+            "mean": 5.189413397579773,
+            "sd": 4.677459856121227,
+            "median": 3.605551275463989,
+            "n_defined": 139
+          }
+        }
+      }
+    }
+  ]
+}

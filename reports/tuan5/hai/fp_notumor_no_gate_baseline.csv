@@ -1,0 +1,4 @@
+dataset,n_tested,fp_nonempty_post,fpr_no_gate_pct,raw_mean_px,post_mean_px,post_mean_area_pct,mean_latency_ms
+BRISC2025_Test,50,50,100.0,1960.9,1867.7,0.935,388.75
+Indk214_DS2_Test,50,50,100.0,1193.0,1116.1,1.029,365.84
+Indk214_DS2_All,50,50,100.0,1149.3,1117.4,0.933,367.58

@@ -1,0 +1,8 @@
+stage,tumor_mean_ms,tumor_median_ms,tumor_p95_ms,tumor_share_pct,early_exit_mean_ms,early_exit_share_pct
+preprocess,2.839,2.29,5.929,0.81,2.71,6.08
+stage1_classify,50.093,34.97,111.142,14.26,41.33,92.78
+prompt_gen,0.36,0.287,0.701,0.1,0.0,0.0
+stage2_encode,161.755,157.254,193.274,46.03,0.0,0.0
+stage2_decode,23.618,17.73,59.055,6.72,0.0,0.0
+postprocess,82.188,60.984,177.393,23.39,0.0,0.0
+total,351.376,300.9,548.767,100.0,44.546,100.0

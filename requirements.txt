@@ -1,0 +1,36 @@
+# BrainTumorDetect — Core Runtime Dependencies (Colab GPU / Linux / Windows)
+# Note: Install PyTorch + TorchVision matching your CUDA version first (or keep Google Colab's preinstalled CUDA build):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
+
+# Deep Learning, ViT-LoRA & MedSAM
+transformers>=4.46.0
+peft>=0.14.0
+accelerate>=1.0.0
+huggingface-hub>=0.26.0
+safetensors>=0.4.5
+timm>=1.0.0
+segment-anything==1.0
+
+# Medical Imaging, Computer Vision & Augmentation
+numpy>=1.26.0,<3.0.0
+scipy>=1.13.0
+opencv-python-headless>=4.10.0
+albumentations>=2.0.0
+Pillow>=10.4.0
+nibabel>=5.2.0
+h5py>=3.11.0
+
+# Evaluation, Analysis & Config
+scikit-learn>=1.5.0
+pandas>=2.2.0
+matplotlib>=3.9.0
+PyYAML>=6.0.1
+tqdm>=4.66.0
+
+# Week 7 REST API backend for Next.js MRI Studio
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.12
+
+# Optional reporting utilities (uncomment if needed):
+# python-docx>=1.1.0

@@ -1,0 +1,16 @@
+{
+  "data_dir": "dataset/brats2020_raw",
+  "out_dir": "dataset/brats2020_png",
+  "limit": null,
+  "seed": 42,
+  "val_ratio": 0.15,
+  "test_ratio": 0.15,
+  "min_brain_area": 500,
+  "min_tumor_area": 1,
+  "neg_ratio": 1.5,
+  "balance_splits": [
+    "train"
+  ],
+  "dtype": "float16",
+  "n_cases_processed": 369
+}
