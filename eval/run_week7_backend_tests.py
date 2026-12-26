@@ -734,10 +734,26 @@ def _build_markdown_report(summary: dict[str, Any], ds_rows: list[dict[str, Any]
             f"{dice_str} | {st['mean_latency_ms']:.1f} | {spd_str} | {cal_str} |"
         )
 
+    ds4_src = summary["datasets"].get("ds4_brats2020", {}).get("medsam_weight_source", "")
+    if ds4_src == "medsam_lora":
+        ds4_note = (
+            "> **Nguồn trọng số DS4 (BraTS 2020)**: Kiểm thử cục bộ đã nạp trực tiếp trọng số "
+            "`checkpoints/tuan3/bao/loss_best.pth` (ViT-LoRA nhị phân 2 lớp) và "
+            "`checkpoints/tuan4/bao/best_medsam_lora.pt` (`medsam_lora`), đạt phát hiện đúng "
+            f"{summary['datasets']['ds4_brats2020']['n_tumor_detection_correct']}/"
+            f"{summary['datasets']['ds4_brats2020']['n_images']} mẫu."
+        )
+    else:
+        ds4_note = (
+            "> **Lưu ý minh bạch về nguồn trọng số DS4 (BraTS 2020)**: Trọng số `best_medsam_lora.pt` "
+            "chưa có trên đĩa cục bộ nên kiểm thử chạy dự phòng bằng `checkpoints/medsam_vit_b.pth` "
+            f"(`{ds4_src}`)."
+        )
+
     lines.extend(
         [
             "",
-            "> **Lưu ý minh bạch về nguồn trọng số DS4 (BraTS 2020)**: Trọng số `best_medsam_lora.pt` Tuần 4 và bản ViT-LoRA nhị phân đã sửa lỗi của Lâm Gia Bảo hiện lưu trên Google Drive và chưa đồng bộ vào `checkpoints/`. Khi chạy cục bộ không truyền `--brats-medsam-lora-ckpt`, kiểm thử sử dụng `checkpoints/tuan3/bao/loss_best.pth` (bản 4 lớp cũ trước khi sửa nhãn nhị phân — nên 3/3 lát không u vẫn kích hoạt Stage 2 thay vì ngắt sớm như kết quả `97.07%` Specificity trên Colab Tuần 5) kết hợp `checkpoints/medsam_vit_b.pth` gốc (`medsam_base_fallback`).",
+            ds4_note,
             ">",
             "> **Tuyên bố miễn trừ lâm sàng (Clinical Decision-Support Disclaimer)**: Hệ thống chỉ phục vụ mục đích nghiên cứu học thuật và hỗ trợ sàng lọc, khoanh vùng sơ bộ trên ảnh MRI 2D; KHÔNG thay thế chẩn đoán lâm sàng của bác sĩ chuyên khoa Chẩn đoán hình ảnh.",
             "",

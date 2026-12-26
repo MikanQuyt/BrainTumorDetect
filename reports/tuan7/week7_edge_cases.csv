@@ -1,17 +1,17 @@
 case_id,category,passed,expected,actual,latency_ms,notes
-edge_01_real_notumor_ds3,No Tumor,True,"ok=True, early_exit=True, area_px=0","ok=True, early_exit=True, p_tumor=0.0035, area_px=0",274.61,brisc2025_train_02478_no_ax_t1.png
-edge_02_real_notumor_ds2_raw,No Tumor,True,"ok=True, early_exit=True, area_px=0","ok=True, early_exit=True, p_tumor=0.0011, area_px=0",282.91,enh_Tr-noTr_0002.jpg
-edge_03_missing_file,Invalid File,True,"ok=False, error_code=FILE_NOT_FOUND","ok=False, error_code=FILE_NOT_FOUND",0.64,
-edge_04_wrong_format_txt,Invalid Format,True,"ok=False, error_code=UNSUPPORTED_FORMAT","ok=False, error_code=UNSUPPORTED_FORMAT",0.24,
-edge_05_corrupt_fake_png,Corrupt File,True,"ok=False, error_code=CORRUPT_IMAGE","ok=False, error_code=CORRUPT_IMAGE",1.87,
-edge_06_zero_byte_png,Corrupt File,True,"ok=False, error_code=CORRUPT_IMAGE","ok=False, error_code=CORRUPT_IMAGE",0.25,
-edge_07_tiny_1x1,Extreme Size,True,"ok=True, shape=(1,1,3), tiny warning","ok=True, shape=(1, 1, 3), warnings=1",7755.62,
-edge_08_tiny_16x16,Extreme Size,True,"ok=True, shape=(16,16,3), contract PASS","ok=True, shape=(16, 16, 3), errs=0",8130.64,
-edge_09_huge_4096x4096,Extreme Size,True,"ok=True, shape=(4096,4096,3), no OOM","ok=True, shape=(4096, 4096, 3), early_exit=False",8058.51,
-edge_10_bomb_10000x10000,Memory Guard,True,"ok=False, error_code=IMAGE_TOO_LARGE","ok=False, error_code=IMAGE_TOO_LARGE",5.84,
-edge_11_uint16_12bit,Dtype & Depth,True,"ok=True, converted safely to uint8 RGB","ok=True, dtype=uint8, errs=0",9285.08,
-edge_12_float64_partial_nan_inf,Numeric Stability,True,"ok=True, 0 RuntimeWarnings, sanitized warning logged","ok=True, rt_warnings=0, svc_warnings=1",206.0,
-edge_13_all_nan_rejected,Numeric Stability,True,"ok=False, error_code=NON_FINITE_IMAGE","ok=False, error_code=NON_FINITE_IMAGE",0.09,
-edge_14_rgba_pass_5ch_reject,Channel Handling,True,"RGBA ok=True (H,W,3); 5ch INVALID_CHANNELS","rgba_ok=True, 5ch_err=INVALID_CHANNELS",8797.5,
-edge_15_unicode_vietnamese_path,Windows Unicode Path,True,ok=True on Unicode path,"ok=True, errs=0",232.87,ảnh_MRI_bệnh_nhân_thử_nghiệm.png
-edge_16_pixel_spacing_validation,Tumor Area Calibration,True,"negative/NaN -> INVALID_SPACING; (0.5,1.0) -> calibrated","neg=INVALID_SPACING, nan=INVALID_SPACING, cal_ok=True",8235.85,
+edge_01_real_notumor_ds3,No Tumor,True,"ok=True, early_exit=True, area_px=0","ok=True, early_exit=True, p_tumor=0.0035, area_px=0",218.69,brisc2025_train_02478_no_ax_t1.png
+edge_02_real_notumor_ds2_raw,No Tumor,True,"ok=True, early_exit=True, area_px=0","ok=True, early_exit=True, p_tumor=0.0011, area_px=0",218.03,enh_Tr-noTr_0002.jpg
+edge_03_missing_file,Invalid File,True,"ok=False, error_code=FILE_NOT_FOUND","ok=False, error_code=FILE_NOT_FOUND",0.52,
+edge_04_wrong_format_txt,Invalid Format,True,"ok=False, error_code=UNSUPPORTED_FORMAT","ok=False, error_code=UNSUPPORTED_FORMAT",0.38,
+edge_05_corrupt_fake_png,Corrupt File,True,"ok=False, error_code=CORRUPT_IMAGE","ok=False, error_code=CORRUPT_IMAGE",10.44,
+edge_06_zero_byte_png,Corrupt File,True,"ok=False, error_code=CORRUPT_IMAGE","ok=False, error_code=CORRUPT_IMAGE",0.29,
+edge_07_tiny_1x1,Extreme Size,True,"ok=True, shape=(1,1,3), tiny warning","ok=True, shape=(1, 1, 3), warnings=1",9546.91,
+edge_08_tiny_16x16,Extreme Size,True,"ok=True, shape=(16,16,3), contract PASS","ok=True, shape=(16, 16, 3), errs=0",9563.33,
+edge_09_huge_4096x4096,Extreme Size,True,"ok=True, shape=(4096,4096,3), no OOM","ok=True, shape=(4096, 4096, 3), early_exit=False",9926.58,
+edge_10_bomb_10000x10000,Memory Guard,True,"ok=False, error_code=IMAGE_TOO_LARGE","ok=False, error_code=IMAGE_TOO_LARGE",6.68,
+edge_11_uint16_12bit,Dtype & Depth,True,"ok=True, converted safely to uint8 RGB","ok=True, dtype=uint8, errs=0",9623.6,
+edge_12_float64_partial_nan_inf,Numeric Stability,True,"ok=True, 0 RuntimeWarnings, sanitized warning logged","ok=True, rt_warnings=0, svc_warnings=1",211.67,
+edge_13_all_nan_rejected,Numeric Stability,True,"ok=False, error_code=NON_FINITE_IMAGE","ok=False, error_code=NON_FINITE_IMAGE",0.1,
+edge_14_rgba_pass_5ch_reject,Channel Handling,True,"RGBA ok=True (H,W,3); 5ch INVALID_CHANNELS","rgba_ok=True, 5ch_err=INVALID_CHANNELS",9400.57,
+edge_15_unicode_vietnamese_path,Windows Unicode Path,True,ok=True on Unicode path,"ok=True, errs=0",209.07,ảnh_MRI_bệnh_nhân_thử_nghiệm.png
+edge_16_pixel_spacing_validation,Tumor Area Calibration,True,"negative/NaN -> INVALID_SPACING; (0.5,1.0) -> calibrated","neg=INVALID_SPACING, nan=INVALID_SPACING, cal_ok=True",9504.7,

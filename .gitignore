@@ -46,4 +46,6 @@ web/.env*.local
 
 # Local-only workspace notes & personal tools
 OnlyMe/
+FinalReport/
+projects/
 .excalidraw.png
