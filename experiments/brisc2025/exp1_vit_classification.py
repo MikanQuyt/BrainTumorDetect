@@ -21,7 +21,6 @@ import logging
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
 
 if __package__:
     from .config import *  # noqa: F403
@@ -41,14 +40,13 @@ log = logging.getLogger("vit_cls")
 
 import torch
 import torch.nn as nn
-from torch.utils.data import DataLoader, Subset, Dataset
+from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 import timm
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import matplotlib.ticker as mticker
 
 
 def build_transforms(train: bool):

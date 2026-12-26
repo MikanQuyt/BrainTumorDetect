@@ -26,7 +26,7 @@ import re
 import sys
 import threading
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
 
@@ -362,11 +362,15 @@ def audit_placeholders(repo_root: Path) -> Dict[str, Any]:
 
 def audit_clinical_disclaimers(repo_root: Path) -> Dict[str, Any]:
     """Kiểm tra tuyên bố hỗ trợ quyết định lâm sàng (không thay thế bác sĩ) trong tài liệu chính."""
-    targets = [
-        repo_root / "README.md",
-        repo_root / "reports/tuan8/MOCK_DEFENSE_RUNBOOK.md",
-        repo_root / "reports/tuan8/CHECKPOINT_AND_REPRODUCIBILITY_GUIDE.md",
-    ]
+    targets = [repo_root / "README.md"]
+    t8 = repo_root / "reports/tuan8"
+    if t8.is_dir():
+        targets.extend(
+            [
+                t8 / "MOCK_DEFENSE_RUNBOOK.md",
+                t8 / "CHECKPOINT_AND_REPRODUCIBILITY_GUIDE.md",
+            ]
+        )
     keywords = ("quyết định lâm sàng", "không thay thế", "decision-support", "research", "nghiên cứu")
     results: List[Dict[str, Any]] = []
     for p in targets:

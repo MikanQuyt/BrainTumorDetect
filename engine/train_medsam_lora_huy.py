@@ -22,7 +22,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from data.medsam_huy_week4 import (HuyMedSAMDataset, collate_segmentation, file_digest,
-                                   json_digest, load_split, padded_boxes, read_rgb)
+                                   load_split, padded_boxes, read_rgb)
 from engine.train_vit_lora_huy import (atomic_checkpoint, atomic_csv, atomic_json,
                                       frozen_digest, load_trainable, restore_rng,
                                       rng_state, seed_everything)

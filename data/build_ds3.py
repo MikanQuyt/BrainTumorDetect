@@ -22,8 +22,7 @@ import cv2
 import numpy as np
 from tqdm import tqdm
 
-from data.ds3_index import (CLASS_NAME, PLANE_NAME, ds3_classification_items,
-                            ds3_segmentation_items)
+from data.ds3_index import ds3_classification_items, ds3_segmentation_items
 from data.skull_crop import (apply_clahe, binarize_mask, mask_to_box, read_image,
                              skull_crop_box, write_png)
 

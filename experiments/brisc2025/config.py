@@ -6,7 +6,6 @@ Covers:
   3. SAM Everything Mode on 50 images (25 BRISC 2025 + 25 Dataset 1 Navoneel)
 """
 
-import os
 from pathlib import Path
 
 # ─────────────────────────── Paths ───────────────────────────────────────────

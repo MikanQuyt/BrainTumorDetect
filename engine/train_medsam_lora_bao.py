@@ -17,7 +17,6 @@ import csv
 import json
 import math
 import os
-import random
 import sys
 import time
 from collections import defaultdict
@@ -39,7 +38,6 @@ import torch.nn.functional as F  # noqa: E402
 from torch.utils.checkpoint import checkpoint as grad_checkpoint_fn  # noqa: E402
 from torch.utils.data import DataLoader, Dataset  # noqa: E402
 
-from data.skull_crop import binarize_mask, read_image  # noqa: E402
 from data.unified_dataset import UnifiedBrainMRIDataset  # noqa: E402
 from engine._common import (  # noqa: E402
     make_worker_init_fn,
