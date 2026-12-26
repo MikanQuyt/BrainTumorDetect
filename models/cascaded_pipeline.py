@@ -9,7 +9,7 @@ Tối ưu suy luận:
 from __future__ import annotations
 
 from collections import OrderedDict
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
 import hashlib
 import inspect
@@ -101,6 +101,16 @@ class ImageEmbeddingCache:
     def invalidate(self, key: str) -> bool:
         with self._lock:
             return self._store.pop(key, None) is not None
+
+    def set_max_size(self, max_size: int) -> int:
+        """Thay đổi sức chứa LRU cache an toàn đa luồng và cắt bớt mục cũ nếu thu nhỏ."""
+        if max_size < 0:
+            raise ValueError("max_size phải >= 0")
+        with self._lock:
+            self.max_size = int(max_size)
+            while len(self._store) > self.max_size:
+                self._store.popitem(last=False)
+            return self.max_size
 
     def clear(self) -> None:
         with self._lock:
@@ -204,6 +214,30 @@ class PipelineResult:
     fp16_active: bool = False
     timings_ms: dict[str, float] = field(default_factory=dict)
 
+    def raw_mask_pixels(self) -> int:
+        return int(self.raw_mask_orig.sum())
+
+    def final_mask_pixels(self) -> int:
+        return int(self.final_mask_orig.sum())
+
+    def has_raw_mask(self) -> bool:
+        return bool(self.raw_mask_orig.any())
+
+    def has_final_mask(self) -> bool:
+        return bool(self.final_mask_orig.any())
+
+    def timing_ms(self, stage: str = "total", default: float = 0.0) -> float:
+        return float(self.timings_ms.get(stage, default))
+
+    def timing_breakdown(self) -> dict[str, float]:
+        return {str(k): float(v) for k, v in self.timings_ms.items()}
+
+    def primary_point_orig(self) -> tuple[float, float] | None:
+        if self.point_coords_orig is None or len(self.point_coords_orig) == 0:
+            return None
+        pt = self.point_coords_orig[0]
+        return float(pt[0]), float(pt[1])
+
     def to_summary_dict(self) -> dict:
         return {
             "has_tumor": bool(self.has_tumor),
@@ -306,6 +340,112 @@ class BrainTumorCascadedPipeline:
     @property
     def fp16_active(self) -> bool:
         return bool(self.config.use_fp16 and self.device.type == "cuda")
+
+    @property
+    def detection_threshold(self) -> float:
+        return float(self.config.detection_threshold)
+
+    def clear_cache(self) -> None:
+        with self._infer_lock:
+            self.embedding_cache.clear()
+
+    def cache_stats(self) -> dict:
+        with self._infer_lock:
+            return self.embedding_cache.stats()
+
+    def param_profile(self) -> dict[str, dict]:
+        """Trả thống kê tham số của cả hai nhánh ViT-LoRA và MedSAM-LoRA."""
+        return {
+            "vit": dict(self.vit_model.param_counts()),
+            "medsam": dict(self.medsam_model.param_counts()),
+        }
+
+    def is_lora_merged(self) -> bool:
+        return any(getattr(m, "merged", False) for m in self.medsam_model.modules())
+
+    def set_lora_merged(self, merged: bool) -> None:
+        with self._infer_lock:
+            if merged and hasattr(self.medsam_model, "merge_lora_for_inference"):
+                self.medsam_model.merge_lora_for_inference()
+            elif not merged and hasattr(self.medsam_model, "unmerge_lora"):
+                self.medsam_model.unmerge_lora()
+
+    @contextmanager
+    def runtime_options(
+        self,
+        *,
+        use_skull_crop: bool | None = None,
+        use_clahe: bool | None = None,
+        use_fp16: bool | None = None,
+        enable_embedding_cache: bool | None = None,
+        cache_max_size: int | None = None,
+        profile_timings: bool | None = None,
+        detection_threshold: float | None = None,
+        clear_cache_on_enter: bool = False,
+        clear_cache_on_exit: bool = False,
+    ):
+        """Ghi đè tạm thời cấu hình suy luận/cache dưới khóa tái nhập và tự khôi phục khi thoát."""
+        with self._infer_lock:
+            orig = (
+                self.config.use_skull_crop,
+                self.config.use_clahe,
+                self.config.use_fp16,
+                self.config.enable_embedding_cache,
+                self.config.profile_timings,
+                self.config.detection_threshold,
+                self.embedding_cache.max_size,
+            )
+            try:
+                if use_skull_crop is not None:
+                    self.config.use_skull_crop = bool(use_skull_crop)
+                if use_clahe is not None:
+                    self.config.use_clahe = bool(use_clahe)
+                if use_fp16 is not None:
+                    self.config.use_fp16 = bool(use_fp16)
+                if enable_embedding_cache is not None:
+                    self.config.enable_embedding_cache = bool(enable_embedding_cache)
+                if cache_max_size is not None:
+                    self.embedding_cache.set_max_size(int(cache_max_size))
+                if profile_timings is not None:
+                    self.config.profile_timings = bool(profile_timings)
+                if detection_threshold is not None:
+                    self.config.detection_threshold = float(detection_threshold)
+                if clear_cache_on_enter:
+                    self.embedding_cache.clear()
+                yield self
+            finally:
+                if clear_cache_on_exit:
+                    self.embedding_cache.clear()
+                (
+                    self.config.use_skull_crop,
+                    self.config.use_clahe,
+                    self.config.use_fp16,
+                    self.config.enable_embedding_cache,
+                    self.config.profile_timings,
+                    self.config.detection_threshold,
+                    orig_max_size,
+                ) = orig
+                self.embedding_cache.set_max_size(orig_max_size)
+
+    @contextmanager
+    def pure_fp16_mode(self):
+        """Tạm chuyển toàn bộ trọng số sang Pure FP16 (.half()) và khôi phục nguyên vẹn FP32 khi thoát."""
+        with self._infer_lock:
+            vit_sd_bak = {k: v.detach().cpu().clone() for k, v in self.vit_model.state_dict().items()}
+            sam_sd_bak = {k: v.detach().cpu().clone() for k, v in self.medsam_model.state_dict().items()}
+            try:
+                self.vit_model.half()
+                self.medsam_model.half()
+                yield self
+            finally:
+                self.vit_model.float()
+                self.vit_model.load_state_dict(vit_sd_bak, strict=True)
+                self.vit_model.to(self.device).eval()
+                self.medsam_model.float()
+                self.medsam_model.load_state_dict(sam_sd_bak, strict=True)
+                self.medsam_model.to(self.device).eval()
+                if self.device.type == "cuda" and torch.cuda.is_available():
+                    torch.cuda.empty_cache()
 
     def _autocast_ctx(self):
         if self.fp16_active:

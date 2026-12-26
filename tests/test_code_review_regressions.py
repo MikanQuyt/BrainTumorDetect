@@ -472,5 +472,221 @@ class TestNotebooksCIHygiene(unittest.TestCase):
                 ast.parse("\n".join(clean_lines), filename=f"{nb_path.name}:cell_{idx}")
 
 
+class TestCleanArchitectureBoundaries(unittest.TestCase):
+    """Kiểm chứng chống hồi quy cho các giao diện đóng gói lõi (UnifiedDataset, Pipeline, Result, Meter)."""
+
+    def test_unified_dataset_record_helpers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            img = np.full((32, 32, 3), 120, dtype=np.uint8)
+            cv2.imwrite(str(root / "a.png"), img)
+            ann = root / "ann.json"
+            recs = [
+                {
+                    "dataset": "brisc2025",
+                    "split": "test",
+                    "img_path": "a.png",
+                    "mask_path": None,
+                    "has_mask": False,
+                    "has_tumor": i % 2,
+                    "sub_class_label": i % 2,
+                    "gt_box": None,
+                }
+                for i in range(10)
+            ]
+            ann.write_text(json.dumps(recs), encoding="utf-8")
+            ds = UnifiedBrainMRIDataset(str(ann), root=str(root), train=False, return_1024=False)
+            self.assertEqual(len(ds.iter_records()), 10)
+            self.assertEqual(ds.get_record(1)["has_tumor"], 1)
+
+            remaining = ds.filter_records(lambda r: int(r["has_tumor"]) == 1)
+            self.assertEqual(remaining, 5)
+            self.assertEqual(len(ds), 5)
+
+            kept = ds.subsample(limit=3, seed=42)
+            self.assertEqual(kept, 3)
+            self.assertEqual(len(ds), 3)
+
+            replaced = ds.replace_records(recs[:2])
+            self.assertEqual(replaced, 2)
+            self.assertEqual(len(ds), 2)
+
+    def test_pipeline_runtime_options_cache_resize_and_pure_fp16_restore(self) -> None:
+        from models.cascaded_pipeline import PipelineConfig, PipelineResult
+        from transformers import ViTConfig
+
+        tiny_cfg = ViTConfig(
+            hidden_size=32,
+            num_hidden_layers=2,
+            num_attention_heads=4,
+            intermediate_size=64,
+            image_size=224,
+            patch_size=16,
+        )
+        vit = ViTLoRA(num_classes=2, lora_r=4, lora_alpha=8, use_box_head=False, pretrained=False, vit_config=tiny_cfg)
+
+        class _TinyMedSam(torch.nn.Module):
+            def __init__(self) -> None:
+                super().__init__()
+                self.proj = torch.nn.Linear(4, 4)
+                self.merged = False
+
+            def param_counts(self) -> dict:
+                tot = sum(p.numel() for p in self.parameters())
+                return {"total": tot, "trainable": tot, "lora_params": 0}
+
+            def merge_lora_for_inference(self) -> None:
+                self.merged = True
+
+            def unmerge_lora(self) -> None:
+                self.merged = False
+
+        pipe = BrainTumorCascadedPipeline(
+            vit_model=vit,
+            medsam_model=_TinyMedSam(),  # type: ignore[arg-type]
+            config=PipelineConfig(use_skull_crop=True, use_clahe=True, detection_threshold=0.35, cache_max_size=4),
+            device="cpu",
+        )
+        self.assertAlmostEqual(pipe.detection_threshold, 0.35)
+        prof = pipe.param_profile()
+        self.assertIn("vit", prof)
+        self.assertIn("medsam", prof)
+        self.assertFalse(pipe.is_lora_merged())
+        pipe.set_lora_merged(True)
+        self.assertTrue(pipe.is_lora_merged())
+        pipe.set_lora_merged(False)
+        self.assertFalse(pipe.is_lora_merged())
+
+        # Cache set_max_size trims excess LRU entries safely
+        cache = ImageEmbeddingCache(max_size=4)
+        for i in range(4):
+            cache.put(f"k{i}", torch.ones((1, 2, 2)))
+        self.assertEqual(cache.set_max_size(2), 2)
+        self.assertEqual(len(cache), 2)
+        self.assertIsNone(cache.get("k0", "cpu"))
+        self.assertIsNotNone(cache.get("k3", "cpu"))
+
+        # runtime_options restores all fields even if an error is raised inside the block
+        with self.assertRaises(RuntimeError):
+            with pipe.runtime_options(
+                use_skull_crop=False,
+                use_clahe=False,
+                detection_threshold=0.80,
+                cache_max_size=2,
+                clear_cache_on_enter=True,
+            ):
+                self.assertAlmostEqual(pipe.detection_threshold, 0.80)
+                self.assertEqual(pipe.cache_stats()["max_size"], 2)
+                raise RuntimeError("boom")
+        self.assertAlmostEqual(pipe.detection_threshold, 0.35)
+        self.assertEqual(pipe.cache_stats()["max_size"], 4)
+
+        # pure_fp16_mode converts to half and restores exact FP32 weights on exit
+        orig_w = vit.head.weight.detach().clone()
+        with pipe.pure_fp16_mode():
+            self.assertEqual(vit.head.weight.dtype, torch.float16)
+        self.assertEqual(vit.head.weight.dtype, torch.float32)
+        self.assertTrue(torch.equal(vit.head.weight.detach(), orig_w))
+
+        # PipelineResult query helpers
+        raw = np.zeros((8, 8), dtype=bool)
+        raw[1:3, 1:3] = True
+        fin = np.zeros((8, 8), dtype=bool)
+        fin[1:2, 1:3] = True
+        pr = PipelineResult(
+            has_tumor=True,
+            early_exit=False,
+            tumor_prob=0.9,
+            pred_class=1,
+            pred_label="Tumor",
+            class_probs=[0.1, 0.9],
+            orig_shape=(8, 8),
+            crop_box=(0, 0, 8, 8),
+            crop_fallback=False,
+            prompt_mode_used="box",
+            box_1024=None,
+            box_orig=None,
+            point_coords_1024=None,
+            point_coords_orig=np.array([[3.5, 4.5], [0.5, 0.5]], dtype=np.float32),
+            point_labels=np.array([1, 0], dtype=np.int64),
+            raw_mask_orig=raw,
+            final_mask_orig=fin,
+            timings_ms={"total": 12.5, "stage1": 4.0},
+        )
+        self.assertEqual(pr.raw_mask_pixels(), 4)
+        self.assertEqual(pr.final_mask_pixels(), 2)
+        self.assertTrue(pr.has_raw_mask())
+        self.assertTrue(pr.has_final_mask())
+        self.assertAlmostEqual(pr.timing_ms("total"), 12.5)
+        self.assertAlmostEqual(pr.timing_ms("missing", default=1.0), 1.0)
+        self.assertEqual(pr.timing_breakdown()["stage1"], 4.0)
+        self.assertEqual(pr.primary_point_orig(), (3.5, 4.5))
+
+    def test_inference_result_and_segmentation_meter_helpers(self) -> None:
+        from app.inference_service import InferenceResult
+        from app.tumor_area import compute_tumor_area
+        from utils.metrics import SegmentationMeter
+
+        dummy = np.zeros((4, 4, 3), dtype=np.uint8)
+        empty_mask = np.zeros((4, 4), dtype=bool)
+        ir = InferenceResult(
+            original_rgb=dummy,
+            overlay_rgb=dummy,
+            mask_orig=empty_mask,
+            has_tumor=False,
+            early_exit=True,
+            tumor_prob=0.05,
+            pred_class=0,
+            pred_label="No Tumor",
+            class_probs={"No Tumor": 0.95, "Tumor": 0.05},
+            class_probs_list=[0.95, 0.05],
+            area=compute_tumor_area(empty_mask, pixel_spacing_mm=None),
+            orig_shape=(4, 4),
+            crop_box=(0, 0, 4, 4),
+            crop_fallback=False,
+            prompt_mode_used=None,
+            box_orig=None,
+            point_coords_orig=None,
+            point_labels=None,
+            cache_hit=False,
+            fp16_active=False,
+            latency_ms=5.0,
+            timings_ms={"total": 5.0},
+            status_message="ok",
+            warnings=["w_end"],
+        )
+        ir.prepend_warnings(["w_start"])
+        self.assertEqual(ir.warnings, ["w_start", "w_end"])
+        pmap = ir.class_prob_map()
+        pmap["No Tumor"] = 0.0
+        self.assertAlmostEqual(ir.class_prob_map()["No Tumor"], 0.95)
+        self.assertAlmostEqual(ir.timing_breakdown()["total"], 5.0)
+
+        m = SegmentationMeter()
+        m.add_precomputed(0.8, 0.7, pred_empty=False, gt_empty=False)
+        m.add_precomputed(0.6, 0.5, pred_empty=False, gt_empty=False)
+        s = m.summary()
+        self.assertAlmostEqual(s["dice"]["mean"], 0.7, places=6)
+        self.assertAlmostEqual(s["iou"]["mean"], 0.6, places=6)
+
+    def test_clean_clone_week8_clinical_disclaimer_passes_without_tuan8_dir(self) -> None:
+        from unittest import mock
+        import eval.audit_week8_final_crosscheck as w8
+
+        repo = Path(__file__).resolve().parents[1]
+        orig_is_dir = Path.is_dir
+
+        def fake_is_dir(p: Path) -> bool:
+            if p.as_posix().endswith("reports/tuan8"):
+                return False
+            return orig_is_dir(p)
+
+        with mock.patch.object(Path, "is_dir", fake_is_dir):
+            res = w8.audit_clinical_disclaimers(repo)
+        self.assertEqual(res["status"], "PASS")
+        self.assertEqual(len(res["checks"]), 1)
+        self.assertEqual(res["checks"][0]["file"], "README.md")
+
+
 if __name__ == "__main__":
     unittest.main()

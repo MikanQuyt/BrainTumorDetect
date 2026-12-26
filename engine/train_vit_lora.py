@@ -83,15 +83,12 @@ def build_split_dataset(
     )
     rkey = record_label_key(args.task)
     valid = {0, 1, 2, 3} if args.task == "multiclass" else {0, 1}
-    ds.records = [r for r in ds.records if int(r[rkey]) in valid]
-    if not ds.records:
+    ds.filter_records(lambda r: int(r[rkey]) in valid)
+    if len(ds) == 0:
         raise SystemExit(
             f"Không tìm thấy mẫu nào cho datasets={args.datasets}, split={split}, fold={fold}, exclude_fold={exclude_fold}."
         )
-    if args.limit and len(ds.records) > args.limit:
-        rng = np.random.RandomState(args.seed)
-        keep = sorted(rng.choice(len(ds.records), args.limit, replace=False))
-        ds.records = [ds.records[i] for i in keep]
+    ds.subsample(args.limit, seed=args.seed)
     return ds
 
 
@@ -226,7 +223,7 @@ def evaluate_auto_prompts(
 
         segmenter = load_segmenter("medsam", device=device)
 
-    tumor_indices = [i for i, r in enumerate(dataset.records) if int(r.get("has_tumor", 0)) == 1]
+    tumor_indices = [i for i, r in enumerate(dataset.iter_records()) if int(r.get("has_tumor", 0)) == 1]
     if not tumor_indices:
         tumor_indices = list(range(len(dataset)))
     if max_samples > 0 and len(tumor_indices) > max_samples:
@@ -304,7 +301,7 @@ def train_single_split(args, train_ds, val_ds, test_ds, out_dir: Path) -> dict:
     test_loader = make_loader(test_ds, args, shuffle=False) if test_ds is not None else val_loader
 
     rkey = record_label_key(args.task)
-    train_labels = [int(r[rkey]) for r in train_ds.records]
+    train_labels = [int(r[rkey]) for r in train_ds.iter_records()]
     class_weights = compute_class_weights(train_labels, num_classes=n_classes)
     cls_criterion = build_classification_loss(
         loss_type=args.loss,
@@ -685,7 +682,7 @@ def main(argv=None):
             rng_f = np.random.RandomState(args.seed + f)
             tr_recs, va_recs = [], []
             by_cls: dict[int, dict[str, list[dict]]] = {}
-            for idx_r, rec in enumerate(outer_train_ds.records):
+            for idx_r, rec in enumerate(outer_train_ds.iter_records()):
                 g_key = str(
                     rec.get("duplicate_group")
                     or rec.get("raw_pixel_sha256")
@@ -701,8 +698,8 @@ def main(argv=None):
                 va_set = set(perm[:n_va_c].tolist())
                 for idx_i, gk in enumerate(g_keys):
                     (va_recs if idx_i in va_set else tr_recs).extend(by_cls[cls_k][gk])
-            outer_train_ds.records = tr_recs
-            inner_val_ds.records = va_recs if va_recs else list(tr_recs)
+            outer_train_ds.replace_records(tr_recs)
+            inner_val_ds.replace_records(va_recs if va_recs else list(tr_recs))
             res = train_single_split(args, outer_train_ds, inner_val_ds, outer_test_ds, out_root / f"fold_{f}")
             fold_results.append(res)
         if len(fold_results) > 1:

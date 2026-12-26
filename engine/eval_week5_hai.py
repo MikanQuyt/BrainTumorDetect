@@ -169,7 +169,7 @@ def evaluate_end_to_end(
     if not records:
         raise ValueError("Danh sách mẫu đánh giá End-to-End rỗng.")
 
-    pipeline.embedding_cache.clear()
+    pipeline.clear_cache()
     cls_meter = ClassificationMeter(class_names=CLASS_NAMES)
     det_probs: list[float] = []
     det_y_true: list[int] = []
@@ -212,7 +212,7 @@ def evaluate_end_to_end(
                 bypass_cache=False,
                 return_cropped=(save_visuals_dir is not None and cname not in saved_classes),
             )
-            lat_by_mode[pmode].append({**res.timings_ms, "early_exit": float(res.early_exit), "cache_hit": float(res.cache_hit)})
+            lat_by_mode[pmode].append({**res.timing_breakdown(), "early_exit": float(res.early_exit), "cache_hit": float(res.cache_hit)})
 
             if not cls_recorded:
                 cls_meter.update([y_cls], [res.class_probs])
@@ -234,11 +234,10 @@ def evaluate_end_to_end(
             if has_tumor_gt == 1 and gt_mask is not None and gt_mask.any():
                 if res.early_exit:
                     # Bị bỏ sót ở Stage 1 -> Dice = 0, IoU = 0, Box IoU = 0 trong đánh giá End-to-End toàn tập
-                    row_zero = {"dice": 0.0, "iou": 0.0, "hd95": float("nan"), "pred_empty": True, "gt_empty": False}
-                    all_seg_raw[pmode].rows.append(dict(row_zero))
-                    all_seg_post[pmode].rows.append(dict(row_zero))
+                    all_seg_raw[pmode].add_precomputed(0.0, 0.0, pred_empty=True, gt_empty=False)
+                    all_seg_post[pmode].add_precomputed(0.0, 0.0, pred_empty=True, gt_empty=False)
                     if cname in cls_seg_all[pmode]:
-                        cls_seg_all[pmode][cname].rows.append(dict(row_zero))
+                        cls_seg_all[pmode][cname].add_precomputed(0.0, 0.0, pred_empty=True, gt_empty=False)
                     box_ious_all[pmode].append(0.0)
                     raw_d = post_d = raw_i = post_i = 0.0
                     raw_h = post_h = float("nan")
@@ -249,22 +248,35 @@ def evaluate_end_to_end(
                     post_m = res.final_mask_orig
                     r_raw = all_seg_raw[pmode].update(raw_m, gt_mask)
                     r_post = all_seg_post[pmode].update(post_m, gt_mask)
-                    tp_seg_raw[pmode].rows.append(r_raw)
-                    tp_seg_post[pmode].rows.append(r_post)
+                    tp_seg_raw[pmode].add_precomputed(
+                        r_raw["dice"], r_raw["iou"], hd95_val=r_raw["hd95"],
+                        pred_empty=r_raw["pred_empty"], gt_empty=r_raw["gt_empty"],
+                    )
+                    tp_seg_post[pmode].add_precomputed(
+                        r_post["dice"], r_post["iou"], hd95_val=r_post["hd95"],
+                        pred_empty=r_post["pred_empty"], gt_empty=r_post["gt_empty"],
+                    )
                     if cname in cls_seg_all[pmode]:
-                        cls_seg_all[pmode][cname].rows.append(r_post)
-                        cls_seg_tp[pmode][cname].rows.append(r_post)
+                        cls_seg_all[pmode][cname].add_precomputed(
+                            r_post["dice"], r_post["iou"], hd95_val=r_post["hd95"],
+                            pred_empty=r_post["pred_empty"], gt_empty=r_post["gt_empty"],
+                        )
+                        cls_seg_tp[pmode][cname].add_precomputed(
+                            r_post["dice"], r_post["iou"], hd95_val=r_post["hd95"],
+                            pred_empty=r_post["pred_empty"], gt_empty=r_post["gt_empty"],
+                        )
 
                     biou = float(box_iou_score(res.box_orig, gt_box)) if (res.box_orig is not None and gt_box is not None) else 0.0
                     box_ious_all[pmode].append(biou)
                     box_ious_tp[pmode].append(biou)
 
                     pt_in_mask = False
-                    if res.point_coords_orig is not None and len(res.point_coords_orig) > 0:
-                        px, py = res.point_coords_orig[0]
+                    primary_pt = res.primary_point_orig()
+                    if primary_pt is not None:
+                        px, py = primary_pt
                         ih, iw = gt_mask.shape
-                        ix = int(np.clip(round(float(px)), 0, iw - 1))
-                        iy = int(np.clip(round(float(py)), 0, ih - 1))
+                        ix = int(np.clip(round(px), 0, iw - 1))
+                        iy = int(np.clip(round(py), 0, ih - 1))
                         pt_in_mask = bool(gt_mask[iy, ix])
                         pt_hits_tp[pmode].append(pt_in_mask)
 
@@ -289,7 +301,7 @@ def evaluate_end_to_end(
                     "post_iou": round(float(post_i), 5),
                     "raw_hd95": round(float(raw_h), 3) if not np.isnan(raw_h) else "",
                     "post_hd95": round(float(post_h), 3) if not np.isnan(post_h) else "",
-                    "total_ms": round(float(res.timings_ms["total"]), 3),
+                    "total_ms": round(res.timing_ms("total"), 3),
                 })
             elif pmode == primary_mode:
                 # Lát cắt No Tumor (181 mẫu): ghi nhận False Positive nếu không early_exit
@@ -310,7 +322,7 @@ def evaluate_end_to_end(
                     "post_iou": "",
                     "raw_hd95": "",
                     "post_hd95": "",
-                    "total_ms": round(float(res.timings_ms["total"]), 3),
+                    "total_ms": round(res.timing_ms("total"), 3),
                 })
 
         if (idx + 1) % 150 == 0 or (idx + 1) == len(records):
@@ -324,7 +336,7 @@ def evaluate_end_to_end(
         detection_metrics(y_true_arr, y_prob_arr, threshold=float(t))
         for t in thresholds
     ]
-    active_det = detection_metrics(y_true_arr, y_prob_arr, threshold=float(pipeline.config.detection_threshold))
+    active_det = detection_metrics(y_true_arr, y_prob_arr, threshold=pipeline.detection_threshold)
 
     # Tổng hợp theo từng prompt_mode
     seg_by_mode = {}
@@ -392,7 +404,7 @@ def evaluate_end_to_end(
         "n_total": len(records),
         "n_tumor": int((y_true_arr == 1).sum()),
         "n_no_tumor": int((y_true_arr == 0).sum()),
-        "detection_threshold": float(pipeline.config.detection_threshold),
+        "detection_threshold": pipeline.detection_threshold,
         "classification": cls_summary,
         "detection_active": active_det,
         "detection_threshold_sweep": threshold_sweep,
@@ -425,15 +437,13 @@ def evaluate_false_positives(
         raise ValueError(f"Danh sách mẫu No Tumor cho {dataset_label} rỗng.")
 
     min_tau = float(min(thresholds))
-    orig_tau = pipeline.config.detection_threshold
     sample_records: list[dict] = []
     keep_visuals = save_fp_visuals_dir is not None and max_fp_visuals > 0
     # Bounded min-heap retains only the top `max_fp_visuals` FP samples in memory.
     fp_heap: list[tuple[float, int, np.ndarray, object, str]] = []
 
-    try:
-        # Chạy 1 lượt ở ngưỡng min(thresholds) để vừa lấy P(Tumor) mọi ảnh, vừa chạy Stage 2 cho các ca nghi ngờ FP
-        pipeline.config.detection_threshold = min_tau
+    # Chạy 1 lượt ở ngưỡng min(thresholds) để vừa lấy P(Tumor) mọi ảnh, vừa chạy Stage 2 cho các ca nghi ngờ FP
+    with pipeline.runtime_options(detection_threshold=min_tau):
         for idx, rec in enumerate(records):
             rgb, _ = _read_rgb_and_mask(rec)
             img_area = int(rgb.shape[0] * rgb.shape[1])
@@ -446,8 +456,8 @@ def evaluate_false_positives(
                 bypass_cache=True,
                 return_cropped=keep_visuals,
             )
-            raw_px = int(res.raw_mask_orig.sum())
-            post_px = int(res.final_mask_orig.sum())
+            raw_px = res.raw_mask_pixels()
+            post_px = res.final_mask_pixels()
             sample_records.append({
                 "dataset": dataset_label,
                 "idx": idx,
@@ -459,7 +469,7 @@ def evaluate_false_positives(
                 "raw_mask_px": raw_px,
                 "post_mask_px": post_px,
                 "post_mask_area_pct": round(100.0 * post_px / max(img_area, 1), 4),
-                "total_ms": round(float(res.timings_ms["total"]), 3),
+                "total_ms": round(res.timing_ms("total"), 3),
             })
             if keep_visuals and res.tumor_prob >= min_tau:
                 entry = (float(res.tumor_prob), idx, rgb, res, Path(rec["img_path"]).name)
@@ -471,63 +481,63 @@ def evaluate_false_positives(
             if (idx + 1) % 250 == 0 or (idx + 1) == len(records):
                 print(f"  [FP Test: {dataset_label}] Đã kiểm tra {idx + 1}/{len(records)} ảnh No Tumor...", flush=True)
 
-        # Lưu ảnh trực quan các ca False Positive có xác suất tumor_prob cao nhất
-        if keep_visuals and fp_heap:
-            top_fps = sorted(fp_heap, key=lambda x: x[0], reverse=True)
-            for rank, (_prob, _idx, rgb_fp, res_fp, fname) in enumerate(top_fps):
-                save_pipeline_visual(
-                    rgb_fp,
-                    res_fp,
-                    save_fp_visuals_dir / f"fp_{dataset_label}_top{rank + 1}_{Path(fname).stem}.png",
-                    gt_mask=None,
-                    title_prefix=f"[{dataset_label} FP #{rank + 1}] {fname} — ",
-                )
+    # Lưu ảnh trực quan các ca False Positive có xác suất tumor_prob cao nhất
+    if keep_visuals and fp_heap:
+        top_fps = sorted(fp_heap, key=lambda x: x[0], reverse=True)
+        for rank, (_prob, _idx, rgb_fp, res_fp, fname) in enumerate(top_fps):
+            save_pipeline_visual(
+                rgb_fp,
+                res_fp,
+                save_fp_visuals_dir / f"fp_{dataset_label}_top{rank + 1}_{Path(fname).stem}.png",
+                gt_mask=None,
+                title_prefix=f"[{dataset_label} FP #{rank + 1}] {fname} — ",
+            )
 
-        # Tổng hợp bảng quét ngưỡng τ ∈ {0.35, 0.50, 0.65, 0.80}
-        n_total = len(sample_records)
-        sweep_rows = []
-        for tau in thresholds:
-            tau_f = float(tau)
-            fp_sub = [r for r in sample_records if r["tumor_prob"] >= tau_f]
-            tn_cnt = n_total - len(fp_sub)
-            fp_cnt = len(fp_sub)
-            fp_nonempty_raw = sum(1 for r in fp_sub if r["raw_mask_px"] > 0)
-            fp_nonempty_post = sum(1 for r in fp_sub if r["post_mask_px"] > 0)
-            mean_raw_px = float(np.mean([r["raw_mask_px"] for r in fp_sub])) if fp_sub else 0.0
-            mean_post_px = float(np.mean([r["post_mask_px"] for r in fp_sub])) if fp_sub else 0.0
-            mean_area_pct = float(np.mean([r["post_mask_area_pct"] for r in fp_sub])) if fp_sub else 0.0
-            # Nếu tumor_prob < tau, Early Exit xảy ra ngay sau Stage 1 nên chi phí ~ chi phí trung bình của các ca early exit
-            ee_lats = [r["total_ms"] for r in sample_records if r["tumor_prob"] < min_tau]
-            avg_ee_ms = float(np.mean(ee_lats)) if ee_lats else float(np.mean([r["total_ms"] for r in sample_records]))
-            est_lats = [r["total_ms"] if r["tumor_prob"] >= tau_f else avg_ee_ms for r in sample_records]
+    # Tổng hợp bảng quét ngưỡng τ ∈ {0.35, 0.50, 0.65, 0.80}
+    n_total = len(sample_records)
+    sweep_rows = []
+    for tau in thresholds:
+        tau_f = float(tau)
+        fp_sub = [r for r in sample_records if r["tumor_prob"] >= tau_f]
+        tn_cnt = n_total - len(fp_sub)
+        fp_cnt = len(fp_sub)
+        fp_nonempty_raw = sum(1 for r in fp_sub if r["raw_mask_px"] > 0)
+        fp_nonempty_post = sum(1 for r in fp_sub if r["post_mask_px"] > 0)
+        mean_raw_px = float(np.mean([r["raw_mask_px"] for r in fp_sub])) if fp_sub else 0.0
+        mean_post_px = float(np.mean([r["post_mask_px"] for r in fp_sub])) if fp_sub else 0.0
+        mean_area_pct = float(np.mean([r["post_mask_area_pct"] for r in fp_sub])) if fp_sub else 0.0
+        # Nếu tumor_prob < tau, Early Exit xảy ra ngay sau Stage 1 nên chi phí ~ chi phí trung bình của các ca early exit
+        ee_lats = [r["total_ms"] for r in sample_records if r["tumor_prob"] < min_tau]
+        avg_ee_ms = float(np.mean(ee_lats)) if ee_lats else float(np.mean([r["total_ms"] for r in sample_records]))
+        est_lats = [r["total_ms"] if r["tumor_prob"] >= tau_f else avg_ee_ms for r in sample_records]
 
-            sweep_rows.append({
-                "dataset": dataset_label,
-                "threshold": tau_f,
-                "n_no_tumor": n_total,
-                "tn_early_exit": tn_cnt,
-                "specificity_pct": round(100.0 * tn_cnt / max(n_total, 1), 2),
-                "fp_stage1_count": fp_cnt,
-                "fpr_stage1_pct": round(100.0 * fp_cnt / max(n_total, 1), 2),
-                "fp_nonempty_raw": fp_nonempty_raw,
-                "fp_nonempty_post": fp_nonempty_post,
-                "fp_raw_mean_px": round(mean_raw_px, 1),
-                "fp_post_mean_px": round(mean_post_px, 1),
-                "fp_post_mean_area_pct": round(mean_area_pct, 3),
-                "mean_latency_ms": round(float(np.mean(est_lats)), 2),
-            })
+        sweep_rows.append({
+            "dataset": dataset_label,
+            "threshold": tau_f,
+            "n_no_tumor": n_total,
+            "tn_early_exit": tn_cnt,
+            "specificity_pct": round(100.0 * tn_cnt / max(n_total, 1), 2),
+            "fp_stage1_count": fp_cnt,
+            "fpr_stage1_pct": round(100.0 * fp_cnt / max(n_total, 1), 2),
+            "fp_nonempty_raw": fp_nonempty_raw,
+            "fp_nonempty_post": fp_nonempty_post,
+            "fp_raw_mean_px": round(mean_raw_px, 1),
+            "fp_post_mean_px": round(mean_post_px, 1),
+            "fp_post_mean_area_pct": round(mean_area_pct, 3),
+            "mean_latency_ms": round(float(np.mean(est_lats)), 2),
+        })
 
-        # Đối chứng tắt Early Exit (No Gate: τ = 0.0) trên tối đa `no_gate_limit` ảnh No Tumor
-        no_gate_summary = None
-        if no_gate_limit > 0:
-            pipeline.config.detection_threshold = 0.0
-            if len(records) > no_gate_limit:
-                rng = np.random.RandomState(seed)
-                keep_ng = sorted(rng.choice(len(records), no_gate_limit, replace=False))
-                sub_ng = [records[i] for i in keep_ng]
-            else:
-                sub_ng = list(records)
-            ng_raw_px, ng_post_px, ng_area_pct, ng_lats = [], [], [], []
+    # Đối chứng tắt Early Exit (No Gate: τ = 0.0) trên tối đa `no_gate_limit` ảnh No Tumor
+    no_gate_summary = None
+    if no_gate_limit > 0:
+        if len(records) > no_gate_limit:
+            rng = np.random.RandomState(seed)
+            keep_ng = sorted(rng.choice(len(records), no_gate_limit, replace=False))
+            sub_ng = [records[i] for i in keep_ng]
+        else:
+            sub_ng = list(records)
+        ng_raw_px, ng_post_px, ng_area_pct, ng_lats = [], [], [], []
+        with pipeline.runtime_options(detection_threshold=0.0):
             for idx, rec in enumerate(sub_ng):
                 rgb, _ = _read_rgb_and_mask(rec)
                 img_area = int(rgb.shape[0] * rgb.shape[1])
@@ -538,25 +548,23 @@ def evaluate_false_positives(
                     prompt_mode=prompt_mode,
                     bypass_cache=True,
                 )
-                ng_raw_px.append(int(res_ng.raw_mask_orig.sum()))
-                ppx = int(res_ng.final_mask_orig.sum())
+                ng_raw_px.append(res_ng.raw_mask_pixels())
+                ppx = res_ng.final_mask_pixels()
                 ng_post_px.append(ppx)
                 ng_area_pct.append(100.0 * ppx / max(img_area, 1))
-                ng_lats.append(float(res_ng.timings_ms["total"]))
-            n_ng = len(sub_ng)
-            n_nonempty_ng = sum(1 for px in ng_post_px if px > 0)
-            no_gate_summary = {
-                "dataset": dataset_label,
-                "n_tested": n_ng,
-                "fp_nonempty_post": n_nonempty_ng,
-                "fpr_no_gate_pct": round(100.0 * n_nonempty_ng / max(n_ng, 1), 2),
-                "raw_mean_px": round(float(np.mean(ng_raw_px)), 1) if ng_raw_px else 0.0,
-                "post_mean_px": round(float(np.mean(ng_post_px)), 1) if ng_post_px else 0.0,
-                "post_mean_area_pct": round(float(np.mean(ng_area_pct)), 3) if ng_area_pct else 0.0,
-                "mean_latency_ms": round(float(np.mean(ng_lats)), 2) if ng_lats else 0.0,
-            }
-    finally:
-        pipeline.config.detection_threshold = orig_tau
+                ng_lats.append(res_ng.timing_ms("total"))
+        n_ng = len(sub_ng)
+        n_nonempty_ng = sum(1 for px in ng_post_px if px > 0)
+        no_gate_summary = {
+            "dataset": dataset_label,
+            "n_tested": n_ng,
+            "fp_nonempty_post": n_nonempty_ng,
+            "fpr_no_gate_pct": round(100.0 * n_nonempty_ng / max(n_ng, 1), 2),
+            "raw_mean_px": round(float(np.mean(ng_raw_px)), 1) if ng_raw_px else 0.0,
+            "post_mean_px": round(float(np.mean(ng_post_px)), 1) if ng_post_px else 0.0,
+            "post_mean_area_pct": round(float(np.mean(ng_area_pct)), 3) if ng_area_pct else 0.0,
+            "mean_latency_ms": round(float(np.mean(ng_lats)), 2) if ng_lats else 0.0,
+        }
 
     return {
         "dataset": dataset_label,

@@ -532,6 +532,12 @@ class ViTLoRA(nn.Module):
         tmp.replace(path)
         return path
 
+    def set_attn_implementation(self, implementation: str) -> None:
+        """Cập nhật backend attention (vd. 'eager', 'sdpa') cho backbone nền nếu được hỗ trợ."""
+        base = self.backbone.get_base_model() if hasattr(self.backbone, "get_base_model") else self.backbone
+        if hasattr(base, "set_attn_implementation"):
+            base.set_attn_implementation(implementation)
+
     def load_lora_checkpoint(
         self,
         path: str | Path,

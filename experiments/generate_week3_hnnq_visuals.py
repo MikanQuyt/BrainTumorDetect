@@ -60,12 +60,12 @@ def select_representative_samples():
     ds3 = UnifiedBrainMRIDataset("dataset/ds3_annotations.json", train=False, split="test")
     ds4 = UnifiedBrainMRIDataset("dataset/brats2020_annotations.json", train=False, split="val")
 
-    ds1_yes = [i for i, r in enumerate(ds1.records) if int(r["has_tumor"]) == 1][:12]
-    ds1_no = [i for i, r in enumerate(ds1.records) if int(r["has_tumor"]) == 0][:6]
+    ds1_yes = [i for i, r in enumerate(ds1.iter_records()) if int(r["has_tumor"]) == 1][:12]
+    ds1_no = [i for i, r in enumerate(ds1.iter_records()) if int(r["has_tumor"]) == 0][:6]
 
     def _pick_good_box_samples(ds, n=8):
         picked = []
-        for i, r in enumerate(ds.records):
+        for i, r in enumerate(ds.iter_records()):
             if int(r.get("has_tumor", 0)) == 1 and r.get("has_mask"):
                 picked.append(i)
                 if len(picked) >= n:
@@ -240,7 +240,7 @@ def plot_fig2_mechanism1_ds1(model: ViTLoRA, ds1: UnifiedBrainMRIDataset, indice
     ds1_summary = []
     for row_idx, sample_idx in enumerate(selected):
         sample = ds1[sample_idx]
-        rec = ds1.records[sample_idx]
+        rec = ds1.get_record(sample_idx)
         x = sample["image_224"].unsqueeze(0)
         res = prompt_gen.generate(x, mode="weakly_supervised")
 
@@ -343,7 +343,7 @@ def plot_fig3_mechanism2_supervised(
     metrics_list = []
     for row_idx, (ds_label, ds, idx) in enumerate(dataset_tuples):
         sample = ds[idx]
-        rec = ds.records[idx]
+        rec = ds.get_record(idx)
         x = sample["image_224"].unsqueeze(0)
         res = prompt_gen.generate(x, mode="box_head")
 

@@ -368,7 +368,7 @@ def verify_inference_contract(
         errs.append(f"mask_orig contract violated: shape={res.mask_orig.shape}, dtype={res.mask_orig.dtype}")
     if not (0.0 <= res.tumor_prob <= 1.0):
         errs.append(f"tumor_prob out of [0,1]: {res.tumor_prob}")
-    prob_sum = sum(res.class_probs.values())
+    prob_sum = sum(res.class_prob_map().values())
     if abs(prob_sum - 1.0) > 1e-3:
         errs.append(f"class_probs sum != 1.0: {prob_sum}")
     if res.early_exit != (not res.has_tumor):

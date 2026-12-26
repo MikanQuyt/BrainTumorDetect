@@ -142,7 +142,10 @@ class IndexedSegDataset(Dataset):
 
     def __init__(self, base: UnifiedBrainMRIDataset):
         self.base = base
-        self.records = base.records
+        self.records = list(base.iter_records())
+
+    def iter_records(self) -> tuple[dict, ...]:
+        return tuple(self.records)
 
     def __len__(self) -> int:
         return len(self.base)
@@ -170,19 +173,14 @@ def build_tumor_dataset(
     ds = UnifiedBrainMRIDataset(
         ann_files, train=train, datasets=ds_filter, split=split, root=root, return_224=False
     )
-    ds.records = [
-        r
-        for r in ds.records
-        if r.get("has_mask")
-        and r.get("mask_path")
+    ds.filter_records(
+        lambda r: bool(r.get("has_mask"))
+        and bool(r.get("mask_path"))
         and int(r.get("has_tumor", 0)) == 1
         and _has_valid_gt_box(r)
-    ]
-    if limit and len(ds.records) > limit:
-        rng = np.random.RandomState(seed)
-        keep = sorted(rng.choice(len(ds.records), limit, replace=False))
-        ds.records = [ds.records[i] for i in keep]
-    if not ds.records:
+    )
+    ds.subsample(limit, seed=seed)
+    if len(ds) == 0:
         raise SystemExit(f"Không có mẫu có u + mask hợp lệ cho datasets={datasets}, split={split}.")
     return IndexedSegDataset(ds)
 
@@ -511,7 +509,7 @@ def load_per_sample_csv(path: Path) -> list[dict]:
 def _cache_matches_dataset(rows: list[dict], eval_ds: IndexedSegDataset) -> bool:
     if len(rows) != len(eval_ds):
         return False
-    for row, rec in zip(rows, eval_ds.records):
+    for row, rec in zip(rows, eval_ds.iter_records()):
         if str(row.get("img_path", "")) != str(rec.get("img_path", "")):
             return False
     return True
@@ -1079,9 +1077,9 @@ def main(argv: list[str] | None = None) -> None:
         val_ds = build_tumor_dataset(args.ann, args.datasets, "val", train=False, limit=args.limit, seed=args.seed, root=args.root)
         split_counts = {
             "train_slices": len(train_ds),
-            "train_cases": len({extract_case_id(r) for r in train_ds.records}),
+            "train_cases": len({extract_case_id(r) for r in train_ds.iter_records()}),
             "val_slices": len(val_ds),
-            "val_cases": len({extract_case_id(r) for r in val_ds.records}),
+            "val_cases": len({extract_case_id(r) for r in val_ds.iter_records()}),
         }
         print(f"Dữ liệu BraTS2020 có u: train={len(train_ds)} | val={len(val_ds)}")
 

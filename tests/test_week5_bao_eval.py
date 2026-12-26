@@ -52,6 +52,12 @@ class _DummyPipe:
         self.vit_model = _DummyViT()
         self.medsam_model = _DummyMedSAM()
 
+    def param_profile(self):
+        return {
+            "vit": self.vit_model.param_counts(),
+            "medsam": self.medsam_model.param_counts(),
+        }
+
 
 class TestWeek5BaoEval(unittest.TestCase):
     def test_summarize_end_to_end_and_parameter_profile_and_report(self):

@@ -265,6 +265,28 @@ class SegmentationMeter:
         self.rows.append(r)
         return r
 
+    def add_precomputed(
+        self,
+        dice: float,
+        iou: float,
+        *,
+        hd95_val: float = float("nan"),
+        pred_empty: bool = False,
+        gt_empty: bool = False,
+        **extra,
+    ) -> dict:
+        """Ghi nhận nhanh kết quả Dice/IoU đã tính sẵn trên GPU/CPU mà không mở khóa cấu trúc nội bộ."""
+        row = {
+            "dice": float(dice),
+            "iou": float(iou),
+            "hd95": float(hd95_val),
+            "pred_empty": bool(pred_empty),
+            "gt_empty": bool(gt_empty),
+        }
+        row.update(extra)
+        self.rows.append(row)
+        return row
+
     def update_batch(self, preds, gts):
         for p, g in zip(preds, gts, strict=True):
             self.update(p, g)

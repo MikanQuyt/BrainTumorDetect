@@ -22,7 +22,6 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 import csv
-import json
 import random
 import shutil
 import time
@@ -57,21 +56,32 @@ def seed_everything(seed: int):
     torch.cuda.manual_seed_all(seed)
 
 
-def build_seg_dataset(args, split: str, train: bool) -> UnifiedBrainMRIDataset:
+def build_seg_dataset(
+    args,
+    split: str,
+    train: bool,
+    *,
+    return_224: bool = False,
+    sam_norm_mode: str | None = None,
+) -> UnifiedBrainMRIDataset:
     ds_filter = None if (args.datasets and "all" in [d.lower() for d in args.datasets]) else args.datasets
-    ds = UnifiedBrainMRIDataset(args.ann, train=train, datasets=ds_filter, split=split)
-    ds.records = [
-        r for r in ds.records
-        if bool(r.get("has_mask")) and bool(r.get("mask_path")) and int(r.get("has_tumor", 0)) == 1
-    ]
-    if not ds.records:
+    norm_mode = args.sam_norm_mode if sam_norm_mode is None else sam_norm_mode
+    ds = UnifiedBrainMRIDataset(
+        args.ann,
+        train=train,
+        datasets=ds_filter,
+        split=split,
+        return_224=return_224,
+        sam_norm_mode=norm_mode,
+    )
+    ds.filter_records(
+        lambda r: bool(r.get("has_mask")) and bool(r.get("mask_path")) and int(r.get("has_tumor", 0)) == 1
+    )
+    if len(ds) == 0:
         raise SystemExit(
             f"Không tìm thấy mẫu có nhãn Mask + khối u cho datasets={args.datasets}, split='{split}'."
         )
-    if args.limit and len(ds.records) > args.limit:
-        rng = np.random.RandomState(args.seed)
-        keep = sorted(rng.choice(len(ds.records), args.limit, replace=False))
-        ds.records = [ds.records[i] for i in keep]
+    ds.subsample(args.limit, seed=args.seed)
     return ds
 
 
@@ -206,11 +216,10 @@ def run_epoch(
                 g_empty = (g_sum == 0).cpu().tolist()
                 labels_b = batch["sub_class_label"][valid].tolist()
                 for d_v, i_v, pe_v, ge_v, lbl in zip(dice_b.cpu().tolist(), iou_b.cpu().tolist(), p_empty, g_empty, labels_b):
-                    row_m = {"dice": d_v, "iou": i_v, "hd95": float("nan"), "pred_empty": bool(pe_v), "gt_empty": bool(ge_v)}
-                    meter.rows.append(row_m)
+                    meter.add_precomputed(d_v, i_v, pred_empty=pe_v, gt_empty=ge_v)
                     if compute_per_class:
                         cname = SUBCLASS_NAMES.get(int(lbl), f"class_{int(lbl)}")
-                        class_meters[cname].rows.append(row_m)
+                        class_meters[cname].add_precomputed(d_v, i_v, pred_empty=pe_v, gt_empty=ge_v)
 
             if step % 20 == 0:
                 print(
@@ -299,18 +308,13 @@ def main(argv=None):
 
     amp = args.amp and args.device.startswith("cuda")
 
-    test_ds = build_seg_dataset(args, "test", train=False)
-    test_ds.return_224 = False
-    test_ds.sam_norm_mode = args.sam_norm_mode
+    test_ds = build_seg_dataset(args, "test", train=False, return_224=False, sam_norm_mode=args.sam_norm_mode)
     test_loader = make_loader(test_ds, args, shuffle=False)
 
     train_ds = val_ds = train_loader = val_loader = None
     if not args.eval_only:
-        train_ds = build_seg_dataset(args, "train", train=True)
-        val_ds = build_seg_dataset(args, "val", train=False)
-        for ds_obj in (train_ds, val_ds):
-            ds_obj.return_224 = False
-            ds_obj.sam_norm_mode = args.sam_norm_mode
+        train_ds = build_seg_dataset(args, "train", train=True, return_224=False, sam_norm_mode=args.sam_norm_mode)
+        val_ds = build_seg_dataset(args, "val", train=False, return_224=False, sam_norm_mode=args.sam_norm_mode)
         train_loader = make_loader(train_ds, args, shuffle=True)
         val_loader = make_loader(val_ds, args, shuffle=False)
 

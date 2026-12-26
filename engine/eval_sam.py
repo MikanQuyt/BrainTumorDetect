@@ -52,12 +52,9 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
 
     ds = UnifiedBrainMRIDataset(args.ann, train=False, datasets=args.datasets, split=args.split, return_224=False)
-    ds.records = [r for r in ds.records if r.get("has_mask") and r.get("mask_path") and int(r["has_tumor"]) == 1]
-    if args.limit and len(ds.records) > args.limit:
-        rng = np.random.RandomState(args.seed)
-        keep = sorted(rng.choice(len(ds.records), args.limit, replace=False))
-        ds.records = [ds.records[i] for i in keep]
-    if not ds.records:
+    ds.filter_records(lambda r: bool(r.get("has_mask")) and bool(r.get("mask_path")) and int(r["has_tumor"]) == 1)
+    ds.subsample(args.limit, seed=args.seed)
+    if len(ds) == 0:
         raise SystemExit("Không có mẫu có u + mask cho cấu hình đã chọn.")
     print(f"Đánh giá {len(ds)} ảnh | split={args.split} | models={args.models} | device={args.device}")
 

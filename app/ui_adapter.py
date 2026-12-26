@@ -1005,7 +1005,7 @@ class GradioBackendAdapter:
             else:
                 calibration_note = UNCALIBRATED_AREA_NOTE
 
-            class_probs = {str(k): float(v) for k, v in inf_res.class_probs.items()}
+            class_probs = inf_res.class_prob_map()
             pred_label = str(inf_res.pred_label)
             tumor_prob = float(inf_res.tumor_prob)
             if pred_label in class_probs:
@@ -1095,7 +1095,7 @@ class GradioBackendAdapter:
                 prompt_mode_used=inf_res.prompt_mode_used,
                 preprocess_mode_used=str(service.config.preprocess_mode),
                 latency_ms=float(inf_res.latency_ms),
-                timings_ms={str(k): float(v) for k, v in inf_res.timings_ms.items()},
+                timings_ms=inf_res.timing_breakdown(),
                 cache_hit=bool(inf_res.cache_hit),
                 fp16_active=bool(inf_res.fp16_active),
                 status_message=status_message,

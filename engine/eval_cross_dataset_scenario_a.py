@@ -278,8 +278,10 @@ def train_combined_ds2_ds3(
         list(ann_files), root=root, train=False, datasets=["indk214", "brisc2025"], split="val"
     )
 
-    train_ds.records, n_rem_tr = filter_leak_free_records(train_ds.records, exclude_paths)
-    val_ds.records, n_rem_va = filter_leak_free_records(val_ds.records, exclude_paths)
+    tr_clean, n_rem_tr = filter_leak_free_records(list(train_ds.iter_records()), exclude_paths)
+    va_clean, n_rem_va = filter_leak_free_records(list(val_ds.iter_records()), exclude_paths)
+    train_ds.replace_records(tr_clean)
+    val_ds.replace_records(va_clean)
     if len(train_ds) == 0:
         raise RuntimeError("Tập huấn luyện DS2+DS3 rỗng sau khi lọc rò rỉ.")
     print(f"[Scenario A Train] DS2+DS3 train={len(train_ds)} (excluded={n_rem_tr}), val={len(val_ds)} (excluded={n_rem_va})")
@@ -420,7 +422,7 @@ def evaluate_zero_shot_on_ds1(
         p_tumor = probs[:, 1] if probs.shape[1] == 2 else (1.0 - probs[:, 0])
 
         for i in range(len(yt)):
-            rec = ds1.records[idx_cursor]
+            rec = ds1.get_record(idx_cursor)
             y_true_list.append(int(yt[i]))
             prob_list.append(float(p_tumor[i]))
             pred_rows.append(

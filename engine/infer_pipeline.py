@@ -91,14 +91,14 @@ def save_pipeline_visual(
 
     raw_ov = _make_overlay(rgb, result.raw_mask_orig, color=(59, 130, 246), alpha=0.45)
     axes[3].imshow(raw_ov)
-    axes[3].set_title(f"4. MedSAM-LoRA Raw\n({int(result.raw_mask_orig.sum())} px)")
+    axes[3].set_title(f"4. MedSAM-LoRA Raw\n({result.raw_mask_pixels()} px)")
 
     post_ov = _make_overlay(rgb, result.final_mask_orig, color=(239, 68, 68), alpha=0.45)
     if gt_mask is not None and gt_mask.any():
         contours, _ = cv2.findContours(gt_mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         cv2.drawContours(post_ov, contours, -1, (34, 197, 94), 2)
     axes[4].imshow(post_ov)
-    subtitle = f"({int(result.final_mask_orig.sum())} px)"
+    subtitle = f"({result.final_mask_pixels()} px)"
     if gt_mask is not None and gt_mask.any():
         d_raw = dice_score(result.raw_mask_orig, gt_mask)
         d_post = dice_score(result.final_mask_orig, gt_mask)
@@ -110,7 +110,7 @@ def save_pipeline_visual(
 
     status = "EARLY EXIT" if result.early_exit else ("CACHE HIT" if result.cache_hit else "FULL PIPELINE")
     fig.suptitle(
-        f"{title_prefix}[{status}] {result.pred_label} | FP16={result.fp16_active} | Total={result.timings_ms.get('total', 0.0):.1f} ms",
+        f"{title_prefix}[{status}] {result.pred_label} | FP16={result.fp16_active} | Total={result.timing_ms('total'):.1f} ms",
         fontweight="bold",
     )
     plt.tight_layout()
@@ -144,96 +144,82 @@ def run_benchmark(
         raise ValueError("Danh sách mẫu benchmark rỗng.")
 
     device = pipeline.device
-    orig_fp16 = pipeline.config.use_fp16
-    orig_cache = pipeline.config.enable_embedding_cache
-    orig_cache_max = pipeline.embedding_cache.max_size
-    orig_profile = pipeline.config.profile_timings
+    orig_cache_max = int(pipeline.cache_stats().get("max_size", 64))
 
-    try:
-        pipeline.config.profile_timings = True
-
+    with pipeline.runtime_options(profile_timings=True):
         # Warmup GPU/CPU trước khi bấm giờ
         for s in samples[: min(warmup, len(samples))]:
             pipeline.predict(s["rgb"], input_color="rgb", bypass_cache=True)
 
         # 1. FP32 (không cache, có Early Exit ở ngưỡng hiện tại)
-        pipeline.config.use_fp16 = False
-        pipeline.config.enable_embedding_cache = False
-        pipeline.embedding_cache.clear()
-        if device.type == "cuda":
-            torch.cuda.reset_peak_memory_stats(device)
+        with pipeline.runtime_options(use_fp16=False, enable_embedding_cache=False, clear_cache_on_enter=True):
+            if device.type == "cuda":
+                torch.cuda.reset_peak_memory_stats(device)
 
-        fp32_lat, fp32_masks = [], {}
-        for idx, s in enumerate(samples):
-            res = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], bypass_cache=True)
-            fp32_lat.append(res.timings_ms["total"])
-            fp32_masks[idx] = res.final_mask_orig
-        fp32_vram_mb = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2)) if device.type == "cuda" else 0.0
+            fp32_lat, fp32_masks = [], {}
+            for idx, s in enumerate(samples):
+                res = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], bypass_cache=True)
+                fp32_lat.append(res.timing_ms("total"))
+                fp32_masks[idx] = res.final_mask_orig
+            fp32_vram_mb = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2)) if device.type == "cuda" else 0.0
 
         # 2. FP16 (không cache, có Early Exit) + đo chất lượng Raw vs Postprocess và độ lệch FP16 vs FP32
-        pipeline.config.use_fp16 = True
-        pipeline.config.enable_embedding_cache = False
-        pipeline.embedding_cache.clear()
-        if device.type == "cuda":
-            torch.cuda.reset_peak_memory_stats(device)
+        with pipeline.runtime_options(use_fp16=True, enable_embedding_cache=False, clear_cache_on_enter=True):
+            if device.type == "cuda":
+                torch.cuda.reset_peak_memory_stats(device)
 
-        fp16_all_lat, fp16_tumor_lat, fp16_notumor_lat = [], [], []
-        raw_dices, post_dices, raw_ious, post_ious, raw_hds, post_hds = [], [], [], [], [], []
-        fp16_vs_fp32_dice_diffs = []
-        n_early_exit = 0
-        tumor_samples = []
+            fp16_all_lat, fp16_tumor_lat, fp16_notumor_lat = [], [], []
+            raw_dices, post_dices, raw_ious, post_ious, raw_hds, post_hds = [], [], [], [], [], []
+            fp16_vs_fp32_dice_diffs = []
+            n_early_exit = 0
+            tumor_samples = []
 
-        for idx, s in enumerate(samples):
-            res = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], bypass_cache=True)
-            fp16_all_lat.append(res.timings_ms["total"])
-            if res.early_exit:
-                n_early_exit += 1
-                fp16_notumor_lat.append(res.timings_ms["total"])
-            else:
-                fp16_tumor_lat.append(res.timings_ms["total"])
-                tumor_samples.append((s, res))
+            for idx, s in enumerate(samples):
+                res = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], bypass_cache=True)
+                fp16_all_lat.append(res.timing_ms("total"))
+                if res.early_exit:
+                    n_early_exit += 1
+                    fp16_notumor_lat.append(res.timing_ms("total"))
+                else:
+                    fp16_tumor_lat.append(res.timing_ms("total"))
+                    tumor_samples.append((s, res))
 
-            gt = s.get("gt_mask")
-            if gt is not None and gt.any():
-                d_raw = dice_score(res.raw_mask_orig, gt)
-                d_post = dice_score(res.final_mask_orig, gt)
-                raw_dices.append(d_raw)
-                post_dices.append(d_post)
-                raw_ious.append(iou_score(res.raw_mask_orig, gt))
-                post_ious.append(iou_score(res.final_mask_orig, gt))
-                h_raw = hd95(res.raw_mask_orig, gt)
-                h_post = hd95(res.final_mask_orig, gt)
-                if not np.isnan(h_raw):
-                    raw_hds.append(h_raw)
-                if not np.isnan(h_post):
-                    post_hds.append(h_post)
-                d_fp32 = dice_score(fp32_masks[idx], gt)
-                fp16_vs_fp32_dice_diffs.append(abs(d_post - d_fp32))
+                gt = s.get("gt_mask")
+                if gt is not None and gt.any():
+                    d_raw = dice_score(res.raw_mask_orig, gt)
+                    d_post = dice_score(res.final_mask_orig, gt)
+                    raw_dices.append(d_raw)
+                    post_dices.append(d_post)
+                    raw_ious.append(iou_score(res.raw_mask_orig, gt))
+                    post_ious.append(iou_score(res.final_mask_orig, gt))
+                    h_raw = hd95(res.raw_mask_orig, gt)
+                    h_post = hd95(res.final_mask_orig, gt)
+                    if not np.isnan(h_raw):
+                        raw_hds.append(h_raw)
+                    if not np.isnan(h_post):
+                        post_hds.append(h_post)
+                    d_fp32 = dice_score(fp32_masks[idx], gt)
+                    fp16_vs_fp32_dice_diffs.append(abs(d_post - d_fp32))
 
-        fp16_vram_mb = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2)) if device.type == "cuda" else 0.0
+            fp16_vram_mb = float(torch.cuda.max_memory_allocated(device) / (1024 ** 2)) if device.type == "cuda" else 0.0
 
         # 3. FP16 + Image Embedding Caching (Cold miss lượt 1 -> Warm cache hit lượt 2 khi đổi prompt/padding)
-        pipeline.config.use_fp16 = True
-        pipeline.config.enable_embedding_cache = True
         cache_subset = tumor_samples[: min(20, len(tumor_samples))]
-        pipeline.embedding_cache.max_size = max(orig_cache_max, len(cache_subset) + 4)
-        pipeline.embedding_cache.clear()
-
         cold_lat, warm_hit_lat, warm_decode_ms = [], [], []
-        for s, _ in cache_subset:
-            r_cold = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], prompt_mode="box")
-            cold_lat.append(r_cold.timings_ms["total"])
-            r_warm = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], prompt_mode="hybrid")
-            warm_hit_lat.append(r_warm.timings_ms["total"])
-            warm_decode_ms.append(r_warm.timings_ms["stage2_decode"])
+        with pipeline.runtime_options(
+            use_fp16=True,
+            enable_embedding_cache=True,
+            cache_max_size=max(orig_cache_max, len(cache_subset) + 4),
+            clear_cache_on_enter=True,
+        ):
+            for s, _ in cache_subset:
+                r_cold = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], prompt_mode="box")
+                cold_lat.append(r_cold.timing_ms("total"))
+                r_warm = pipeline.predict(s["rgb"], input_color="rgb", image_key=s["key"], prompt_mode="hybrid")
+                warm_hit_lat.append(r_warm.timing_ms("total"))
+                warm_decode_ms.append(r_warm.timing_ms("stage2_decode"))
 
-        cache_stats = pipeline.embedding_cache.stats()
-    finally:
-        # Khôi phục cấu hình ban đầu bất kể có lỗi hay không
-        pipeline.config.use_fp16 = orig_fp16
-        pipeline.config.enable_embedding_cache = orig_cache
-        pipeline.embedding_cache.max_size = orig_cache_max
-        pipeline.config.profile_timings = orig_profile
+            cache_stats = pipeline.cache_stats()
 
     fp32_stat = _summarize_latencies(fp32_lat)
     fp16_all_stat = _summarize_latencies(fp16_all_lat)
@@ -494,7 +480,7 @@ def main(argv: list[str] | None = None) -> None:
             )
 
     save_json_atomic(out_dir / "predictions.json", summaries)
-    print(f"Đã suy luận {len(summaries)} ảnh | Cache stats: {pipeline.embedding_cache.stats()}")
+    print(f"Đã suy luận {len(summaries)} ảnh | Cache stats: {pipeline.cache_stats()}")
 
     if args.benchmark:
         bench = run_benchmark(pipeline, samples, out_dir)

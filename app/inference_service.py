@@ -573,6 +573,19 @@ class InferenceResult:
     disclaimer: str = CLINICAL_DISCLAIMER
     heatmap_orig: np.ndarray | None = None
 
+    def prepend_warnings(self, extra_warnings: Sequence[str]) -> None:
+        """Chèn thêm cảnh báo ở giai đoạn đọc tệp vào đầu danh sách cảnh báo kết quả."""
+        if extra_warnings:
+            self.warnings = list(extra_warnings) + list(self.warnings)
+
+    def class_prob_map(self) -> dict[str, float]:
+        """Trả bản sao ánh xạ tên lớp -> xác suất để không rò container nội bộ."""
+        return {str(k): float(v) for k, v in self.class_probs.items()}
+
+    def timing_breakdown(self) -> dict[str, float]:
+        """Trả bản sao thời gian từng công đoạn (ms)."""
+        return {str(k): float(v) for k, v in self.timings_ms.items()}
+
     def to_summary_dict(self) -> dict[str, Any]:
         return {
             "has_tumor": bool(self.has_tumor),
@@ -767,11 +780,11 @@ class AutoInferenceService:
         return self.pipeline.device
 
     def cache_stats(self) -> dict[str, Any]:
-        return self.pipeline.embedding_cache.stats()
+        return self.pipeline.cache_stats()
 
     def clear_cache(self) -> None:
         with self._lock:
-            self.pipeline.embedding_cache.clear()
+            self.pipeline.clear_cache()
 
     def _build_class_prob_map(self, probs_list: Sequence[float]) -> dict[str, float]:
         n = len(probs_list)
@@ -840,11 +853,7 @@ class AutoInferenceService:
 
         # 3. Thực thi pipeline tự động trong vùng khóa an toàn đa luồng
         with self._lock:
-            orig_crop = self.pipeline.config.use_skull_crop
-            orig_clahe = self.pipeline.config.use_clahe
-            try:
-                self.pipeline.config.use_skull_crop = want_raw_pre
-                self.pipeline.config.use_clahe = want_raw_pre
+            with self.pipeline.runtime_options(use_skull_crop=want_raw_pre, use_clahe=want_raw_pre):
                 pipe_res: PipelineResult = self.pipeline.predict(
                     original_rgb,
                     input_color="rgb",
@@ -855,9 +864,6 @@ class AutoInferenceService:
                     return_heatmap=bool(return_heatmap),
                     prompt_override=None,  # Bắt buộc chế độ tự động (Auto-Only)
                 )
-            finally:
-                self.pipeline.config.use_skull_crop = orig_crop
-                self.pipeline.config.use_clahe = orig_clahe
 
         # 4. Tính diện tích khối u (px & mm² nếu có hiệu chuẩn)
         mask_orig = np.asarray(pipe_res.final_mask_orig, dtype=bool)
@@ -911,7 +917,7 @@ class AutoInferenceService:
         probs_list = [float(v) for v in pipe_res.class_probs]
         class_probs = self._build_class_prob_map(probs_list)
         total_latency_ms = (time.perf_counter() - t_start) * 1000.0
-        timings = dict(pipe_res.timings_ms)
+        timings = pipe_res.timing_breakdown()
         timings["service_total"] = total_latency_ms
 
         if pipe_res.early_exit:
@@ -995,7 +1001,7 @@ class AutoInferenceService:
             return_heatmap=return_heatmap,
         )
         if load_warnings:
-            res.warnings = list(load_warnings) + list(res.warnings)
+            res.prepend_warnings(load_warnings)
         return res
 
     def safe_predict_image(self, image: Any, **kwargs: Any) -> InferenceResponse:

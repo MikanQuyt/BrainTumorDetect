@@ -13,6 +13,9 @@ Mỗi record trong file JSON chú thích có dạng:
       "fold": int | null                   # fold CV của DS1
     }
 """
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
 import json
 from pathlib import Path
 
@@ -100,6 +103,32 @@ class UnifiedBrainMRIDataset(Dataset):
 
     def __len__(self):
         return len(self.records)
+
+    def filter_records(self, predicate: Callable[[dict], bool]) -> int:
+        """Lọc tại chỗ danh sách bản ghi theo điều kiện `predicate(rec)` và trả về số lượng còn lại."""
+        self.records = [r for r in self.records if predicate(r)]
+        return len(self.records)
+
+    def subsample(self, limit: int | None, seed: int = 42) -> int:
+        """Lấy mẫu cố định theo `seed` giữ nguyên thứ tự gốc và trả về số lượng còn lại."""
+        if limit and len(self.records) > int(limit):
+            rng = np.random.RandomState(int(seed))
+            keep = sorted(rng.choice(len(self.records), int(limit), replace=False))
+            self.records = [self.records[i] for i in keep]
+        return len(self.records)
+
+    def replace_records(self, records: Sequence[dict]) -> int:
+        """Thay thế danh sách bản ghi (dùng cho chia fold CV hoặc lọc rò rỉ liên miền)."""
+        self.records = list(records)
+        return len(self.records)
+
+    def get_record(self, index: int) -> dict:
+        """Trả về metadata bản ghi tại vị trí `index`."""
+        return self.records[index]
+
+    def iter_records(self) -> tuple[dict, ...]:
+        """Trả về bản chụp bất biến (tuple) các bản ghi để duyệt metadata an toàn."""
+        return tuple(self.records)
 
     def _path(self, p):
         p = Path(p)

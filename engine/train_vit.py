@@ -60,14 +60,11 @@ def build_dataset(args, split: str, train: bool) -> UnifiedBrainMRIDataset:
     ds = UnifiedBrainMRIDataset(args.ann, train=train, datasets=args.datasets, split=split, return_1024=False)
     key = "sub_class_label" if args.task == "multiclass" else "has_tumor"
     valid = {0, 1, 2, 3} if args.task == "multiclass" else {0, 1}
-    ds.records = [r for r in ds.records if int(r[key]) in valid]
-    if not ds.records:
+    ds.filter_records(lambda r: int(r[key]) in valid)
+    if len(ds) == 0:
         raise SystemExit(f"Không có mẫu nào cho split='{split}', datasets={args.datasets}. "
                          f"Bộ dữ liệu cần có cột `split` hợp lệ và nhãn phù hợp tác vụ '{args.task}'.")
-    if args.limit and len(ds.records) > args.limit:        # lấy mẫu cố định, giữ ngẫu nhiên có seed
-        rng = np.random.RandomState(args.seed)
-        keep = sorted(rng.choice(len(ds.records), args.limit, replace=False))
-        ds.records = [ds.records[i] for i in keep]
+    ds.subsample(args.limit, seed=args.seed)
     return ds
 
 

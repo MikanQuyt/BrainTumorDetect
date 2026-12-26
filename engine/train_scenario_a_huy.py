@@ -37,9 +37,7 @@ def make_model(backbone_path, device, vit_config=None):
         local_files_only=backbone_path is not None,
         input_norm="none",
     )
-    backbone = model.backbone.get_base_model()
-    if hasattr(backbone, "set_attn_implementation"):
-        backbone.set_attn_implementation("sdpa")
+    model.set_attn_implementation("sdpa")
     return model.to(device)
 
 
